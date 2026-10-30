@@ -1,0 +1,419 @@
+/* assets/css/admin/proposal.css */
+/* Copyright (c) 2026 The Solo Software Group */
+
+/*
+ * Proposal-specific styles.
+ *
+ * Type badges, status badges, addendum banner, locked state,
+ * terms preview, date range hint, create job dropdown,
+ * version history, optional line item badge.
+ *
+ */
+
+/* ============================================================================
+   TYPE BADGES
+   ============================================================================ */
+
+.tssg-badge-quote {
+    background: var(--tint-navy);
+    color: var(--navy);
+}
+
+.tssg-badge-estimate {
+    background: var(--tint-teal);
+    color: var(--teal-text);
+}
+
+.tssg-badge-custom {
+    background: var(--tint-gold);
+    color: var(--gold-text);
+}
+
+/* ============================================================================
+   ADDENDUM BANNER
+   ============================================================================ */
+
+.tssg-addendum-banner {
+    text-align: center;
+    padding: 10px 16px 14px;
+    margin-bottom: 16px;
+    font-size: 13px;
+    color: var(--text-secondary);
+    background: rgba(78, 143, 138, 0.06);
+    border: 1.5px solid rgba(78, 143, 138, 0.15);
+    border-radius: var(--radius);
+}
+
+.tssg-addendum-banner a {
+    color: var(--teal);
+    font-weight: 600;
+}
+
+.tssg-addendum-badge {
+    display: inline-block;
+    background: var(--teal);
+    color: var(--white);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 10px;
+    border-radius: 10px;
+    letter-spacing: 0.03em;
+    margin-right: 6px;
+    vertical-align: middle;
+}
+
+/* ============================================================================
+   STATUS BADGES
+   ============================================================================ */
+
+.tssg-badge-status-draft {
+    background: var(--fog);
+    color: var(--text-muted);
+}
+
+.tssg-badge-status-sent {
+    background: rgba(45, 68, 112, 0.08);
+    color: var(--navy-mid);
+}
+
+.tssg-badge-status-viewed {
+    background: var(--tint-teal);
+    color: var(--teal);
+}
+
+.tssg-badge-status-accepted {
+    background: var(--tint-success);
+    color: var(--success);
+}
+
+.tssg-badge-status-rejected {
+    background: var(--tint-error-08);
+    color: var(--error);
+}
+
+.tssg-badge-status-revised {
+    background: var(--tint-warning);
+    color: var(--warning-text);
+}
+
+.tssg-badge-status-expired {
+    background: var(--tint-navy-12);
+    color: var(--slate);
+}
+
+/* ============================================================================
+   LOCKED STATE
+   ============================================================================ */
+
+/* Accepted is a good outcome, so the locked banner reads green. Geometry
+   and link treatment come from .tssg-notice; only the three colors differ. */
+.tssg-proposal-locked-notice {
+    background:         var(--success-pale);
+    border-color:       var(--success);
+    border-left-color:  var(--success);
+    color:              var(--text-primary);
+}
+
+.tssg-locked-billing {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+}
+
+.tssg-locked-billing-label {
+    color: var(--text-secondary);
+}
+
+/* ============================================================================
+   INFO PANEL EXTRAS
+   ============================================================================ */
+
+.tssg-info-total {
+    font-weight: 600;
+    color: var(--navy);
+    font-size: 15px;
+}
+
+/* ============================================================================
+   OPTIONAL LINE ITEM BADGE (proposal-only)
+   ============================================================================ */
+
+.tssg-badge-optional {
+    background: var(--tint-gold);
+    color: var(--gold-text);
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-weight: 500;
+    flex-shrink: 0;
+}
+
+/* ============================================================================
+   TERMS PREVIEW
+   ============================================================================ */
+
+.tssg-terms-preview {
+    background: var(--fog);
+    border: 1px solid var(--smoke);
+    border-radius: 6px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+}
+
+.tssg-terms-source {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.tssg-terms-preview-text {
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+    margin: 6px 0;
+}
+
+.tssg-terms-edit-link {
+    font-size: 12px;
+    color: var(--navy-mid);
+    text-decoration: none;
+}
+
+.tssg-terms-edit-link:hover {
+    text-decoration: underline;
+}
+
+/* ============================================================================
+   DATE RANGE HINT
+   ============================================================================ */
+
+.tssg-date-range-hint {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: -8px;
+    margin-bottom: 12px;
+    padding-left: 2px;
+    min-height: 18px;
+}
+
+.tssg-date-range-hint.is-warning {
+    color: var(--warning-text);
+    font-weight: 500;
+}
+
+.tssg-date-range-hint.is-info {
+    color: var(--text-muted);
+    font-style: italic;
+}
+
+/* ============================================================================
+   LINKED RECORD LINK
+   ============================================================================ */
+
+.field-value-link {
+    color: var(--navy-mid);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.field-value-link:hover {
+    text-decoration: underline;
+}
+
+/* ============================================================================
+   CREATE JOB DROPDOWN (sidebar action panel)
+   ============================================================================ */
+
+.tssg-create-job-wrap {
+    position: relative;
+}
+
+.tssg-create-job-btn {
+    justify-content: center;
+    position:        relative;
+}
+.tssg-create-job-btn .tssg-create-job-label {
+    flex: 0 0 auto;
+}
+.tssg-create-job-btn .tssg-create-job-caret {
+    position:  absolute;
+    right:     14px;
+    top:       50%;
+    transform: translateY(-50%);
+    margin:    0;
+}
+
+.tssg-create-job-caret .dashicons {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+    transition: transform var(--t-base);
+}
+
+.tssg-create-job-btn[aria-expanded="true"] .tssg-create-job-caret .dashicons {
+    transform: rotate(180deg);
+}
+
+.tssg-create-job-dropdown {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    background: var(--white);
+    border: 1px solid var(--smoke);
+    border-radius: 6px;
+    box-shadow: var(--shadow-md);
+    z-index: 200;
+    overflow: hidden;
+    animation: tssgDropdownIn 0.15s ease;
+}
+
+.tssg-create-job-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--text-primary);
+    background: none;
+    border: none;
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.12s, color 0.12s;
+}
+
+.tssg-create-job-option:hover {
+    background: var(--fog);
+    color: var(--navy);
+}
+
+.tssg-create-job-option + .tssg-create-job-option {
+    border-top: 1px solid var(--smoke);
+}
+
+.tssg-create-job-option .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    color: var(--gold);
+}
+
+/* ============================================================================
+   VERSION HISTORY
+   ============================================================================ */
+
+.tssg-version-badge {
+    background: var(--navy);
+    color: var(--white);
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 3px;
+    flex-shrink: 0;
+}
+
+.tssg-version-link {
+    color: var(--navy-mid);
+    text-decoration: none;
+}
+
+.tssg-version-link:hover {
+    text-decoration: underline;
+}
+
+.tssg-version-sidebar-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+
+.tssg-version-sidebar-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--smoke);
+    font-size: 12px;
+    flex-wrap: wrap;
+}
+
+.tssg-version-sidebar-item:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.tssg-version-sidebar-item:first-child {
+    padding-top: 0;
+}
+
+.tssg-version-sidebar-item.is-current {
+    font-weight: 500;
+}
+
+.tssg-version-sidebar-title {
+    flex: 1;
+    color: var(--text-primary);
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 12px;
+}
+
+/* ============================================================================
+   CHANGE ORDER LINE ROLES (addendum editor)
+   ============================================================================ */
+
+.tssg-line-item__role-tag {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1px 7px;
+    border-radius: 3px;
+    letter-spacing: 0.03em;
+    flex-shrink: 0;
+}
+
+.tssg-line-item__role-tag--carried {
+    background: var(--fog);
+    color: var(--text-muted);
+}
+
+.tssg-line-item__role-tag--added {
+    background: var(--tint-teal);
+    color: var(--teal-text);
+}
+
+.tssg-line-item__role-tag--removed {
+    background: var(--tint-error-08);
+    color: var(--error);
+}
+
+.tssg-line-item--carried .tssg-line-item__title-preview {
+    color: var(--text-secondary);
+}
+
+.tssg-line-item--removed .tssg-line-item__title-preview,
+.tssg-line-item--removed .tssg-line-item__amount-preview {
+    text-decoration: line-through;
+    color: var(--text-muted);
+}
+
+.tssg-line-item__role-toggle {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--text-faint);
+    padding: 4px;
+    display: inline-flex;
+    align-items: center;
+}
+
+.tssg-line-item__role-toggle:hover {
+    color: var(--navy);
+}

@@ -1,0 +1,1001 @@
+/**
+ * assets/css/admin/invoice.css
+ * Copyright (c) 2026 The Solo Software Group
+ *
+ * Invoice-specific styles. Shared line item and totals
+ * CSS lives in line-items.css (enqueued as dependency).
+ */
+
+/* ============================================================================
+   STATUS BADGES (invoice-specific)
+   ============================================================================ */
+
+.tssg-badge-overdue {
+    background: var(--tint-error);
+    color: var(--error);
+}
+
+.tssg-badge-status-unsent {
+    background: var(--tint-navy-12);
+    color: var(--text-secondary);
+}
+
+.tssg-badge-status-sent {
+    background: var(--tint-navy);
+    color: var(--navy-mid);
+}
+
+.tssg-badge-status-viewed {
+    background: var(--tint-teal);
+    color: var(--teal-text);
+}
+
+.tssg-badge-status-partial {
+    background: var(--tint-gold);
+    color: var(--gold-text);
+}
+
+.tssg-badge-status-paid {
+    background: var(--tint-success);
+    color: var(--success);
+}
+
+.tssg-badge-status-cancelled {
+    background: var(--tint-navy-12);
+    color: var(--text-secondary);
+}
+
+.tssg-badge-status-superseded {
+    background: var(--tint-navy-12);
+    color: var(--text-secondary);
+}
+
+.tssg-badge-status-refunded {
+    background: var(--tint-purple);
+    color: var(--purple-text);
+}
+
+/* ============================================================================
+   BALANCE ROW (invoice totals extension)
+   ============================================================================ */
+
+.tssg-totals-row-balance {
+    border-top: 2px solid var(--gold);
+    margin-top: 4px;
+    padding-top: 12px;
+}
+
+.tssg-totals-balance {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--navy);
+}
+
+.tssg-totals-paid {
+    color: var(--success);
+}
+
+.tssg-totals-refunded {
+    color: var(--purple-text);
+}
+
+/* ============================================================================
+   SOURCE BADGE (line items imported from proposal)
+   ============================================================================ */
+
+.tssg-badge-source {
+    background: var(--tint-navy);
+    color: var(--text-secondary);
+    font-size: 10px;
+    padding: 1px 6px;
+    flex-shrink: 0;
+}
+
+/* ============================================================================
+   DUE DATE PRESET
+   ============================================================================ */
+
+#tssg-due-date-hint {
+    font-style: italic;
+}
+
+/* ============================================================================
+   PAYMENT HISTORY (sidebar panel)
+   ============================================================================ */
+
+.tssg-payment-history {
+    margin-top: 4px;
+}
+
+.tssg-payment-entry {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--fog);
+}
+
+.tssg-payment-entry:last-child {
+    border-bottom: none;
+}
+
+.tssg-payment-entry-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2px;
+}
+
+.tssg-payment-amount {
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--success);
+}
+
+.tssg-payment-amount.is-negative {
+    color: var(--error);
+}
+
+.tssg-payment-method-badge {
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-weight: 500;
+}
+
+.tssg-badge-method-stripe {
+    background: var(--tint-navy);
+    color: var(--navy-mid);
+}
+
+.tssg-badge-method-other {
+    background: var(--tint-navy);
+    color: var(--text-secondary);
+}
+
+.tssg-payment-entry-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    color: var(--text-secondary);
+}
+
+.tssg-payment-date {
+    color: var(--text-secondary);
+}
+
+/* Sizing only. The colour and underline are the shared a.tssg-link
+   treatment, which outranks this on specificity. */
+.tssg-receipt-link {
+    font-weight: 500;
+    font-size: 11px;
+}
+
+.tssg-receipt-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.tssg-resend-receipt-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    color: var(--text-muted);
+    line-height: 1;
+    font-size: 11px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    transition: color 0.15s;
+}
+
+.tssg-resend-receipt-btn:hover {
+    color: var(--teal);
+}
+
+.tssg-resend-receipt-btn:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.tssg-resend-receipt-btn .dashicons {
+    font-size: 13px;
+    width: 13px;
+    height: 13px;
+}
+
+.tssg-payment-entry.is-refund {
+    opacity: 0.85;
+}
+
+/* ============================================================================
+   PAYMENT MODAL (form-specific overrides)
+   ============================================================================ */
+
+.tssg-payment-body {
+    padding: 20px 22px;
+}
+
+.tssg-payment-field {
+    margin-bottom: 14px;
+}
+
+.tssg-payment-field label {
+    display: block;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    margin-bottom: 4px;
+}
+
+.tssg-payment-field .tssg-optional {
+    font-weight: 400;
+    color: var(--text-muted);
+}
+
+.tssg-payment-field input {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1.5px solid var(--control-border);
+    border-radius: 6px;
+    font-size: 14px;
+    color: var(--text-primary);
+}
+
+.tssg-payment-field input:focus {
+    outline: none;
+    border-color: var(--teal);
+}
+
+.tssg-payment-amount-wrap {
+    display: flex;
+    align-items: center;
+    border: 1.5px solid var(--control-border);
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.tssg-payment-currency-symbol {
+    padding: 8px 10px;
+    background: var(--fog);
+    color: var(--text-secondary);
+    font-weight: 600;
+    border-right: 1px solid var(--smoke);
+}
+
+.tssg-payment-amount-wrap input {
+    border: none;
+    border-radius: 0;
+}
+
+.tssg-payment-amount-wrap:focus-within {
+    border-color: var(--teal);
+}
+
+.tssg-payment-balance-hint {
+    display: block;
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin-top: 4px;
+}
+
+.tssg-payment-feedback {
+    margin-top: 8px;
+}
+
+.tssg-payment-feedback-msg.is-success {
+    color: var(--success);
+    background: rgba(58, 142, 110, 0.08);
+    border-radius: 6px;
+    padding: 8px 12px;
+}
+
+.tssg-payment-feedback-msg.is-error {
+    color: var(--error);
+    background: var(--tint-error-08);
+    border-radius: 6px;
+    padding: 8px 12px;
+}
+
+/* ============================================================================
+   STRIPE SETUP NOTICE (sidebar)
+   ============================================================================ */
+
+.tssg-stripe-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin-bottom: 10px;
+    padding: 10px 12px;
+    background: rgba(192, 154, 69, 0.08);
+    border-radius: 6px;
+    font-size: 12px;
+    color: var(--gold-text);
+    line-height: 1.4;
+}
+
+.tssg-stripe-notice .dashicons {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+    margin-top: 1px;
+    flex-shrink: 0;
+}
+
+.tssg-stripe-notice a {
+    color: var(--teal);
+    font-weight: 500;
+}
+
+/* ============================================================================
+   RECEIPT LIST
+   ============================================================================ */
+
+/* Weight only; colour and underline come from a.tssg-link. */
+.tssg-receipt-row-link {
+    font-weight: 600;
+}
+
+/* ============================================================================
+   REFUND MODAL (form-specific overrides)
+   ============================================================================ */
+
+.tssg-refund-card {
+    max-width: 440px;
+}
+
+.tssg-refund-body {
+    padding: 20px 22px;
+}
+
+.tssg-refund-field {
+    margin-bottom: 14px;
+}
+
+.tssg-refund-field label {
+    display: block;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    margin-bottom: 4px;
+}
+
+.tssg-refund-field textarea {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1.5px solid var(--control-border);
+    border-radius: 6px;
+    font-size: 14px;
+    color: var(--text-primary);
+    resize: vertical;
+}
+
+.tssg-refund-field textarea:focus {
+    outline: none;
+    border-color: var(--teal);
+}
+
+.tssg-refund-max-hint {
+    display: block;
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin-top: 4px;
+}
+
+/* Disclosure that an applied credit is staying applied. Tinted rather
+   than plain so it reads as a fact about the money, not as fine print
+   under the amount field. */
+.tssg-refund-credit-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin-top: 16px;
+    padding: 12px;
+    background: var(--tint-navy);
+    border-radius: 6px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+}
+
+.tssg-refund-credit-note .dashicons {
+    flex-shrink: 0;
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+    color: var(--navy-mid);
+}
+
+/* Disposition choice for a credit sitting on the invoice.
+   .tssg-refund-field owns the block spacing and the label, the same as
+   every other field in this modal, so nothing is restated here.
+
+   The toggle is inline-flex by default, which puts it in an anonymous
+   line box and adds half-leading above and descender space below the
+   pill. Neither is margin, so neither can be tuned away with one.
+   Block-level, hugging its content, so the label and hint gaps are the
+   whole gap. */
+.tssg-refund-disposition .tssg-segmented-toggle {
+    display: flex;
+    width:   fit-content;
+    margin:  0;
+}
+
+/* The segments are <label>s, so .tssg-refund-field label reaches them
+   and lands its 4px bottom margin inside the pill. The radio variant
+   sets display but never margin, so nothing was overriding it: the
+   segments sat high and the pill's 3px bottom padding rendered as 7px. */
+.tssg-refund-disposition .tssg-segmented-toggle__option {
+    margin-bottom: 0;
+    font-size:     inherit;
+}
+
+/* One hint shows at a time, driven by the checked segment. :has() is
+   already what styles the toggle's own active state, so the hints
+   follow the same mechanism rather than adding a script. Sized and
+   spaced as .tssg-refund-max-hint; it only adds a line-height because
+   this one wraps. */
+.tssg-refund-disposition-hint {
+    display:     none;
+    margin-top:  4px;
+    font-size:   11px;
+    line-height: 1.5;
+    color:       var(--text-secondary);
+}
+
+.tssg-refund-disposition:has(input[value="keep"]:checked)
+    .tssg-refund-disposition-hint[data-for="keep"],
+.tssg-refund-disposition:has(input[value="void"]:checked)
+    .tssg-refund-disposition-hint[data-for="void"],
+.tssg-refund-disposition:has(input[value="refund"]:checked)
+    .tssg-refund-disposition-hint[data-for="refund"] {
+    display: block;
+}
+
+.tssg-refund-stripe-info {
+    margin-top: 16px;
+    padding: 12px;
+    background: var(--fog);
+    border-radius: 6px;
+    border: 1px solid var(--smoke);
+}
+
+.tssg-refund-method-display {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+}
+
+.tssg-refund-method-display .dashicons {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+    color: var(--navy-mid);
+}
+
+.tssg-refund-stripe-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--text-primary);
+    cursor: pointer;
+}
+
+.tssg-refund-stripe-toggle input[type="checkbox"] {
+    margin: 0;
+}
+
+.tssg-refund-stripe-hint {
+    display: block;
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 6px;
+    line-height: 1.4;
+}
+
+.tssg-refund-feedback {
+    margin-top: 8px;
+}
+
+.tssg-refund-feedback-msg.is-success {
+    color: var(--success);
+    background: rgba(58, 142, 110, 0.08);
+    border-radius: 6px;
+    padding: 8px 12px;
+}
+
+.tssg-refund-feedback-msg.is-error {
+    color: var(--error);
+    background: var(--tint-error-08);
+    border-radius: 6px;
+    padding: 8px 12px;
+}
+
+.tssg-modal-btn-danger {
+    background: var(--error);
+    color: var(--white);
+    border: none;
+}
+
+.tssg-modal-btn-danger:hover {
+    background: var(--error-text);
+}
+
+/* ============================================================================
+   PENDING REFUND BANNER (admin edit page)
+   ============================================================================ */
+
+.tssg-notice-refund-pending {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 14px 18px;
+    background: rgba(192, 154, 69, 0.08);
+    border: 1px solid rgba(192, 154, 69, 0.25);
+    border-radius: 8px;
+    margin-bottom: 16px;
+    color: var(--gold-text);
+}
+
+.tssg-notice-refund-pending .dashicons {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    color: var(--gold-text);
+    margin-top: 2px;
+    flex-shrink: 0;
+}
+
+.tssg-notice-refund-pending .tssg-notice-content {
+    flex: 1;
+}
+
+.tssg-notice-refund-pending .tssg-notice-content strong {
+    display: block;
+    font-size: 14px;
+    color: var(--gold-text);
+    margin-bottom: 4px;
+}
+
+.tssg-notice-refund-pending .tssg-notice-content p {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin: 0 0 10px;
+    line-height: 1.4;
+}
+
+.tssg-refund-pending-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.tssg-refund-pending-actions .tssg-btn-primary,
+.tssg-refund-pending-actions .tssg-btn-secondary,
+.tssg-refund-pending-actions .tssg-btn-danger {
+    padding: 6px 14px;
+    font-size: 12px;
+    border-radius: 5px;
+    border: none;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.tssg-refund-pending-actions .tssg-btn-primary {
+    background: var(--success);
+    color: var(--white);
+}
+
+.tssg-refund-pending-actions .tssg-btn-primary:hover {
+    background: var(--success);
+}
+
+.tssg-refund-pending-actions .tssg-btn-secondary {
+    background: var(--fog);
+    color: var(--text-secondary);
+    border: 1px solid var(--smoke);
+}
+
+.tssg-refund-pending-actions .tssg-btn-secondary:hover {
+    background: var(--smoke);
+}
+
+.tssg-refund-pending-actions .tssg-btn-danger {
+    background: var(--error);
+    color: var(--white);
+}
+
+.tssg-refund-pending-actions .tssg-btn-danger:hover {
+    background: var(--error-text);
+}
+
+/* Overpayment credit banner */
+.tssg-notice-overpayment {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 14px 18px;
+    background: var(--teal-pale);
+    border: 1px solid var(--teal-text);
+    border-radius: 8px;
+    margin-bottom: 16px;
+    color: var(--teal-text);
+}
+
+.tssg-notice-overpayment .dashicons {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    color: var(--teal-text);
+    margin-top: 2px;
+    flex-shrink: 0;
+}
+
+.tssg-notice-overpayment .tssg-notice-content {
+    flex: 1;
+}
+
+.tssg-notice-overpayment .tssg-notice-content strong {
+    display: block;
+    font-size: 14px;
+    color: var(--teal-text);
+    margin-bottom: 4px;
+}
+
+.tssg-notice-overpayment .tssg-notice-content p {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin: 0 0 10px;
+    line-height: 1.4;
+}
+
+/* The reference and amount are inline text, the action is a padded
+   pill. Without an explicit cross-axis rule the flex default stretched
+   the row and the pill sat off the text's centre line. */
+.tssg-overpayment-actions {
+    display:     flex;
+    align-items: center;
+    gap:         10px;
+    flex-wrap:   wrap;
+    margin-top:  10px;
+}
+
+/* An outstanding deposit leaves the parent reading PAID while money is
+   still owed on the deposit invoice. Gold rather than red: the money is
+   not lost, it is owed somewhere else. */
+.tssg-badge-deposit-due {
+    background: var(--tint-gold);
+    color:      var(--gold-text);
+}
+
+/* Gold pill, matching the bulk send bar's filter chip. A boxed button
+   reads as a form control next to the reference link it sits beside;
+   the pill reads as the affordance it is. */
+.tssg-overpayment-manage-btn {
+    display:       inline-flex;
+    align-items:   center;
+    gap:           5px;
+    flex:          0 0 auto;
+    padding:       6px 14px;
+    background:    var(--gold-pale);
+    border:        1px solid var(--gold);
+    border-radius: var(--radius-pill);
+    color:         var(--gold-text);
+    font-size:     12px;
+    font-weight:   700;
+    line-height:   1;
+    cursor:        pointer;
+    transition:    background var(--t-base), color var(--t-base);
+}
+
+.tssg-overpayment-manage-btn:hover {
+    background: var(--gold);
+    color:      var(--white);
+}
+
+.tssg-overpayment-manage-btn:focus-visible {
+    outline:        2px solid var(--navy-mid);
+    outline-offset: 2px;
+}
+
+/* ============================================================================
+   ADJUSTMENT MODE: STICKY BAR + CHECKBOXES + WIGGLE
+   JS injects the bar into body. Checkboxes on line item headers.
+   ============================================================================ */
+
+/* Sticky bar (fixed to top of viewport) */
+
+/* The adjustment bar rides the shared .tssg-action-bar shell in
+   components.css. What lives here is the brand treatment that marks it
+   as a mode rather than a selection: the bulk bar's neutral card reads
+   as page furniture, which is exactly wrong for a state the admin has
+   to leave deliberately. Navy carries the summary tier, gold marks the
+   edge, and the action tier stays light so the buttons keep their
+   contrast. */
+
+.tssg-adj-bar:not([hidden]) {
+    animation: adjBarSlideIn 0.25s ease both;
+}
+
+.tssg-adj-bar {
+    border-color: var(--navy);
+}
+
+.tssg-adj-bar .tssg-action-bar-tier1 {
+    position: relative;
+    background: var(--navy);
+    border-right-color: var(--navy-light);
+    border-bottom-color: var(--navy-light);
+    color: var(--white);
+    padding-left: 19px;
+}
+
+/* Gold edge: a hairline, not a slab. */
+.tssg-adj-bar .tssg-action-bar-tier1::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 3px;
+    background: var(--gold);
+}
+
+.tssg-adj-bar .tssg-action-bar-dismiss {
+    background: var(--navy-light);
+    border-color: var(--navy);
+    color: var(--white);
+}
+
+.tssg-adj-bar .tssg-action-bar-dismiss:hover {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: var(--navy);
+}
+
+/* Adjust deletes line items, so it reads as the destructive action it
+   is, matching the error treatment already on the struck-through rows
+   it is about to remove. Tinted fill plus colored text, the standard
+   danger variant. Disabled falls back to the shell's muted state, so
+   the red only appears once something is actually selected. */
+.tssg-adj-bar #tssg-adj-apply:not(:disabled) {
+    background: var(--tint-error-08);
+    color: var(--error);
+    box-shadow: inset 0 -2px 0 rgba(184, 64, 64, 0.35);
+}
+
+.tssg-adj-bar #tssg-adj-apply:not(:disabled):hover {
+    background: var(--tint-error);
+    color: var(--error);
+}
+
+/* Cancel leaves without changing anything, so it stays quiet and lets
+   Adjust carry the weight. */
+.tssg-adj-bar #tssg-adj-cancel {
+    color: var(--slate);
+}
+
+.tssg-adj-bar #tssg-adj-cancel:hover {
+    background: var(--fog);
+    color: var(--navy);
+}
+
+@keyframes adjBarSlideIn {
+    from { transform: translateY(100%); }
+    to   { transform: translateY(0); }
+}
+
+
+
+
+/* Checkboxes injected by JS */
+
+.tssg-adjust-checkbox {
+    display: flex;
+    align-items: center;
+    margin-right: 6px;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+/* Checked row highlight */
+
+.tssg-line-item:has(.tssg-adjust-cb-input:checked) {
+    border-color: var(--error);
+    background: rgba(184, 64, 64, 0.03);
+}
+
+.tssg-line-item:has(.tssg-adjust-cb-input:checked) .tssg-line-item__header {
+    background: rgba(184, 64, 64, 0.06);
+}
+
+.tssg-line-item:has(.tssg-adjust-cb-input:checked) .tssg-line-item__amount-preview {
+    text-decoration: line-through;
+    color: var(--error);
+}
+
+/* Wiggle animation on mode enter */
+
+@keyframes adjWiggle {
+    0%, 100% { transform: translateX(0); }
+    20%      { transform: translateX(-3px); }
+    40%      { transform: translateX(3px); }
+    60%      { transform: translateX(-2px); }
+    80%      { transform: translateX(2px); }
+}
+
+.tssg-adj-wiggle {
+    animation: adjWiggle 0.4s ease;
+}
+
+/* -- Recurring config ---------------------------------------- */
+
+.tssg-badge-recurring {
+    background: var(--tint-navy);
+    color: var(--navy-mid);
+    border: 1px solid var(--tint-navy);
+}
+
+.tssg-badge-recurring-child {
+    background: var(--tint-purple);
+    color: var(--purple-text);
+    border: 1px solid var(--tint-purple);
+}
+
+/* -- Credit Notes ----------------------------------------------- */
+
+.tssg-create-credit-btn {
+    background: transparent;
+    border: 1px dashed var(--smoke);
+    color: var(--text-secondary);
+}
+
+.tssg-create-credit-btn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+}
+
+/* -- Unapply credit button (totals grid) --------------------------------- */
+
+.tssg-unapply-credit-btn {
+    background: none;
+    border: none;
+    color: var(--error);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 0 0 0 4px;
+    line-height: 1;
+    vertical-align: middle;
+    opacity: 0.6;
+}
+
+.tssg-unapply-credit-btn:hover {
+    opacity: 1;
+}
+
+.tssg-totals-credit {
+    color: var(--success);
+    font-weight: 600;
+}
+
+/* -- Apply credit detail (modal) ----------------------------------------- */
+
+.tssg-apply-credit-detail {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    background: var(--fog);
+    border-radius: 6px;
+    margin-top: 8px;
+    font-size: 13px;
+}
+
+.tssg-apply-credit-ref {
+    color: var(--text-secondary);
+    font-weight: 500;
+}
+
+.tssg-apply-credit-amount {
+    color: var(--success);
+    font-weight: 600;
+}
+
+/* -- Bulk Consolidate Button ----------------------------------- */
+
+.bulk-btn-consolidate .bulk-btn-icon {
+    background: var(--success);
+}
+
+.bulk-btn-consolidate .bulk-btn-icon::after {
+    background: var(--success);
+}
+
+/* -- Bulk resend receipt button (receipt list) -- */
+
+.bulk-btn-resend-receipt .bulk-btn-icon {
+    background: var(--success);
+}
+
+.bulk-btn-resend-receipt .bulk-btn-icon::after {
+    background: var(--success);
+}
+
+/* -- Current invoice highlight in related panel ----------------- */
+
+.tssg-linked-record.is-current {
+    background: rgba(45, 68, 112, 0.04);
+    border-left: 3px solid var(--navy);
+    padding-left: 9px;
+    margin-left: -12px;
+    padding-right: 0;
+}
+
+/* -- Custom interval row ---------------------------------------- */
+
+.tssg-custom-interval-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.tssg-custom-interval-row input[type="number"] {
+    max-width: 100px;
+}
+
+.tssg-custom-interval-label {
+    font-size: 14px;
+    color: var(--text-secondary);
+}
+
+/* -- Skip disabled state ---------------------------------------- */
+
+.tssg-btn-disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+/* ==========================================================================
+   Recurring banner (top of a recurring invoice)
+   ========================================================================== */
+
+.tssg-recurring-banner {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 16px;
+    margin: 0 0 16px;
+    background: var(--purple-pale);
+    border: 1px solid var(--purple-light);
+    border-left: 4px solid var(--purple);
+    border-radius: 6px;
+}
+
+.tssg-recurring-banner-icon {
+    color: var(--purple);
+    flex-shrink: 0;
+    margin-top: 1px;
+}
+
+.tssg-recurring-banner-text {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--purple-text);
+}
+
+.tssg-recurring-banner-text a {
+    color: var(--purple);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.tssg-recurring-banner-text a:hover {
+    text-decoration: underline;
+}

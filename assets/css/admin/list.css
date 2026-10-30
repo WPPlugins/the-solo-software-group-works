@@ -1,0 +1,1505 @@
+/* assets/css/admin/list.css */
+/* Copyright © 2026 The Solo Software Group */
+
+/**
+ * List Page Styles
+ */
+
+/* ============================================================================
+   TABLE STRUCTURE
+   ============================================================================ */
+
+.tssg-list-table-wrapper {
+    overflow-x: auto;
+    margin: 20px 20px 20px 0;
+    max-width: 100%;
+    -webkit-overflow-scrolling: touch;
+}
+
+.tssg-list-table {
+    width: 100%;
+    min-width: 800px;
+    border-collapse: collapse;
+    font-size: 14px;
+    color: var(--text-primary);
+    background: var(--white);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+}
+
+/* ============================================================================
+   TABLE HEADERS
+   ============================================================================ */
+
+.tssg-list-table thead th {
+    background: var(--fog);
+    padding: 12px 16px;
+    text-align: center;
+    font-weight: 600;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--smoke);
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+}
+
+.tssg-list-table thead th.sortable:hover {
+    background: var(--smoke);
+}
+
+.tssg-list-table .sort-arrow {
+    margin-left: 4px;
+    font-size: 12px;
+    color: var(--text-faint);
+}
+
+/* ============================================================================
+   TABLE ROWS & CELLS
+   ============================================================================ */
+
+.tssg-list-table tbody tr {
+    cursor: pointer;
+    transition: background var(--t-slow);
+    height: 48px;
+    max-height: 48px;
+    overflow: hidden;
+    position: relative;
+}
+
+.tssg-list-table tbody tr:hover {
+    background: var(--fog);
+}
+
+.tssg-list-table tbody tr:not(:last-child) {
+    border-bottom: 1px solid var(--smoke);
+}
+
+.tssg-list-table td,
+.tssg-list-table th {
+    padding: 12px 16px;
+    text-align: center;
+    vertical-align: middle;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.4;
+    max-width: 150px;
+    max-height: 48px;
+    color: var(--text-primary);
+}
+
+.tssg-list-table .column-title {
+    text-align: left;
+}
+
+.tssg-list-table .check-column {
+    width: 40px;
+    max-width: none;
+}
+
+.tssg-list-table .column-delete {
+    width: 48px;
+    padding: 0 12px !important;
+    text-align: center;
+    vertical-align: middle;
+}
+
+/* Column alignment utilities */
+.tssg-list-table .text-right {
+    text-align: right;
+}
+
+.tssg-list-table .text-center {
+    text-align: center;
+}
+
+.tssg-list-table .no-items td {
+    padding: 20px;
+    color: var(--text-muted);
+    font-style: italic;
+}
+
+/* ============================================================================
+   ROW ACTIONS
+   ============================================================================ */
+
+/* Intentionally circular — small icon action, not a standard CTA button */
+.row-delete-btn {
+    width: 28px;
+    height: 28px;
+    border: none;
+    background: var(--smoke);
+    color: var(--text-faint);
+    font-size: 18px;
+    line-height: 1;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: all var(--t-slow);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.6;
+}
+
+.row-delete-btn:hover {
+    background: var(--error);
+    color: var(--white);
+    opacity: 1;
+    transform: scale(1.1);
+}
+
+/* ============================================================================
+   INFINITE SCROLL
+   ============================================================================ */
+
+#infinite-scroll-sentinel {
+    height: 1px;
+    width: 100%;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+/* ============================================================================
+   SEARCH
+   ============================================================================ */
+
+.tssg-search-container {
+    margin-bottom: 16px;
+    margin-right: 20px;
+}
+
+.search-box {
+    margin: 10px 0;
+    display: flex;
+    gap: 8px;
+}
+
+.search-input-wrapper {
+    position: relative;
+    flex: 1;
+}
+
+#paginated-search-input {
+    width: 100%;
+    padding: 8px 32px 8px 12px;
+    border: 1.5px solid var(--control-border);
+    border-radius: var(--radius);
+    font-size: 14px;
+    color: var(--text-primary);
+    background: var(--white);
+    transition: border-color var(--t-slow), box-shadow var(--t-slow);
+}
+
+#paginated-search-input:focus {
+    border-color: var(--navy-mid);
+    box-shadow: var(--shadow-focus);
+    outline: none;
+}
+
+.search-clear-icon {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    font-size: 24px;
+    font-weight: 300;
+    color: var(--text-faint);
+    cursor: pointer;
+    padding: 0 8px;
+    line-height: 1;
+    transition: color var(--t-slow);
+    z-index: 10;
+}
+
+.search-clear-icon:hover {
+    color: var(--error);
+}
+
+/* ============================================================================
+   FILTERS - LEGACY COMPONENT STYLES
+   ============================================================================ */
+
+.filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: flex-end;
+    margin-bottom: 16px;
+}
+
+.filter-dropdown {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.filter-label {
+    font-weight: 500;
+    font-size: 12px;
+    color: var(--text-secondary);
+    letter-spacing: 0.02em;
+}
+
+.filter-select {
+    padding: 8px 32px 8px 12px;
+    border: 1.5px solid var(--control-border);
+    border-radius: var(--radius);
+    background: var(--white);
+    font-size: 14px;
+    color: var(--text-primary);
+    min-width: 160px;
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%235E6F87' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 12px;
+    transition: border-color var(--t-slow), box-shadow var(--t-slow);
+}
+
+.filter-select:focus {
+    border-color: var(--navy-mid);
+    outline: none;
+    box-shadow: var(--shadow-focus);
+}
+
+/* ============================================================================
+   FILTERS - MODERN INTERFACE
+   Desktop: plain text toggle, no background.
+   Mobile: becomes fixed FAB — see @media block below.
+   ============================================================================ */
+
+.tssg-filter-toggle-container {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+/* ── Desktop filter toggle — plain text, no chrome ── */
+.tssg-filter-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0;
+    padding: 0;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+}
+
+/* Desktop: hide the icon panel, show as plain text link */
+.tssg-filter-toggle-btn .filter-fab-icon {
+    display: none;
+}
+
+.tssg-filter-toggle-btn .filter-fab-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    background: transparent;
+    white-space: nowrap;
+    letter-spacing: normal;
+    text-transform: none;
+    transition: color var(--t-slow);
+}
+
+.tssg-filter-toggle-btn:hover .filter-fab-label {
+    color: var(--text-primary);
+}
+
+/* Arrow rotates when panel is open — desktop default: down, expanded: up */
+.tssg-filter-toggle-btn[aria-expanded="true"] .filter-fab-label .filter-arrow {
+    transform: rotate(180deg);
+}
+
+.filter-arrow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    transition: transform var(--t-slow);
+    line-height: 1;
+    /* Default (desktop): pointing down — no rotation needed */
+    transform: rotate(0deg);
+}
+
+.filter-count {
+    color: var(--navy-mid);
+    font-weight: 600;
+    font-size: 13px;
+}
+
+/* Desktop clear button */
+.tssg-filter-clear-btn {
+    padding: 6px 12px;
+    background: transparent;
+    border: 1px solid var(--smoke);
+    border-radius: var(--radius);
+    color: var(--text-secondary);
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    transition: all var(--t-slow);
+}
+
+.tssg-filter-clear-btn:hover {
+    background: var(--fog);
+    border-color: var(--text-faint);
+    color: var(--text-primary);
+}
+
+.clear-mobile {
+    display: none;
+    font-size: 18px;
+    line-height: 1;
+    width: 18px;
+    height: 18px;
+}
+
+/* Filter panel */
+.tssg-filter-panel {
+    background: var(--fog);
+    border: 1px solid var(--smoke);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 16px;
+    animation: filterSlideDown 0.3s ease;
+}
+
+@keyframes filterSlideDown {
+    from { opacity: 0; transform: translateY(-10px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Desktop: filter header hidden — panel always inline */
+.tssg-filter-header {
+    display: none;
+}
+
+.tssg-filter-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+}
+
+/* ============================================================================
+   RESULTS INFO & META ROW
+   ============================================================================ */
+
+.tssg-results-info {
+    margin-bottom: 12px;
+    color: var(--text-secondary);
+    font-size: 14px;
+    margin-left: 20px;
+}
+
+.tssg-meta-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    gap: 12px;
+}
+
+/* nowrap holds the count on one line beside the tabs. The
+   suffix paginated-search.js appends is unbounded, so this is
+   safe only while there is room to the right of it; the mobile
+   rule below drops it. */
+.tssg-results-count {
+    color: var(--text-secondary);
+    font-size: 14px;
+    white-space: nowrap;
+    margin-left: 4px;
+}
+
+/* ============================================================================
+   VIEW MODE TABS  (All | Drafts | Trash)
+   ============================================================================ */
+
+/* Two stacked tiers: view modes, then log pills. Column at every
+   breakpoint so the meta row's own direction decides where the
+   count sits relative to the stack. */
+/* Column flex with one child, which keeps the row shrink-to-fit rather
+   than stretching to the meta row's width. */
+.tssg-view-tabs {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    flex-shrink: 0;
+    margin-right: 4px;
+}
+
+.tssg-view-tabs-row {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    max-width: 100%;
+}
+
+.tab-sep {
+    color: var(--smoke);
+    font-size: 12px;
+    padding: 0 2px;
+    user-select: none;
+}
+
+.tab-sep-wide {
+    padding: 0 8px;
+}
+
+.tssg-view-tab-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: var(--radius-pill);
+    font-size: 13px;
+    color: var(--navy-mid);
+    text-decoration: none;
+    transition: background var(--t-base);
+}
+
+.tssg-view-tab-link:hover,
+.tssg-view-tab-link:active {
+    color: var(--navy);
+    background: var(--tint-gold);
+    text-decoration: none;
+}
+
+.tssg-view-tab-link .tssg-icon {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+}
+
+.tssg-view-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 13px;
+    color: var(--navy-mid);
+    text-decoration: none;
+    padding: 3px 8px;
+    border-radius: var(--radius-pill);
+    transition: background var(--t-base), color var(--t-base);
+    white-space: nowrap;
+}
+
+.tssg-view-tab:hover {
+    color: var(--navy);
+    background: var(--tint-gold);
+    text-decoration: none;
+}
+
+/* Tap feedback for touch, where :hover is unreliable. Colour
+   is deliberately left to the focus-suppression block below,
+   which owns it for :focus and :active. */
+
+.tssg-view-tab:active {
+    background: var(--tint-gold);
+    text-decoration: none;
+}
+
+/* Active tabs keep the default cursor because clicking one
+   is usually a no-op. They stay clickable, though: when a
+   pill or filter has narrowed the list, the tab is a live
+   link back to the unnarrowed view and paginated-search.js
+   lets that click through. Geometry lives on the base class
+   so moving between states never resizes the tab. */
+
+.tssg-view-tab.is-active {
+    font-weight: 600;
+    color: var(--text-primary);
+    background: var(--tint-gold);
+    text-decoration: none;
+    cursor: default;
+}
+
+.tab-count {
+    color: var(--text-secondary);
+    font-weight: 400;
+}
+
+.tssg-view-tab.is-active .tab-count {
+    color: var(--text-secondary);
+}
+
+.tssg-view-tab[data-view-mode="trash"].is-active {
+    color: var(--error);
+    background: var(--tint-error-08);
+}
+
+.tssg-view-tab[data-view-mode="trash"].is-active .tab-count {
+    color: var(--error);
+}
+
+/* ============================================================================
+   BULK ACTIONS BAR
+   Floating card, sidebar-aware centering. Buttons render as an
+   equal-width grid sized to the widest label. On mobile the bar
+   stacks two tiers: count row on top, button grid below.
+
+   WP admin sidebar: 160px expanded, 36px collapsed (body.folded).
+     expanded:  offset = -(160 / 2) = -80px
+     folded:    offset = -(36  / 2) = -18px
+
+   HTML structure (see bulk-actions-bar.blade.php):
+     #bulk-actions-bar
+       .bulk-deselect       ← white × on slate, absolute top-left corner
+       #selected-count
+         .count-number
+       .bulk-actions-buttons  ← connected arrow-split group, flush top/bottom
+         .bulk-btn .bulk-btn-[delete|restore|danger]
+           .bulk-btn-icon
+           .bulk-btn-label
+   ============================================================================ */
+
+/* ── Circle X badge ──
+   Inline element to the right of the count text — sits where the thumb
+   naturally is, not buried in the corner. White × on slate, circular.    */
+.bulk-deselect {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    background: var(--slate);
+    border: 2px solid var(--white);
+    border-radius: 50%;
+    color: var(--white);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0;
+    flex-shrink: 0;
+    transition: background var(--t-base), transform var(--t-base);
+    /* Not absolute anymore — flows inline after count text */
+    position: static;
+}
+
+.bulk-deselect:hover {
+    background: var(--error);
+    transform: scale(1.15);
+}
+
+/* Count + dismiss — inline flex row, left section of bar */
+#selected-count {
+    font-size: 12px;
+    font-style: italic;
+    font-weight: 400;
+    color: var(--text-secondary);
+    background: var(--fog);
+    white-space: nowrap;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;                            /* space between count text and circle */
+    padding: 0 14px 0 16px;
+    border-right: 1px solid var(--smoke);
+}
+
+.count-number {
+    font-weight: 600;
+    font-style: normal;
+    color: var(--text-secondary);
+}
+
+/* ============================================================================
+   BULK BUTTON GROUP — arrow-split connected
+   All buttons share one connected container; outer radius only.
+   ============================================================================ */
+
+.bulk-actions-buttons {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;              /* equal columns sized to the widest button */
+    align-items: stretch;
+    border-radius: 0;                    /* bar overflow:hidden clips right corners */
+    overflow: hidden;
+    box-shadow: var(--shadow-xs);
+}
+
+/* Thin divider between connected buttons */
+.bulk-actions-buttons .bulk-btn + .bulk-btn {
+    border-left: 1px solid rgba(255, 255, 255, 0.10);
+}
+
+.bulk-btn {
+    display: inline-flex;
+    align-items: stretch;
+    min-width: 0;                        /* lets the grid equalize column widths */
+    cursor: pointer;
+    border: none;
+    padding: 0;
+    background: none;
+    transition: filter var(--t-base);
+    min-height: 36px;
+    text-decoration: none;
+}
+
+.bulk-btn:hover {
+    filter: brightness(1.12);
+}
+
+.bulk-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    filter: none;
+}
+
+/* ── Icon panel ──
+   Navy is the fallback for variants without a module-level color;
+   variant rules (here and in module CSS) override it.              */
+.bulk-btn-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    flex-shrink: 0;
+    background: var(--navy);
+    position: relative;
+    z-index: 0;
+}
+
+/* Chevron arrow, the signature split shape */
+.bulk-btn-icon::after {
+    content: '';
+    position: absolute;
+    right: -11px;
+    top: 0;
+    bottom: 0;
+    width: 22px;
+    clip-path: polygon(0 0, 52% 50%, 0 100%);
+    background: var(--navy);
+    z-index: 2;
+}
+
+.bulk-btn-icon .dashicons {
+    color: var(--white);
+    position: relative;
+    z-index: 3;
+    font-size: 15px;
+    width: 15px;
+    height: 15px;
+}
+
+/* ── Label panel ── */
+.bulk-btn-label {
+    background: var(--navy);
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    overflow: hidden;
+    padding: 0 14px 0 16px;              /* left pad clears chevron overlap */
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--white);
+    white-space: nowrap;
+    position: relative;
+    z-index: 1;
+}
+
+/* ── Move to Trash — slate (soft destructive, reversible) ── */
+.bulk-btn-delete .bulk-btn-icon {
+    background: var(--slate);
+}
+.bulk-btn-delete .bulk-btn-icon::after {
+    background: var(--slate);
+}
+
+/* ── Restore — gold (recovering value) ── */
+.bulk-btn-restore .bulk-btn-icon {
+    background: var(--gold);
+}
+.bulk-btn-restore .bulk-btn-icon::after {
+    background: var(--gold);
+}
+
+/* ── Delete Permanently — error red (irreversible) ── */
+.bulk-btn-danger .bulk-btn-icon {
+    background: var(--error);
+}
+.bulk-btn-danger .bulk-btn-icon::after {
+    background: var(--error);
+}
+
+/* ============================================================================
+   DASHICONS (filter panel controls)
+   ============================================================================ */
+
+.tssg-filter-close-btn .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    line-height: 1;
+}
+
+/* ============================================================================
+   RESPONSIVE - MOBILE (max-width: 782px)
+   ============================================================================ */
+
+@media (max-width: 782px) {
+
+    /* Table */
+    .tssg-list-table {
+        min-width: 600px;
+    }
+
+    .tssg-list-table td,
+    .tssg-list-table th {
+        padding: 10px 12px;
+    }
+
+    .tssg-list-table-wrapper,
+    .tssg-search-container {
+        margin-right: 0;
+    }
+
+    /* Search */
+    .search-box {
+        flex-direction: column;
+    }
+
+    #paginated-search-input {
+        width: 100%;
+    }
+
+    /* Delete buttons always visible on mobile */
+    .row-delete-btn {
+        opacity: 1;
+        background: var(--white);
+        border: 1px solid var(--smoke);
+    }
+
+    /* Legacy filter bar */
+    .filter-bar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .filter-dropdown,
+    .filter-select {
+        width: 100%;
+    }
+
+    /* Meta row: tabs on top, count underneath on mobile */
+    .tssg-meta-row {
+        flex-direction: column-reverse;
+        align-items: flex-start;
+        gap: 6px;
+    }
+
+    .tssg-view-tabs {
+        margin-right: 0;
+        width: 100%;
+    }
+
+    /* One row, swipe for the rest. Matches the settings pill bar:
+       hidden scrollbar, right-edge mask as the overflow hint, and the
+       mask clearing at the end of the range where there is nothing left
+       to hint at. paginated-search.js toggles is-scroll-end.
+
+       Carried as its own class because the view tabs and the list pills
+       both need it from different places in the page. */
+    .tssg-scroll-strip {
+        width: 100%;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        -webkit-mask-image: linear-gradient(to right,
+            #000 0, #000 calc(100% - 24px), transparent 100%);
+        mask-image: linear-gradient(to right,
+            #000 0, #000 calc(100% - 24px), transparent 100%);
+    }
+
+    .tssg-scroll-strip::-webkit-scrollbar {
+        display: none;
+    }
+
+    .tssg-scroll-strip.is-scroll-end {
+        -webkit-mask-image: none;
+        mask-image: none;
+    }
+
+    /* Strip children must hold their width or the scroll never starts. */
+    .tssg-scroll-strip > * {
+        flex: 0 0 auto;
+    }
+
+    .tab-sep-wide {
+        display: none;
+    }
+
+    /* The count carries a search term and every active filter as
+       Label: Value. Held on one line that string runs wider than
+       the phone, and a document that overflows horizontally drags
+       every position:fixed element out with it -- the bulk send
+       bar, the filter sheet and the modal card are all pinned
+       left:0/right:0 and stretch to the document's scroll width
+       rather than the viewport. It has to wrap here.
+
+       overflow-wrap covers a single long token, since the search
+       term is whatever the user typed. */
+    .tssg-results-count {
+        margin-left:    0;
+        font-size:      12px;
+        white-space:    normal;
+        overflow-wrap:  anywhere;
+        max-width:      100%;
+    }
+
+    /* ── Mobile filter FAB ──────────────────────────────────────────────────
+       The toggle container becomes a fixed group bottom-right, seated on
+       the row the AI pill anchors: 16px up, 16px in, 48px tall. Caps are
+       24px to match the bottom toast, whose right inset is the same, so a
+       toast raised over the FAB covers it edge to edge instead of leaving
+       its corners showing around a smaller radius.
+       The button switches from plain-text to full arrow-split style.
+       ─────────────────────────────────────────────────────────────────────── */
+
+    .tssg-filter-toggle-container {
+        position: fixed;
+        bottom: 16px;
+        right: 16px;
+        z-index: 999;
+        flex-direction: row-reverse;
+        gap: 8px;
+        margin: 0;
+    }
+
+    /* The button itself becomes an arrow-split FAB */
+    .tssg-filter-toggle-btn {
+        display: inline-flex;
+        align-items: stretch;
+        border-radius: 24px;
+        overflow: hidden;
+        box-shadow: var(--shadow-md);
+        height: 48px;
+        background: none;
+        border: none;
+        padding: 0;
+    }
+
+    /* Reveal the icon panel on mobile */
+    .tssg-filter-toggle-btn .filter-fab-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 50px;
+        flex-shrink: 0;
+        background: var(--gold);
+        position: relative;
+        z-index: 0;
+    }
+
+    /* Chevron connecting icon to label */
+    .tssg-filter-toggle-btn .filter-fab-icon::after {
+        content: '';
+        position: absolute;
+        right: -13px;
+        top: 0;
+        bottom: 0;
+        width: 26px;
+        clip-path: polygon(0 0, 52% 50%, 0 100%);
+        background: var(--gold);
+        z-index: 2;
+    }
+
+    .tssg-filter-toggle-btn .filter-fab-icon .dashicons {
+        color: var(--white);
+        position: relative;
+        z-index: 3;
+        font-size: 18px;
+        width: 18px;
+        height: 18px;
+    }
+
+    /* Label panel becomes dark navy */
+    .tssg-filter-toggle-btn .filter-fab-label {
+        background: var(--navy);
+        color: var(--white);
+        padding: 0 18px 0 22px;           /* left pad clears chevron overlap */
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        white-space: nowrap;
+        position: relative;
+        z-index: 1;
+        transition: none;
+    }
+
+    .tssg-filter-toggle-btn:hover .filter-fab-label {
+        color: var(--white);
+        background: var(--navy-mid);
+    }
+    .tssg-filter-toggle-btn:hover .filter-fab-icon {
+        filter: brightness(1.1);
+    }
+
+    .filter-count {
+        color: var(--gold-light);
+    }
+
+    /* Arrow indicator inside label — flips when open */
+    .filter-arrow {
+        font-size: 13px;
+        width: 13px;
+        height: 13px;
+        color: var(--text-faint);
+    }
+
+    /* Clear button — round companion matching the FAB's height and cap */
+    .clear-desktop { display: none; }
+    .clear-mobile  { display: flex; }
+
+    .tssg-filter-clear-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 48px;
+        height: 48px;
+        padding: 0;
+        border-radius: 24px;
+        background: var(--white);
+        border: 1px solid var(--smoke);
+        box-shadow: var(--shadow-md);
+        color: var(--text-secondary);
+    }
+
+    .tssg-filter-clear-btn:hover {
+        background: var(--fog);
+        color: var(--error);
+        border-color: var(--smoke);
+    }
+
+    /* Filter panel slides up from bottom as a sheet.
+       Flex column: header stays pinned, grid scrolls. */
+    .tssg-filter-panel {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        max-height: 66vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        border-radius: var(--radius) var(--radius) 0 0;
+        margin: 0;
+        padding: 0;
+        background: var(--white);
+        z-index: 1000;
+        box-shadow: 0 -4px 18px rgba(27, 45, 79, 0.12);
+        animation: filterSlideUp 0.3s ease;
+    }
+
+    @keyframes filterSlideUp {
+        from { transform: translateY(100%); }
+        to   { transform: translateY(0); }
+    }
+
+    /* ── Mobile filter header ────────────────────────────────────────────────
+       Layout: [Clear]   Filters   [✕]
+       "Filters" is position:absolute centered so it stays visually centered
+       regardless of button widths on either side.
+       ─────────────────────────────────────────────────────────────────────── */
+
+    .tssg-filter-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        position: relative;
+        flex: 0 0 54px;
+        padding: 0 16px;
+        border-bottom: 1px solid var(--smoke);
+        background: var(--fog);
+        border-radius: var(--radius) var(--radius) 0 0;
+    }
+
+    /* Absolutely centered title — immune to button width changes */
+    .tssg-filter-title {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--text-primary);
+        pointer-events: none;
+        white-space: nowrap;
+    }
+
+    .tssg-filter-header-clear {
+        background: none;
+        border: none;
+        color: var(--text-secondary);
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        padding: 8px;
+        transition: color var(--t-slow);
+        display: flex;
+        align-items: center;
+        position: relative;
+        z-index: 1;
+    }
+
+    .tssg-filter-header-clear:hover {
+        color: var(--error);
+    }
+
+    .tssg-filter-close-btn {
+        background: none;
+        border: none;
+        color: var(--text-secondary);
+        cursor: pointer;
+        padding: 8px;
+        transition: color var(--t-slow);
+        display: flex;
+        align-items: center;
+        font-size: 20px;
+        line-height: 1;
+        position: relative;
+        z-index: 1;
+    }
+
+    .tssg-filter-close-btn:hover {
+        color: var(--text-primary);
+    }
+
+    .tssg-filter-grid {
+        grid-template-columns: 1fr;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        padding: 20px 20px max(24px, env(safe-area-inset-bottom));
+    }
+
+    /* Backdrop behind filter sheet */
+    .tssg-filter-backdrop {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: var(--scrim);
+        z-index: 999;
+        animation: filterFadeIn 0.3s ease;
+    }
+
+    @keyframes filterFadeIn {
+        from { opacity: 0; }
+        to   { opacity: 1; }
+    }
+
+    /* ── Mobile filter FAB arrow direction ──────────────────────────────────
+       Panel slides UP from the bottom — opposite of desktop dropdown.
+       Closed: arrow points UP  (panel will come from below)
+       Open:   arrow points DOWN (tap to send back down)
+       ─────────────────────────────────────────────────────────────────────── */
+    .tssg-filter-toggle-btn .filter-fab-label .filter-arrow {
+        transform: rotate(180deg);        /* default mobile: pointing UP */
+    }
+
+    .tssg-filter-toggle-btn[aria-expanded="true"] .filter-fab-label .filter-arrow {
+        transform: rotate(0deg);          /* open mobile: pointing DOWN */
+    }
+
+    /* ── Bulk bar — two-tier sheet on mobile ────────────────────────────────
+       Tier 1: count + deselect. Tier 2: equal-width button grid.
+       Full width; eclipses the filter FAB while a selection is active.
+       ─────────────────────────────────────────────────────────────────────── */
+    /* Tier 1: count left, X at the right edge under the thumb */
+    #selected-count {
+        justify-content: space-between;
+        min-height: 40px;                /* matches tier 2 button height */
+        padding: 0 12px 0 14px;
+        border-right: none;
+        border-bottom: 1px solid var(--smoke);
+    }
+
+    /* Bigger touch target for circle X on mobile */
+    .bulk-deselect {
+        width: 26px;
+        height: 26px;
+        font-size: 14px;
+        position: static;
+    }
+
+    /* Tier 2: grid stretches edge to edge; bar shadow does the framing */
+    .bulk-actions-buttons {
+        box-shadow: none;
+    }
+
+    .bulk-btn {
+        min-height: 40px;
+    }
+
+    .bulk-btn-icon {
+        width: 34px;
+    }
+
+    .bulk-btn-icon::after {
+        right: -9px;
+        width: 18px;
+    }
+
+    /* Labels center and wrap to two lines instead of clipping */
+    .bulk-btn-label {
+        font-size: 10px;
+        line-height: 1.3;
+        letter-spacing: 0.05em;
+        padding: 2px 8px 2px 12px;
+        white-space: normal;
+        text-align: center;
+    }
+}
+
+/* ============================================================================
+   RESPONSIVE - DESKTOP (min-width: 783px)
+   ============================================================================ */
+
+@media (min-width: 783px) {
+
+    .tssg-list-table-wrapper {
+        overflow-x: visible;
+    }
+
+    .tssg-list-table {
+        min-width: auto;
+        width: 100%;
+    }
+
+    .filter-bar {
+        flex-direction: row;
+    }
+
+    .status-filter select {
+        width: 100%;
+    }
+
+    /* Title only shown in mobile filter sheet header */
+    .tssg-filter-title {
+        display: none;
+    }
+}
+
+/* ============================================================================
+   LOG PILL TAB (module list -> log list link)
+   ============================================================================ */
+
+.tssg-log-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 11px;
+    background: transparent;
+    border: 1px solid var(--gold);
+    border-radius: var(--radius-pill);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--gold-text);
+    text-decoration: none;
+    transition: background var(--t-base);
+}
+
+.tssg-log-pill:hover,
+.tssg-log-pill:active {
+    background: var(--tint-gold);
+    text-decoration: none;
+}
+
+.tssg-log-pill-count {
+    background: var(--gold);
+    color: var(--white);
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 8px;
+    min-width: 20px;
+    text-align: center;
+}
+
+/* -- List nav ----------------------------------------------------------
+   One row carrying both kinds of list navigation: tabs that switch
+   which model the page lists, then pills that link out to a related
+   list elsewhere. Held on a single line at every width and scrolled
+   sideways, so a page with five log types and a couple of pills never
+   wraps to a second row.
+
+   The underline rides each tab rather than the container. A scrolling
+   container's border does not move with its content, so a container
+   border would sit still while the tabs slid past it, and the active
+   tab's own border could not overlay it without being clipped. Tabs
+   are gapless, so per-tab borders read as one continuous line. */
+
+.tssg-list-nav {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    max-width: 100%;
+    margin: 12px 0 16px;
+}
+
+.tssg-list-nav::-webkit-scrollbar {
+    display: none;
+}
+
+.tssg-list-nav > * {
+    flex: 0 0 auto;
+}
+
+/* Tabs sit flush so their borders join; pills are chips beside them. */
+.tssg-list-nav-tabs {
+    display: inline-flex;
+    align-items: stretch;
+    gap: 0;
+}
+
+.tssg-list-nav-pills {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* Only when tabs precede them, so a pills-only list keeps its old
+   left alignment. */
+.tssg-list-nav-tabs + .tssg-list-nav-pills {
+    margin-left: 14px;
+}
+
+.tssg-list-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 20px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    text-decoration: none;
+    border-bottom: 2px solid var(--smoke);
+    transition: color var(--t-base),
+                border-color var(--t-base);
+}
+
+.tssg-list-tab:hover {
+    color: var(--text-primary);
+    text-decoration: none;
+}
+
+.tssg-list-tab.is-active {
+    color: var(--text-primary);
+    background: var(--tint-gold);
+    border-bottom-color: var(--gold);
+    border-radius: 8px 8px 0 0;
+    font-weight: 600;
+}
+
+/* Switching a tab is a page reload, so nothing moves under the finger
+   until the new page paints. The tapped tab takes the selected look
+   at once and pulses until it is replaced, which answers the tap and
+   says the wait is expected. */
+.tssg-list-tab.is-pending {
+    color: var(--text-primary);
+    background: var(--tint-gold);
+    border-bottom-color: var(--gold);
+    border-radius: 8px 8px 0 0;
+    font-weight: 600;
+}
+
+.tssg-list-nav .is-pending {
+    animation: tssg-nav-pending 0.9s ease-in-out infinite;
+}
+
+@keyframes tssg-nav-pending {
+    0%, 100% { opacity: 1; }
+    50%      { opacity: 0.5; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tssg-list-nav .is-pending {
+        animation: none;
+        opacity: 0.7;
+    }
+}
+
+.tssg-list-tab-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 18px;
+    padding: 0 6px;
+    border-radius: 9px;
+    background: var(--smoke);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    transition: background var(--t-base), color var(--t-base);
+}
+
+.tssg-list-tab.is-active .tssg-list-tab-count {
+    background: var(--tint-gold-15);
+    color: var(--gold-text);
+}
+
+/* ============================================================================
+   TAB AND PILL FOCUS / TAP FEEDBACK
+   Mirrors the header recipe (header.css): every interactive tab
+   control drops the browser focus ring and the touch tap highlight
+   in all states. Press feedback comes from each element's own
+   :active fill; WP admin's blue focus/active link color is locked
+   back to each element's palette.
+   ============================================================================ */
+
+.tssg-view-tab,
+.tssg-view-tab:focus,
+.tssg-view-tab:focus-visible,
+.tssg-view-tab:active,
+.tssg-view-tab-link,
+.tssg-view-tab-link:focus,
+.tssg-view-tab-link:focus-visible,
+.tssg-view-tab-link:active,
+.tssg-log-pill,
+.tssg-log-pill:focus,
+.tssg-log-pill:focus-visible,
+.tssg-log-pill:active,
+.tssg-list-tab,
+.tssg-list-tab:focus,
+.tssg-list-tab:focus-visible,
+.tssg-list-tab:active {
+    outline: none !important;
+    box-shadow: none !important;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.tssg-list-tab:focus,
+.tssg-list-tab:active {
+    color: var(--text-primary);
+}
+
+.tssg-log-pill:focus,
+.tssg-log-pill:active {
+    color: var(--gold-text);
+}
+
+.tssg-view-tab:focus,
+.tssg-view-tab:active {
+    color: var(--navy-mid);
+}
+
+.tssg-view-tab-link:focus,
+.tssg-view-tab-link:active {
+    color: var(--navy);
+}
+
+/* WP core's link-focus style carries a 2px border-radius that
+   squares the rounded chips on click; lock their geometry. */
+.tssg-log-pill:focus,
+.tssg-log-pill:focus-visible,
+.tssg-log-pill:active,
+.tssg-view-tab:focus,
+.tssg-view-tab:focus-visible,
+.tssg-view-tab:active,
+.tssg-view-tab-link:focus,
+.tssg-view-tab-link:focus-visible,
+.tssg-view-tab-link:active {
+    border-radius: var(--radius-pill) !important;
+}
+
+/* -- Omni results page ------------------------------------- */
+
+.tssg-omni-empty {
+    max-width: 480px;
+    margin: 48px auto;
+    text-align: center;
+}
+
+.tssg-omni-search {
+    margin: 0 0 12px;
+}
+
+.tssg-omni-search .tssg-search-input {
+    width: 100%;
+    max-width: 480px;
+    padding: 8px 12px;
+    border: 1.5px solid var(--control-border);
+    border-radius: var(--radius);
+    font-size: 14px;
+    color: var(--text-primary);
+    background: var(--white);
+    transition: border-color var(--t-slow), box-shadow var(--t-slow);
+}
+
+.tssg-omni-search .tssg-search-input:focus {
+    border-color: var(--navy-mid);
+    box-shadow: var(--shadow-focus);
+    outline: none;
+}
+
+#tssg-omni-tbody.is-loading {
+    opacity: 0.5;
+}
+
+.tssg-omni-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+    font-size: 13px;
+}
+
+.tssg-omni-pages {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.tssg-omni-page-link {
+    text-decoration: none;
+    font-weight: 600;
+}
+
+/* ============================================================================
+   BULK BAR TIERS ON A SPANNING SHELL
+   .tssg-action-bar spans the content width on desktop. The bulk bar's own
+   tiers predate the shared shell and carry id specificity, so they take
+   their flex behaviour here rather than from the shell's class rules.
+   ============================================================================ */
+
+@media (min-width: 783px) {
+
+    #selected-count {
+        flex: 1 1 auto;
+        min-width: 0;
+        justify-content: space-between;
+    }
+
+    .bulk-actions-buttons {
+        flex: 0 0 auto;
+    }
+}

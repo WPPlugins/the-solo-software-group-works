@@ -1,0 +1,1012 @@
+/* assets/css/admin/job.css */
+/* Copyright (c) 2026 The Solo Software Group */
+
+/*
+ * Jobs module styles.
+ *
+ * Extends shared component styles. Type badges, status badges,
+ * cost tracker, service schedule, jobsite address, service
+ * visits, and task-specific overlays for the shared line-item
+ * rows.
+ *
+ */
+
+/* ============================================================================
+   TYPE BADGES
+   ============================================================================ */
+
+.tssg-badge-project {
+    background: var(--tint-navy);
+    color: var(--navy);
+}
+
+.tssg-badge-service {
+    background: var(--tint-teal);
+    color: var(--teal-text);
+}
+
+/* ============================================================================
+   STATUS BADGES (job-specific statuses)
+   ============================================================================ */
+
+/* draft reuses the proposal draft badge style (already in components.css) */
+
+.tssg-badge-status-active {
+    background: var(--tint-teal);
+    color: var(--teal);
+}
+
+.tssg-badge-status-inactive {
+    background: var(--tint-navy-12);
+    color: var(--slate);
+}
+
+.tssg-badge-status-complete {
+    background: var(--tint-success);
+    color: var(--success);
+}
+
+/* ============================================================================
+   VISIT STATUS BADGES
+   ============================================================================ */
+
+.tssg-badge-visit-scheduled {
+    background: rgba(45, 68, 112, 0.08);
+    color: var(--navy-mid);
+}
+
+.tssg-badge-visit-skipped {
+    background: var(--tint-navy-12);
+    color: var(--slate);
+}
+
+.tssg-badge-visit-rescheduled {
+    background: var(--tint-warning);
+    color: var(--warning-text);
+}
+
+.tssg-badge-visit-completed {
+    background: var(--tint-success);
+    color: var(--success);
+}
+
+/* ============================================================================
+   REMINDER GROUP
+   ============================================================================ */
+
+.tssg-reminder-group {
+    margin-top: 12px;
+    padding: 12px 14px;
+    background: var(--fog);
+    border-radius: 6px;
+}
+
+.tssg-reminder-group .checkbox-field {
+    margin-bottom: 4px;
+}
+
+.tssg-reminder-days {
+    margin: 4px 0 8px 26px;
+}
+
+.tssg-reminder-days .field {
+    margin-bottom: 0;
+}
+
+.tssg-reminder-days input[type="number"] {
+    max-width: 80px;
+}
+
+/* ============================================================================
+   JOBSITE ADDRESS
+   ============================================================================ */
+
+.tssg-jobsite-address-wrap {
+    margin-top: 16px;
+}
+
+/* ============================================================================
+   SERVICE SCHEDULE
+   ============================================================================ */
+
+.tssg-custom-interval {
+    margin-bottom: 12px;
+}
+
+.tssg-custom-interval input[type="number"] {
+    max-width: 100px;
+}
+
+/* Next service date: a computed headline, not an input. Centred and
+   gold so it reads as an answer rather than another field value.
+   .tssg-text-muted follows and wins on colour, so the "set a
+   frequency" placeholder stays grey without a second rule. */
+
+.tssg-computed-value {
+    padding: 6px 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--gold-text);
+    text-align: center;
+}
+
+.tssg-text-muted {
+    color: var(--text-muted);
+    font-style: italic;
+    font-weight: 400;
+}
+
+/* ============================================================================
+   COST TRACKER
+   ============================================================================ */
+
+.tssg-cost-summary {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--smoke);
+}
+
+.tssg-cost-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 0;
+    font-size: 13px;
+}
+
+.tssg-cost-label {
+    color: var(--text-secondary);
+}
+
+.tssg-cost-value {
+    font-weight: 500;
+    color: var(--text-primary);
+}
+
+.tssg-cost-total {
+    margin-top: 6px;
+    padding-top: 8px;
+    border-top: 1px solid var(--smoke);
+    font-size: 14px;
+}
+
+.tssg-cost-positive {
+    color: var(--success);
+}
+
+.tssg-cost-negative {
+    color: var(--error);
+}
+
+/* ============================================================================
+   JOB STATUS BUTTONS (sidebar)
+   ============================================================================ */
+
+.tssg-job-status-btn {
+    width: 100%;
+    justify-content: center;
+}
+
+.tssg-job-status-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* ============================================================================
+   TASKS (domain overlays on shared line-item rows)
+   ============================================================================ */
+
+/* Completion state */
+
+#tssg-tasks-section .tssg-line-item.is-completed {
+    opacity: 0.6;
+}
+
+.tssg-task-remind-days-input {
+    width: 60px;
+}
+
+#tssg-tasks-section .tssg-line-item.is-completed .tssg-line-item__title-preview {
+    text-decoration: line-through;
+    color: var(--text-muted);
+}
+
+/* Completion checkbox in row header */
+
+.tssg-task-check {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+}
+
+/* Notes preview (truncated, header element) */
+
+.tssg-task-notes-preview {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 200px;
+    flex-shrink: 1;
+    min-width: 0;
+}
+
+/* Attachment count icon */
+
+.tssg-task-file-count {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    flex-shrink: 0;
+}
+
+.tssg-task-file-count .dashicons {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+}
+
+/* Due date badge */
+
+.tssg-task-due-badge {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    background: var(--fog);
+    padding: 2px 8px;
+    border-radius: 3px;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+/* Edit page link in row header */
+
+.tssg-task-edit-link {
+    background: none;
+    border: none;
+    padding: 2px;
+    cursor: pointer;
+    color: var(--text-faint);
+    flex-shrink: 0;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+}
+
+.tssg-task-edit-link:hover {
+    color: var(--navy-mid);
+}
+
+.tssg-task-edit-link .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+}
+
+/* Task reminder inline */
+
+.tssg-task-remind-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-top: 22px;
+}
+
+.tssg-task-remind-days {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: 24px;
+}
+
+.tssg-task-remind-label {
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+/* ============================================================================
+   SERVICE VISITS (inline panel on service edit page)
+   ============================================================================ */
+
+.tssg-service-visits-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.tssg-visit-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1.5px solid var(--smoke);
+    border-radius: 6px;
+    background: var(--white);
+    transition: box-shadow var(--t-base), border-color var(--t-base);
+}
+
+.tssg-visit-row:hover {
+    box-shadow: var(--shadow-sm);
+}
+
+.tssg-visit-row__main {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    min-width: 0;
+    text-decoration: none;
+    color: inherit;
+}
+
+.tssg-visit-row__main:focus {
+    outline: 2px solid var(--teal);
+    outline-offset: 2px;
+}
+
+.tssg-visit-row__date {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.tssg-visit-row__tech {
+    font-size: 13px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+}
+
+.tssg-visit-row__log {
+    flex-shrink: 0;
+}
+
+/* Log control: create, open, or when it opens (panel rows + visit
+   edit page) */
+
+.tssg-visit-log-link,
+.tssg-visit-log-create,
+.tssg-visit-log-pending {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12.5px;
+    font-weight: 500;
+    border-radius: 6px;
+    padding: 5px 12px;
+    cursor: pointer;
+    transition: background var(--t-base), color var(--t-base);
+}
+
+.tssg-visit-log-link {
+    color: var(--teal);
+    background: var(--tint-teal);
+    text-decoration: none;
+}
+
+.tssg-visit-log-link:hover {
+    background: var(--tint-teal-15);
+    color: var(--teal-text);
+}
+
+.tssg-visit-log-create {
+    color: var(--navy-mid);
+    background: none;
+    border: 1.5px dashed var(--navy-mid);
+}
+
+.tssg-visit-log-create:hover {
+    background: rgba(45, 68, 112, 0.04);
+    color: var(--navy);
+}
+
+.tssg-visit-log-create:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* A future visit's log opens on its day: a label, not a control. */
+.tssg-visit-log-pending {
+    color: var(--text-secondary);
+    background: var(--smoke);
+    cursor: default;
+}
+
+.tssg-visit-log-pending .dashicons {
+    color: var(--text-faint);
+}
+
+.tssg-visit-log-link .dashicons,
+.tssg-visit-log-create .dashicons,
+.tssg-visit-log-pending .dashicons {
+    font-size: 15px;
+    width: 15px;
+    height: 15px;
+    line-height: 15px;
+}
+
+.tssg-visit-log-control {
+    margin-top: 4px;
+}
+
+/* Full-width action buttons: the visit-page log control and the
+   dashed reveals that sit beside it. One geometry so a column of
+   them reads as a single stack. Create and Open share one
+   appearance: they occupy the same slot and mean the same thing
+   either side of the log existing. */
+
+.tssg-visit-log-control .tssg-visit-log-create,
+.tssg-visit-log-control .tssg-visit-log-link,
+.tssg-visit-log-control .tssg-visit-log-pending,
+.tssg-reveal-btn {
+    display: flex;
+    width: 100%;
+    box-sizing: border-box;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    padding: 11px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.tssg-visit-log-control .tssg-visit-log-create,
+.tssg-visit-log-control .tssg-visit-log-link {
+    background: var(--tint-success);
+    border: 1.5px solid var(--success);
+    color: var(--success);
+}
+
+.tssg-visit-log-control .tssg-visit-log-create:hover,
+.tssg-visit-log-control .tssg-visit-log-link:hover {
+    background: rgba(58, 142, 110, 0.18);
+    color: var(--success);
+}
+
+.tssg-visit-log-control .tssg-visit-log-pending {
+    background: var(--fog);
+    border: 1.5px solid var(--smoke);
+    color: var(--text-secondary);
+    cursor: default;
+}
+
+.tssg-visit-log-control .tssg-visit-log-create .dashicons,
+.tssg-visit-log-control .tssg-visit-log-link .dashicons,
+.tssg-visit-log-control .tssg-visit-log-pending .dashicons,
+.tssg-reveal-btn .dashicons {
+    font-size: 17px;
+    width: 17px;
+    height: 17px;
+    line-height: 17px;
+}
+
+/* Reveal buttons: set a time, add details, add an address. Dashed
+   because the field behind them is optional and not yet filled. */
+
+.tssg-optional-field,
+.tssg-visit-details,
+.tssg-visit-timing,
+.tssg-visit-address-override {
+    margin-bottom: 12px;
+}
+
+.tssg-reveal-btn {
+    background: none;
+    border: 1.5px dashed var(--smoke);
+    color: var(--navy-mid);
+    transition: background var(--t-base), border-color var(--t-base);
+}
+
+.tssg-reveal-btn:hover {
+    background: var(--fog);
+    border-color: var(--text-faint);
+}
+
+/* Link out to the account-wide renewal stance, under the term
+   dropdown it qualifies. */
+.tssg-renewal-settings-link {
+    margin: 2px 0 18px;
+    text-align: center;
+}
+
+/* Read-only field display on a visit that can no longer be edited. */
+.tssg-visit-readonly-value {
+    display: block;
+    padding: 8px 0;
+    font-size: 14px;
+    color: var(--text-primary);
+}
+
+.tssg-visit-readonly-value:empty::before {
+    content: 'Not set';
+    color: var(--text-muted);
+}
+
+/* Recent logs on the service, shown on the read-only visit page.
+   Plain rows with no links: they say what was done last time. */
+
+.tssg-visit-recent-logs {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.tssg-visit-recent-logs__item {
+    margin: 0;
+    padding: 10px 0;
+    border-top: 1px solid var(--smoke);
+}
+
+.tssg-visit-recent-logs__item:first-child {
+    padding-top: 0;
+    border-top: 0;
+}
+
+.tssg-visit-recent-logs__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    font-size: 13px;
+}
+
+.tssg-visit-recent-logs__date {
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.tssg-visit-recent-logs__author {
+    color: var(--text-secondary);
+}
+
+.tssg-visit-recent-logs__notes {
+    margin: 4px 0 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text-primary);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+#tssg-visit-recent-logs .tssg-empty-state {
+    margin: 0;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+/* Panel visit group labels */
+
+.tssg-visit-group-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    margin: 14px 0 6px;
+}
+
+.tssg-visit-group-label:first-child {
+    margin-top: 0;
+}
+
+/* Add visit inline form */
+
+.tssg-visit-add-form {
+    margin-top: 8px;
+    padding: 12px 14px;
+    background: var(--fog);
+    border-radius: 6px;
+}
+
+.tssg-visit-add-actions {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    padding-bottom: 6px;
+}
+
+.tssg-btn-confirm-add-visit {
+    background: var(--teal);
+    border: none;
+    border-radius: 4px;
+    padding: 7px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--white);
+    cursor: pointer;
+    transition: background var(--t-base);
+}
+
+.tssg-btn-confirm-add-visit:hover {
+    background: var(--teal-text);
+}
+
+.tssg-btn-cancel-add-visit {
+    background: none;
+    border: 1px solid var(--smoke);
+    border-radius: 4px;
+    padding: 6px 12px;
+    font-size: 13px;
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+
+.tssg-btn-cancel-add-visit:hover {
+    background: var(--smoke);
+}
+
+/* Panel action bar */
+
+.tssg-visits-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+/* Full width to match the reveal and log controls: a column of
+   panel buttons reads as one stack. */
+
+.tssg-btn-add-visit {
+    display: flex;
+    flex: 1 1 100%;
+    width: 100%;
+    box-sizing: border-box;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    background: none;
+    border: 1.5px dashed var(--navy-mid);
+    border-radius: 6px;
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--navy-mid);
+    cursor: pointer;
+    transition: background var(--t-base), color var(--t-base);
+}
+
+.tssg-btn-add-visit:hover {
+    background: rgba(45, 68, 112, 0.04);
+    color: var(--navy);
+}
+
+.tssg-btn-add-visit .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    line-height: 16px;
+}
+
+.tssg-visits-links {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-top: 12px;
+}
+
+.tssg-view-all-logs-link {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--teal);
+    text-decoration: none;
+    transition: color var(--t-base);
+}
+
+.tssg-view-all-logs-link:hover {
+    color: var(--teal-text);
+    text-decoration: underline;
+}
+
+/* ============================================================================
+   SERVICE LOG / VISIT EDIT PAGE
+   ============================================================================ */
+
+/* Parent service link */
+
+.tssg-parent-link {
+    display: inline-block;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--teal);
+    text-decoration: none;
+    transition: color var(--t-base);
+}
+
+.tssg-parent-link:hover {
+    color: var(--teal-text);
+    text-decoration: underline;
+}
+
+/* Sidebar action buttons */
+
+.tssg-log-action-btn,
+.tssg-visit-action-btn {
+    width: 100%;
+    justify-content: center;
+}
+
+.tssg-log-action-btn:disabled,
+.tssg-visit-action-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* ============================================================================
+   SERVICE LOG / VISIT LIST PAGES
+   ============================================================================ */
+
+/* Attachment count icon in list rows */
+
+.tssg-attachment-count {
+    display: inline-flex;
+    align-items: center;
+    gap: 1px;
+    margin-left: 16px;
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--smoke);
+    vertical-align: middle;
+}
+
+.tssg-attachment-count .dashicons {
+    font-size: 11px;
+    width: 11px;
+    height: 11px;
+    line-height: 11px;
+}
+
+/* Date column: fixed width, left-aligned with padding */
+
+.column-service_date,
+.column-scheduled_date {
+    width: 140px;
+    padding-left: 12px;
+    white-space: nowrap;
+}
+
+.column-assignee {
+    color: var(--text-secondary);
+}
+
+/* Completion badges (shared by inline rows and list rows) */
+
+.tssg-badge-complete {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 3px;
+    font-size: 11px;
+    font-weight: 500;
+    background: rgba(58, 142, 110, 0.14);
+    color: var(--success);
+}
+
+.tssg-badge-pending {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 3px;
+    font-size: 11px;
+    font-weight: 500;
+    background: rgba(192, 122, 42, 0.14);
+    color: var(--warning-text);
+}
+
+/* ============================================================================
+   TASK EDIT PAGE
+   ============================================================================ */
+
+.tssg-task-completion-hint {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin: 0 0 16px;
+    line-height: 1.5;
+}
+
+.tssg-task-sent-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--teal-text);
+    background: var(--teal-pale);
+    padding: 4px 10px;
+    border-radius: 3px;
+    margin-bottom: 12px;
+}
+
+.tssg-task-sent-badge .dashicons {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+}
+
+/* Task actions sidebar: sent info */
+
+.tssg-task-sent-info {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--teal-text);
+    padding: 8px 0;
+}
+
+.tssg-task-sent-info .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    color: var(--teal);
+}
+
+/* Section highlight animation (focus=completion scroll) */
+
+.tssg-section-highlight {
+    animation: tssg-highlight-pulse 2s ease-out;
+}
+
+@keyframes tssg-highlight-pulse {
+    0%   { box-shadow: 0 0 0 3px rgba(78, 143, 138, 0.3); }
+    100% { box-shadow: none; }
+}
+
+/* ============================================================================
+   RESPONSIVE
+   ============================================================================ */
+
+@media (max-width: 782px) {
+    .tssg-task-notes-preview {
+        display: none;
+    }
+
+    /* A multi-day visit's range ("Oct 10 – Oct 19, 2026") leaves no
+       room on a phone, so the badge and the servicer drop to a second
+       line, where the name keeps its ellipsis. */
+    .tssg-visit-row__main {
+        flex-wrap: wrap;
+        row-gap: 4px;
+    }
+}
+
+/* ==========================================================================
+   One-off charge modal (service billing)
+   ========================================================================== */
+
+.tssg-oneoff-hint {
+    margin: 0 0 14px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #50575e;
+}
+
+.tssg-oneoff-dest-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.tssg-oneoff-dest {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 100%;
+    text-align: left;
+    padding: 10px 12px;
+    border: 1px solid #dcdcde;
+    border-radius: 6px;
+    background: #fff;
+    cursor: pointer;
+}
+
+.tssg-oneoff-dest:hover {
+    border-color: var(--purple);
+    background: var(--tint-purple);
+}
+
+.tssg-oneoff-dest:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.tssg-oneoff-dest-title {
+    font-weight: 600;
+    font-size: 13px;
+}
+
+.tssg-oneoff-dest-meta {
+    font-size: 12px;
+    color: #646970;
+}
+
+/* ==========================================================================
+   Visit status banner (rescheduled / skipped, under the page hint)
+   ========================================================================== */
+
+.tssg-visit-banner {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 16px;
+    margin: 0 0 16px;
+    border-radius: 6px;
+    border: 1px solid;
+}
+
+.tssg-visit-banner-rescheduled {
+    background: var(--teal-pale);
+    border-color: var(--teal-light);
+    border-left: 4px solid var(--teal);
+}
+
+.tssg-visit-banner-skipped {
+    background: var(--gold-pale);
+    border-color: var(--gold-light);
+    border-left: 4px solid var(--gold);
+}
+
+.tssg-visit-banner-icon {
+    flex-shrink: 0;
+    margin-top: 1px;
+}
+
+.tssg-visit-banner-rescheduled .tssg-visit-banner-icon {
+    color: var(--teal);
+}
+
+.tssg-visit-banner-skipped .tssg-visit-banner-icon {
+    color: var(--gold-text);
+}
+
+.tssg-visit-banner-body {
+    min-width: 0;
+}
+
+.tssg-visit-banner-text {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.5;
+    color: var(--text-primary);
+}
+
+/* A moved visit's new date opens the visit it moved to. */
+.tssg-visit-banner-text a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+/* The banner sits on teal-pale or gold-pale, where even the
+   secondary grey falls just short of 4.5:1, so the reason and its
+   label take the primary text colour; the label keeps apart by
+   case and weight. */
+.tssg-visit-banner-reason {
+    margin: 6px 0 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-primary);
+}
+
+.tssg-visit-banner-reason-label {
+    display: inline-block;
+    margin-right: 6px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    font-size: 11px;
+    color: var(--text-primary);
+}
+

@@ -1,0 +1,114 @@
+/* assets/css/admin/related-records.css */
+/* Copyright (c) 2026 The Solo Software Group */
+
+/* Client sidebar Related panel. Linked-record rows reuse the
+   shared .tssg-linked-record styles in components.css; this file
+   adds the per-type group heading, the per-module header accent,
+   the View all link, and a coherent status-pill palette for the
+   panel's mixed context. */
+
+.tssg-related-group + .tssg-related-group {
+    margin-top:  12px;
+    padding-top: 12px;
+    border-top:  1px solid var(--smoke);
+}
+
+.tssg-related-group-head {
+    display:         flex;
+    align-items:     center;
+    justify-content: space-between;
+    gap:             8px;
+    margin-bottom:   2px;
+}
+
+.tssg-related-group-label {
+    font-size:      11px;
+    font-weight:    600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color:          var(--text-muted);
+}
+
+/* Per-module header accent, keyed off the group's data attribute. */
+[data-related-group="proposals"] .tssg-related-group-label {
+    color: var(--navy-light);
+}
+
+[data-related-group="jobs"] .tssg-related-group-label {
+    color: var(--gold);
+}
+
+[data-related-group="invoices"] .tssg-related-group-label {
+    color: var(--money);
+}
+
+.tssg-related-group-count {
+    min-width:     20px;
+    padding:       1px 7px;
+    border-radius: var(--radius-pill);
+    background:    var(--smoke);
+    color:         var(--text-secondary);
+    font-size:     11px;
+    font-weight:   600;
+    text-align:    center;
+}
+
+.tssg-related-view-all {
+    display:         block;
+    margin-top:      8px;
+    text-align:      center;
+    font-size:       12px;
+    font-weight:     600;
+    color:           var(--navy-mid);
+    text-decoration: none;
+}
+
+.tssg-related-view-all:hover {
+    text-decoration: underline;
+}
+
+/* Status pills. The invoice / job / proposal stylesheets own their
+   own status palettes (and disagree on shared names like viewed),
+   and none of them load here, so the panel sets one coherent set
+   scoped to itself. Grouped by meaning rather than per status. */
+
+.tssg-related-group .tssg-badge-status-unsent,
+.tssg-related-group .tssg-badge-status-cancelled,
+.tssg-related-group .tssg-badge-status-superseded,
+.tssg-related-group .tssg-badge-status-expired {
+    background: var(--tint-navy-12);
+    color:      var(--text-secondary);
+}
+
+.tssg-related-group .tssg-badge-status-sent,
+.tssg-related-group .tssg-badge-status-scheduled {
+    background: var(--tint-navy);
+    color:      var(--navy-mid);
+}
+
+.tssg-related-group .tssg-badge-status-viewed,
+.tssg-related-group .tssg-badge-status-in_progress {
+    background: var(--tint-teal);
+    color:      var(--teal-text);
+}
+
+.tssg-related-group .tssg-badge-status-accepted,
+.tssg-related-group .tssg-badge-status-paid,
+.tssg-related-group .tssg-badge-status-completed {
+    background: var(--tint-success);
+    color:      var(--success);
+}
+
+.tssg-related-group .tssg-badge-status-partial,
+.tssg-related-group .tssg-badge-status-on_hold,
+.tssg-related-group .tssg-badge-status-pending,
+.tssg-related-group .tssg-badge-status-revised {
+    background: var(--tint-warning);
+    color:      var(--warning-text);
+}
+
+.tssg-related-group .tssg-badge-status-rejected,
+.tssg-related-group .tssg-badge-status-refunded {
+    background: var(--tint-error);
+    color:      var(--error);
+}

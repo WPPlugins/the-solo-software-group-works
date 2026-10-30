@@ -1,0 +1,39 @@
+/* assets/css/admin/section-collapse.css */
+/* Copyright (c) 2026 The Solo Software Group */
+
+/* Shared collapse / expand styling for the Section
+ * component when rendered with collapsible=true.
+ *
+ * Non-collapsible sections (the default) are completely
+ * untouched by these rules. Collapsible sections get a
+ * pointer cursor on the header, a chevron, and a body
+ * that hides when collapsed.
+ */
+
+.section.is-collapsible > .section-header {
+    cursor: pointer;
+    user-select: none;
+    position: relative;
+    padding-right: 28px;
+}
+
+.section.is-collapsible > .section-header::after {
+    content: '\f140';
+    font-family: dashicons;
+    font-size: 20px;
+    line-height: 1;
+    color: var(--text-secondary);
+    position: absolute;
+    right: 4px;
+    top: 50%;
+    transform: translateY(-50%);
+    transition: transform 150ms ease;
+}
+
+.section.is-collapsible.is-collapsed > .section-header::after {
+    transform: translateY(-50%) rotate(-90deg);
+}
+
+.section.is-collapsible.is-collapsed > .section-body {
+    display: none;
+}

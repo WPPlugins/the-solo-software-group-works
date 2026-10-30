@@ -1,0 +1,710 @@
+/* assets/css/admin/login.css */
+/* Copyright (c) 2026 The Solo Software Group */
+
+/*
+ * Branded wp-login screen, loaded only when the login is headed into
+ * the CRM (see LoginBranding). The form, its markup, and its behavior
+ * are all still WordPress's; this restyles the shell.
+ *
+ * Composition. A navy masthead runs across the top with a gold
+ * hairline at its base, and the card straddles that seam. The band is
+ * three background layers on body rather than an element, so no
+ * markup exists purely to hold a colour.
+ *
+ * #login is the card, not the form. The logo, heading, notices, form,
+ * and lost-password link are all children of #login, and treating the
+ * form as the card would have left the logo stranded on the navy. The
+ * company logo has to read on white anyway, because the same file
+ * prints on quotes and invoices.
+ *
+ * Tokens. wp-login loads none of the plugin's admin sheets, so it has
+ * no :root to inherit. Declared below is the subset this file uses,
+ * not a third mirror of the palette. admin.css remains the source of
+ * truth; if a value here disagrees with it, admin.css wins.
+ */
+
+body.login.tssg-login {
+    /* Brand */
+    --navy:           #1B2D4F;
+    --navy-mid:       #2D4470;
+    --navy-band:      #243660;
+    --gold:           #C09A45;
+
+    /* Surfaces */
+    --smoke:          #EEF1F6;
+    --fog:            #F5F7FA;
+    --white:          #FFFFFF;
+
+    /* Text */
+    --text-primary:   #1A2740;
+    --text-secondary: #5D6E87;
+    --text-muted:     #61738C;
+    --text-faint:     #9BA8BA;
+    --control-border: #8090A7;
+
+    /* Status */
+    --teal:           #4E8F8A;
+    --teal-pale:      #E4F2F1;
+    --teal-text:      #2E6B66;
+    --error:          #B84040;
+    --error-pale:     #FAEAEA;
+    --error-text:     #8C2F2F;
+
+    /* Typography */
+    --font-ui:        'Outfit', 'Segoe UI', sans-serif;
+    --font-display:   'Cormorant Garamond', Georgia, serif;
+
+    /* Radius, elevation, motion */
+    --radius:         6px;
+    --radius-card:    14px;
+    --shadow-lg:      0 8px 32px rgba(27, 45, 79, 0.14);
+    --shadow-focus:   0 0 0 3px rgba(45, 68, 112, 0.10);
+    --t-base:         0.15s ease;
+
+    /* Masthead depth. Paired with the #login offset below; changing
+       one without the other moves the card off the seam. */
+    --band:           168px;
+    --card-top:       92px;
+}
+
+/* ==========================================================================
+   PAGE SHELL
+   ========================================================================== */
+
+body.login.tssg-login {
+    background:
+        linear-gradient(var(--gold), var(--gold))
+            no-repeat 0 var(--band) / 100% 2px,
+        linear-gradient(135deg, var(--navy) 0%, var(--navy-band) 100%)
+            no-repeat 0 0 / 100% var(--band),
+        var(--fog);
+    font-family: var(--font-ui);
+    padding-bottom: 40px;
+}
+
+/* Core's logo block. Hidden rather than restyled: the lockup is a
+   company logo of unknown aspect, which a fixed background-image box
+   cannot hold, and the child selector never reaches the h1 inside the
+   brand partial. */
+body.tssg-login #login > h1 {
+    display: none;
+}
+
+/* #login is the card. Core sizes it at a fixed 320px and pads from
+   the top by percentage, neither of which survives a phone. */
+body.tssg-login #login {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 396px;
+    margin: var(--card-top) auto 0;
+    padding: 28px 24px 24px;
+    background: var(--white);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-lg);
+}
+
+/* The form is now interior, so core's card treatment comes off it. */
+body.tssg-login #login form {
+    margin: 0;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: visible;
+}
+
+/* ==========================================================================
+   BRAND LOCKUP
+   ========================================================================== */
+
+.tssg-login-brand {
+    text-align: center;
+    margin-bottom: 22px;
+}
+
+/* Capped both ways: ImageProcessor allows any aspect up to 600px on
+   the long edge, so a wide wordmark and a square badge both have to
+   land inside the same box without distortion.
+
+   The type rules are for the degraded case. If the uploaded file is
+   later deleted from the media library the browser falls back to the
+   alt text, which is the company name, so it lands as a wordmark
+   rather than a broken-image icon. */
+.tssg-login-logo {
+    display: block;
+    max-width: 100%;
+    max-height: 72px;
+    width: auto;
+    height: auto;
+    margin: 0 auto 14px;
+    object-fit: contain;
+    font-family: var(--font-display);
+    font-size: 25px;
+    font-weight: 600;
+    color: var(--navy);
+}
+
+/* Shown when no company logo is set. */
+.tssg-login-wordmark {
+    display: block;
+    margin-bottom: 10px;
+    font-family: var(--font-display);
+    font-size: 27px;
+    font-weight: 600;
+    line-height: 1.15;
+    color: var(--navy);
+}
+
+body.tssg-login .tssg-login-heading {
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-ui);
+    font-size: 17px;
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--text-primary);
+    text-shadow: none;
+}
+
+/* ==========================================================================
+   FORM
+   ========================================================================== */
+
+body.tssg-login #login label {
+    display: block;
+    margin-bottom: 5px;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--text-secondary);
+}
+
+/* 16px is the floor that stops mobile browsers zooming the viewport
+   on focus. Core ships 24px here, which is louder than the heading. */
+body.tssg-login #login form .input,
+body.tssg-login #login input[type="text"],
+body.tssg-login #login input[type="email"],
+body.tssg-login #login input[type="password"] {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 44px;
+    margin: 0 0 18px;
+    padding: 10px 12px;
+    font-family: var(--font-ui);
+    font-size: 16px;
+    line-height: 1.4;
+    color: var(--text-primary);
+    background: var(--white);
+    border: 1.5px solid var(--control-border);
+    border-radius: var(--radius);
+    box-shadow: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: border-color var(--t-base), box-shadow var(--t-base);
+}
+
+body.tssg-login #login form .input:focus,
+body.tssg-login #login input[type="text"]:focus,
+body.tssg-login #login input[type="email"]:focus,
+body.tssg-login #login input[type="password"]:focus {
+    border-color: var(--navy-mid);
+    box-shadow: var(--shadow-focus);
+    outline: none;
+}
+
+/* Core wraps the password field and its reveal button, and pins the
+   button to the wrapper's right edge. The wrapper carries the field
+   spacing so the input inside it does not double up, and the input
+   keeps enough right padding that its text clears the button. */
+body.tssg-login #login .wp-pwd,
+body.tssg-login #login .password-input-wrapper {
+    position: relative;
+    margin-bottom: 18px;
+}
+
+body.tssg-login #login .user-pass-wrap {
+    margin-bottom: 0;
+}
+
+body.tssg-login #login .wp-pwd input[type="password"],
+body.tssg-login #login .wp-pwd input[type="text"],
+body.tssg-login #login .password-input-wrapper input {
+    margin-bottom: 0;
+    padding-right: 46px;
+}
+
+body.tssg-login #login .button.wp-hide-pw {
+    height: 44px;
+    color: var(--text-faint);
+    background: none;
+    border: 0;
+    box-shadow: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+body.tssg-login #login .button.wp-hide-pw:hover {
+    color: var(--navy-mid);
+}
+
+body.tssg-login #login .button.wp-hide-pw:focus {
+    color: var(--navy-mid);
+    border: 0;
+    outline: none;
+    box-shadow: none;
+}
+
+body.tssg-login #login .button.wp-hide-pw:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus);
+}
+
+/* Remember me sits on its own line above the button, so core's float
+   and the submit row's clearing both come off. */
+body.tssg-login #login .forgetmenot {
+    float: none;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 0 0 18px;
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+
+body.tssg-login #login .forgetmenot label {
+    display: inline;
+    margin: 0;
+    font-size: 13px;
+}
+
+body.tssg-login #login .forgetmenot input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 20px;
+    height: 20px;
+    min-width: 20px;
+    margin: 0;
+    padding: 0;
+    border: 1.5px solid var(--control-border);
+    border-radius: 3px;
+    background: var(--white) center / 14px 14px no-repeat;
+    box-shadow: none;
+    cursor: pointer;
+    transition: border-color var(--t-base), background-color var(--t-base);
+}
+
+body.tssg-login #login .forgetmenot input[type="checkbox"]::before {
+    content: none;
+}
+
+body.tssg-login #login .forgetmenot input[type="checkbox"]:checked {
+    border-color: var(--navy);
+    background-color: var(--navy);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23FFFFFF' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' d='M3.5 8.5l3 3 6-6.5'/%3E%3C/svg%3E");
+}
+
+body.tssg-login #login .forgetmenot input[type="checkbox"]:focus-visible {
+    border-color: var(--navy-mid);
+    box-shadow: var(--shadow-focus);
+    outline: none;
+}
+
+body.tssg-login #login .submit {
+    margin: 0;
+    padding: 0;
+    clear: both;
+}
+
+/* Primary action.
+
+   Targeted by id, not by .button-primary. Host and identity plugins
+   (Jetpack, Bluehost, and friends) inject their own sign-in buttons
+   into this form and several of them carry .button-primary, which
+   would put a navy CRM primary on somebody else's auth flow.
+   #wp-submit is core's own submit on login, lostpassword, and
+   resetpass alike.
+
+   NOT `.wp-core-ui #wp-submit` with a descendant combinator: wp-login
+   puts wp-core-ui on <body> itself, so a rule that looks for it inside
+   body never matches and core's blue wins by default. */
+body.tssg-login #login #wp-submit {
+    display: block;
+    float: none;
+    width: 100%;
+    min-height: 46px;
+    font-family: var(--font-ui);
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--white);
+    background: var(--navy);
+    border: 1.5px solid var(--navy);
+    border-radius: var(--radius);
+    text-shadow: none;
+    box-shadow: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: background var(--t-base), border-color var(--t-base);
+}
+
+body.tssg-login #login #wp-submit:hover,
+body.tssg-login #login #wp-submit:active {
+    color: var(--white);
+    background: var(--navy-mid);
+    border-color: var(--navy-mid);
+    box-shadow: none;
+}
+
+/* Core rings :focus in its own blue, which fires on tap as well as on
+   tab and then sits there. The ring moves to :focus-visible, so a
+   keyboard still gets one and a thumb does not. */
+body.tssg-login #login #wp-submit:focus {
+    color: var(--white);
+    background: var(--navy-mid);
+    border-color: var(--navy-mid);
+    outline: none;
+    box-shadow: none;
+}
+
+body.tssg-login #login #wp-submit:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus);
+}
+
+/* Lost your password, inside the card under the button. */
+body.tssg-login #login #nav {
+    margin: 18px 0 0;
+    padding: 16px 0 0;
+    border-top: 1px solid var(--smoke);
+    font-size: 13px;
+    text-align: center;
+}
+
+body.tssg-login #login #nav a,
+body.tssg-login #login #nav a:hover,
+body.tssg-login #login #nav a:focus {
+    color: var(--navy-mid);
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+body.tssg-login #login #nav a:hover {
+    text-decoration: underline;
+}
+
+body.tssg-login #login #nav a:focus-visible,
+body.tssg-login .tssg-login-links a:focus-visible {
+    outline: none;
+    border-radius: 4px;
+    box-shadow: var(--shadow-focus);
+}
+
+/* ==========================================================================
+   NOTICES
+
+   Errors and messages render between the lockup and the form. Left
+   unstyled they arrive as core's grey notice slabs, which read as a
+   rendering fault on a card.
+   ========================================================================== */
+
+body.tssg-login #login .notice,
+body.tssg-login #login #login_error,
+body.tssg-login #login .message,
+body.tssg-login #login .success {
+    margin: 0 0 18px;
+    padding: 11px 13px;
+    font-size: 13px;
+    line-height: 1.5;
+    border: 0;
+    border-left: 3px solid var(--teal);
+    border-radius: var(--radius);
+    background: var(--teal-pale);
+    color: var(--teal-text);
+    box-shadow: none;
+}
+
+body.tssg-login #login .notice-error,
+body.tssg-login #login #login_error {
+    border-left-color: var(--error);
+    background: var(--error-pale);
+    color: var(--error-text);
+}
+
+body.tssg-login #login .notice p,
+body.tssg-login #login #login_error p,
+body.tssg-login #login .message p {
+    margin: 0;
+    padding: 0;
+}
+
+body.tssg-login #login .notice a,
+body.tssg-login #login #login_error a {
+    color: inherit;
+    font-weight: 500;
+}
+
+/* Password strength readout on the reset screen. */
+body.tssg-login #login #pass-strength-result {
+    margin: 0 0 18px;
+    padding: 9px 12px;
+    font-size: 12px;
+    border: 0;
+    border-radius: var(--radius);
+    background: var(--smoke);
+    color: var(--text-secondary);
+}
+
+body.tssg-login #login #pass-strength-result.short,
+body.tssg-login #login #pass-strength-result.bad {
+    background: var(--error-pale);
+    color: var(--error-text);
+}
+
+body.tssg-login #login #pass-strength-result.good,
+body.tssg-login #login #pass-strength-result.strong {
+    background: var(--teal-pale);
+    color: var(--teal-text);
+}
+
+/* ==========================================================================
+   FOOTER
+
+   Core's own trailer is replaced, not restyled: #backtoblog and the
+   privacy link are rebuilt in one row by LoginFooter, under the card
+   and in the card's own type.
+   ========================================================================== */
+
+body.tssg-login #backtoblog,
+body.tssg-login .privacy-policy-page-link,
+body.tssg-login .language-switcher {
+    display: none;
+}
+
+.tssg-login-footer {
+    max-width: 396px;
+    margin: 20px auto 0;
+    padding: 0 24px;
+    text-align: center;
+}
+
+.tssg-login-help {
+    margin: 0 0 8px;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+}
+
+.tssg-login-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 4px 8px;
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.5;
+}
+
+body.tssg-login .tssg-login-links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-secondary);
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: color var(--t-base);
+}
+
+body.tssg-login .tssg-login-links a:hover,
+body.tssg-login .tssg-login-links a:focus {
+    color: var(--navy);
+    text-decoration: underline;
+}
+
+.tssg-login-sep {
+    color: var(--text-faint);
+}
+
+/* ==========================================================================
+   THIRD-PARTY SIGN-IN
+
+   Host and identity plugins inject their own button into this form:
+   Jetpack's "Log in with WordPress.com", Bluehost's "Login with
+   Bluehost", and others of the same shape. None of them are ours and
+   none are removed here.
+
+   Two rules cover the field. The first is structural and needs no
+   plugin names: core's own controls in this form are <input> and
+   <button>, never an anchor, so an <a class="button"> inside #login is
+   always somebody else's sign-in. The second, further down, names the
+   Newfold module, because its button carries a BEM class and no
+   `.button` for the structural rule to catch.
+
+   They arrive in their own vendor blue, which on this card reads as
+   the primary action. It is not: the primary action on a CRM login is
+   the CRM's own form. So they take the plugin's secondary treatment,
+   which neutralises the blue and demotes them a step. Labels,
+   destinations, and marks are untouched.
+
+   Any inline icon inside the button is forced to currentColor. A
+   vendor icon drawn white for a blue fill would otherwise vanish on a
+   light one, and a CSS fill beats the fill attribute in the markup.
+
+   If you would rather not offer these at all, the switches belong to
+   those plugins, not to this one.
+   ========================================================================== */
+
+body.tssg-login #login .jetpack-sso-wrap,
+body.tssg-login #login .jetpack-sso-form-display {
+    margin-bottom: 18px;
+}
+
+body.tssg-login #login a.button,
+body.tssg-login #login a.jetpack-sso {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 46px;
+    font-family: var(--font-ui);
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text-primary);
+    background: var(--white);
+    border: 1.5px solid var(--smoke);
+    border-radius: var(--radius);
+    text-shadow: none;
+    box-shadow: none;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: border-color var(--t-base), background var(--t-base);
+}
+
+body.tssg-login #login a.button:hover,
+body.tssg-login #login a.button:focus,
+body.tssg-login #login a.jetpack-sso:hover,
+body.tssg-login #login a.jetpack-sso:focus {
+    color: var(--text-primary);
+    background: var(--fog);
+    border-color: var(--text-faint);
+    outline: none;
+    box-shadow: none;
+}
+
+body.tssg-login #login a.button:focus-visible,
+body.tssg-login #login a.jetpack-sso:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus);
+}
+
+body.tssg-login #login a.button svg,
+body.tssg-login #login a.button path,
+body.tssg-login #login a.jetpack-sso svg,
+body.tssg-login #login a.jetpack-sso path {
+    fill: currentColor;
+}
+
+body.tssg-login #login .jetpack-sso-or {
+    margin: 16px 0;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+body.tssg-login #login .jetpack-sso-toggle,
+body.tssg-login #login a.jetpack-sso-toggle {
+    font-size: 13px;
+    color: var(--navy-mid);
+}
+
+/* Newfold hosting login: Bluehost, HostGator, and their siblings.
+
+   Shipped by newfold-labs/wp-module-sso, which renders it on
+   login_form at PHP_INT_MAX and floats it below the submit with
+   `#loginform { display: flex }` plus `order: 99` rather than moving
+   DOM nodes. Its anchor carries no `.button` class, only a BEM one,
+   so the structural rule above cannot reach it and this block has to
+   name it.
+
+   Every colour in that module reads from one custom property,
+   --nfd-sso-hosting-login-accent, set inline on the wrapper from the
+   brand plugin's config with #2271b1 as the fallback. Overriding the
+   property alone is not enough: it drives a solid fill either way,
+   and what this wants is the secondary treatment. Their selectors are
+   single classes, so an id plus two classes wins whichever sheet
+   prints last, and neither their config nor their markup is touched.
+
+   Their icon is already fill: currentColor, so inheriting the text
+   colour is all it takes to keep the grid mark visible on a light
+   fill. */
+
+body.tssg-login #login .nfd-sso-hosting-login {
+    margin-top: 18px;
+}
+
+body.tssg-login #login .nfd-sso-hosting-login__divider {
+    margin-bottom: 14px;
+}
+
+body.tssg-login #login .nfd-sso-hosting-login__divider::before {
+    background: var(--smoke);
+}
+
+body.tssg-login #login .nfd-sso-hosting-login__divider span {
+    font-family: var(--font-ui);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+}
+
+body.tssg-login #login .nfd-sso-hosting-login__button {
+    min-height: 46px;
+    padding: 12px 18px;
+    font-family: var(--font-ui);
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: 0;
+    color: var(--text-primary);
+    background: var(--white);
+    border: 1.5px solid var(--smoke);
+    border-radius: var(--radius);
+    box-shadow: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: border-color var(--t-base), background var(--t-base);
+}
+
+body.tssg-login #login .nfd-sso-hosting-login__button:hover,
+body.tssg-login #login .nfd-sso-hosting-login__button:focus {
+    color: var(--text-primary);
+    background: var(--fog);
+    border-color: var(--text-faint);
+    outline: none;
+    box-shadow: none;
+}
+
+body.tssg-login #login .nfd-sso-hosting-login__button:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus);
+}
+
+body.tssg-login #login .nfd-sso-hosting-login__icon {
+    color: inherit;
+}
+
+/* ==========================================================================
+   WIDE
+   ========================================================================== */
+
+@media (min-width: 783px) {
+    body.login.tssg-login {
+        --band:     216px;
+        --card-top: 128px;
+    }
+
+    body.tssg-login #login {
+        padding: 32px 30px 28px;
+    }
+
+    .tssg-login-logo {
+        max-height: 84px;
+    }
+}

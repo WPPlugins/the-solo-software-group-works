@@ -1,0 +1,410 @@
+/* assets/css/admin/contacts.css */
+/* Copyright © 2026 The Solo Software Group */
+
+/* ── Contact blocks wrap ───────────────────────────────────────────────── */
+
+.contact-blocks-wrap {
+    display:        flex;
+    flex-direction: column;
+    gap:            8px;
+}
+
+/* ── Empty state ──────────────────────────────────────────────────────── */
+
+.contact-blocks-empty {
+    font-size:   12px;
+    color:       var(--text-muted);
+    font-style:  italic;
+    text-align:  center;
+    margin:      0 0 4px;
+}
+
+/* ── Individual contact block ──────────────────────────────────────────── */
+
+.contact-block {
+    border:        1.5px solid var(--smoke);
+    border-radius: var(--radius);
+    background:    var(--white);
+    box-shadow:    var(--shadow-xs);
+    transition:    border-color var(--t-base), box-shadow var(--t-base);
+}
+
+.contact-block:hover {
+    box-shadow: var(--shadow-sm);
+}
+
+.contact-block.is-primary {
+    border-color:  var(--teal-pale);
+    background:    var(--white);
+}
+
+.contact-block--new {
+    animation: contactSlideDown 0.18s ease;
+}
+
+@keyframes contactSlideDown {
+    from { opacity: 0; transform: translateY(-4px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Block header ──────────────────────────────────────────────────────── */
+
+.contact-block__header {
+    display:         flex;
+    align-items:     center;
+    justify-content: space-between;
+    padding:         10px 14px;
+    cursor:          pointer;
+    user-select:     none;
+    border-radius:   var(--radius) var(--radius) 0 0;
+    transition:      background var(--t-fast);
+}
+
+.contact-block__header:hover {
+    background: var(--fog);
+}
+
+.contact-block__header-left {
+    display:     flex;
+    align-items: center;
+    gap:         5px;
+}
+
+.contact-block__header-right {
+    display:     flex;
+    align-items: center;
+    gap:         8px;
+}
+
+/* ── Primary star ──────────────────────────────────────────────────────── */
+
+.contact-block__star {
+    background:  none;
+    border:      none;
+    padding:     2px;
+    cursor:      pointer;
+    color:       var(--text-faint);
+    line-height: 1;
+    transition:  color var(--t-base);
+}
+
+.contact-block__star .dashicons {
+    font-size: 16px;
+    width:     16px;
+    height:    16px;
+}
+
+.contact-block__star.is-active {
+    color: var(--gold);
+}
+
+.contact-block__star:not(.is-active):hover {
+    color: var(--gold-light);
+}
+
+/* ── Chevron ───────────────────────────────────────────────────────────── */
+
+.contact-block__chevron {
+    display:    inline-flex;
+    transition: transform var(--t-base);
+}
+
+.contact-block__chevron .dashicons {
+    font-size: 14px;
+    width:     14px;
+    height:    14px;
+    color:     var(--text-faint);
+}
+
+.contact-block__chevron.is-open {
+    transform: rotate(90deg);
+}
+
+/* ── Label ─────────────────────────────────────────────────────────────── */
+
+.contact-block__label {
+    font-size:   13px;
+    font-weight: 500;
+    color:       var(--text-primary);
+}
+
+.contact-block.is-primary .contact-block__label {
+    color: var(--success);
+}
+
+/* ── Delete button ─────────────────────────────────────────────────────── */
+
+.contact-block__delete {
+    background:  none;
+    border:      none;
+    padding:     2px;
+    cursor:      pointer;
+    color:       var(--text-faint);
+    transition:  color var(--t-base);
+}
+
+.contact-block__delete:hover {
+    color: var(--error);
+}
+
+.contact-block__delete .dashicons {
+    font-size: 14px;
+    width:     14px;
+    height:    14px;
+}
+
+/* ── Collapsible body ──────────────────────────────────────────────────── */
+
+.contact-block__body {
+    overflow:   hidden;
+    transition: max-height var(--t-slow), padding var(--t-slow);
+}
+
+.contact-block__body:not(.is-collapsed) {
+    padding: 0 14px 12px;
+}
+
+.contact-block__body.is-collapsed {
+    max-height: 0;
+    padding:    0 14px;
+}
+
+.contact-block__fields {
+    padding-top: 10px;
+}
+
+/* Tighter spacing inside contact blocks */
+.contact-block__fields .field {
+    margin-bottom: 10px;
+}
+
+.contact-block__fields .field-with-status {
+    margin-bottom: 10px;
+}
+
+.contact-block__fields .field-with-status > .field {
+    margin-bottom: 3px;
+}
+
+.contact-block__fields .form-row {
+    margin-bottom: 0;
+}
+
+/* ── Shared toggle links ───────────────────────────────────────────────── */
+/* Unified size for + Add Contact, + Add Fax, + Add Related Company        */
+
+.add-contact-wrap {
+    margin-top: 8px;
+}
+
+.add-contact-link,
+.add-related-company-link,
+.field-toggle-link {
+    display:         inline-flex;
+    align-items:     center;
+    gap:             5px;
+    font-size:       13px;
+    color:           var(--text-muted);
+    text-decoration: none;
+    cursor:          pointer;
+    transition:      color var(--t-base);
+}
+
+.add-contact-link .tssg-icon,
+.add-related-company-link .tssg-icon {
+    width:       12px;
+    height:      12px;
+    flex-shrink: 0;
+}
+
+.add-contact-link:hover,
+.add-related-company-link:hover,
+.field-toggle-link:hover {
+    color: var(--text-secondary);
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   RELATED COMPANIES
+══════════════════════════════════════════════════════════════════════════ */
+
+.related-companies-list {
+    min-height: 0;
+}
+
+/* ── Empty state ───────────────────────────────────────────────────────── */
+
+.related-company-empty {
+    font-size:   12px;
+    color:       var(--text-muted);
+    font-style:  italic;
+    margin:      0 0 8px;
+    text-align:  center;
+}
+
+/* ── Relation row ──────────────────────────────────────────────────────── */
+
+.related-company-row {
+    display:       flex;
+    align-items:   center;
+    gap:           8px;
+    padding:       8px 0;
+    border-bottom: 1px solid var(--fog);
+    font-size:     13px;
+}
+
+.related-company-row:last-child {
+    border-bottom: none;
+}
+
+.related-company-name {
+    font-weight:     500;
+    color:           var(--text-primary);
+    text-decoration: none;
+    flex:            1;
+    min-width:       0;
+    overflow:        hidden;
+    text-overflow:   ellipsis;
+    white-space:     nowrap;
+    transition:      color var(--t-base);
+}
+
+.related-company-name:hover {
+    color: var(--navy-mid);
+}
+
+.related-company-type {
+    font-size:     11px;
+    color:         var(--text-secondary);
+    background:    var(--fog);
+    padding:       2px 8px;
+    border-radius: var(--radius-sm);
+    white-space:   nowrap;
+    flex-shrink:   0;
+}
+
+.related-company-remove {
+    background:  none;
+    border:      none;
+    padding:     2px;
+    cursor:      pointer;
+    color:       var(--text-faint);
+    flex-shrink: 0;
+    transition:  color var(--t-base);
+}
+
+.related-company-remove:hover {
+    color: var(--error);
+}
+
+.related-company-remove .dashicons {
+    font-size: 14px;
+    width:     14px;
+    height:    14px;
+}
+
+/* ── Add form ──────────────────────────────────────────────────────────── */
+
+.related-company-form {
+    margin:        10px 0;
+    padding:       12px;
+    background:    var(--fog);
+    border:        1.5px solid var(--smoke);
+    border-radius: var(--radius);
+    display:       flex;
+    flex-direction: column;
+    gap:           8px;
+}
+
+/* Search input + results dropdown */
+.related-company-search-wrap {
+    position: relative;
+}
+
+.related-company-results {
+    position:      absolute;
+    top:           100%;
+    left:          0;
+    right:         0;
+    z-index:       100;
+    margin-top:    2px;
+    background:    var(--white);
+    border:        1.5px solid var(--smoke);
+    border-radius: var(--radius);
+    box-shadow:    var(--shadow-md);
+    max-height:    200px;
+    overflow-y:    auto;
+}
+
+.related-search-item {
+    padding:       8px 12px;
+    font-size:     13px;
+    color:         var(--text-primary);
+    cursor:        pointer;
+    transition:    background var(--t-fast);
+}
+
+.related-search-item:hover {
+    background: var(--fog);
+}
+
+.related-search-empty {
+    padding:    8px 12px;
+    font-size:  12px;
+    color:      var(--text-muted);
+    font-style: italic;
+}
+
+/* Form actions */
+.related-company-form-actions {
+    display:         flex;
+    justify-content: flex-end;
+    gap:             8px;
+}
+
+.related-company-add-btn {
+    font-size:     12px;
+    font-weight:   500;
+    padding:       8px 28px;
+    border:        none;
+    border-radius: var(--radius);
+    background:    var(--navy);
+    color:         var(--white);
+    cursor:        pointer;
+    transition:    background var(--t-base), opacity var(--t-base);
+}
+
+.related-company-add-btn:hover:not(:disabled) {
+    background: var(--navy-mid);
+}
+
+.related-company-add-btn:disabled {
+    opacity: 0.5;
+    cursor:  default;
+}
+
+.related-company-cancel-btn {
+    font-size:     12px;
+    font-weight:   400;
+    padding:       8px 22px;
+    border:        1.5px solid var(--smoke);
+    border-radius: var(--radius);
+    background:    var(--white);
+    color:         var(--text-secondary);
+    cursor:        pointer;
+    transition:    border-color var(--t-base);
+}
+
+.related-company-cancel-btn:hover {
+    border-color: var(--text-faint);
+}
+
+.add-related-company-link {
+    display:    inline-flex;
+    margin-top: 8px;
+}
+
+/* Primary contact correspondence hint */
+.contact-block__primary-hint {
+    margin: 0 0 10px;
+}
+

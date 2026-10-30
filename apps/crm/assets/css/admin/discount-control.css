@@ -1,0 +1,182 @@
+/* assets/css/admin/discount-control.css */
+/* Copyright (c) 2026 The Solo Software Group */
+
+/* ============================================================================
+   CURRENCY OVERRIDE
+   Per-document currency selector at the top of the totals grid. Shown only
+   when multi-currency invoicing is enabled.
+   ============================================================================ */
+
+.tssg-totals-currency {
+    padding: 6px 0 10px;
+    border-bottom: 1px solid var(--smoke);
+}
+
+.tssg-totals-currency .field {
+    margin-bottom: 0;
+}
+
+/* ============================================================================
+   DISCOUNT CONTROL
+   Collapsed behind an "Add a discount" link (the field-toggle pattern, styled
+   in components.css). The wrap carries the totals-row chrome so the collapsed
+   link and the expanded block both sit cleanly between the subtotal and tax
+   rows. The head holds the label on the left and, on the right, the green mode
+   toggle plus a clear X that wipes the discount and collapses the block. The
+   body switches between the promo widget and the manual amount-field; the
+   resulting discount aligns to the grid's right edge, under the subtotal value.
+   ============================================================================ */
+
+.tssg-discount-toggle-wrap {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--smoke);
+}
+
+.tssg-discount-block {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.tssg-discount-head {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.tssg-discount-head-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.tssg-discount-modes {
+    flex-shrink: 0;
+    align-self: center;
+}
+
+.tssg-discount-modes .tssg-segmented-toggle__option {
+    padding: 4px 10px;
+    font-size: 12px;
+    min-width: 0;
+}
+
+.tssg-discount-clear {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--text-faint);
+    line-height: 1;
+}
+
+.tssg-discount-clear:hover {
+    color: var(--text-secondary);
+}
+
+.tssg-discount-clear .dashicons {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+}
+
+/* -- Manual source: amount-field left, resulting amount right -- */
+
+.tssg-discount-manual {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.tssg-discount-manual .tssg-amount-field {
+    margin: 0;
+    flex: 0 0 auto;
+}
+
+.tssg-discount-manual .tssg-amount-input-wrap {
+    max-width: 150px;
+}
+
+.tssg-discount-value {
+    white-space: nowrap;
+}
+
+.tssg-discount-value:empty {
+    display: none;
+}
+
+/* ============================================================================
+   TAX ROW
+   A single percent rate (blank = none). Mirrors the discount manual row so the
+   input and the resulting amount line up vertically under the discount. The
+   label sits above the input like the discount label.
+   ============================================================================ */
+
+.tssg-tax-block {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--smoke);
+}
+
+.tssg-tax-block .tssg-totals-label {
+    display: block;
+    margin-bottom: 8px;
+}
+
+.tssg-tax-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.tssg-tax-row .tssg-amount-field {
+    margin: 0;
+    flex: 0 0 auto;
+}
+
+.tssg-tax-row .tssg-amount-input-wrap {
+    max-width: 150px;
+}
+
+.tssg-tax-value {
+    white-space: nowrap;
+}
+
+/* ============================================================================
+   EMBEDDED PROMO WIDGET
+   The promo apply/remove widget defaults to a narrow right-aligned column for
+   the old totals row. Inside the discount control it spans the full width. The
+   applied state shows a result line (description left, -$X.XX right) mirroring
+   the manual row; removal feedback is centered under the widget.
+   ============================================================================ */
+
+.tssg-discount-promo .tssg-promo-apply {
+    max-width: 100%;
+    align-items: stretch;
+}
+
+.tssg-discount-promo .tssg-promo-applied-code {
+    text-align: left;
+}
+
+.tssg-promo-result {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 6px;
+}
+
+.tssg-promo-result-desc {
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+
+.tssg-discount-block .tssg-promo-feedback {
+    text-align: center;
+}

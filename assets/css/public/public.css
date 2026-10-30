@@ -1,0 +1,213 @@
+/* assets/css/public/public.css */
+/* Copyright (c) 2026 The Solo Software Group */
+
+/*
+ * Public token layer and base.
+ *
+ * Loaded by templates/public/layouts/public.blade.php on
+ * every public page. Holds ONLY the design-token :root and
+ * universal base rules. Page-specific styles live in their
+ * own file, pulled in via @section('head').
+ *
+ * The :root here mirrors admin-styles.css. Touch one,
+ * touch both. Source of truth: STYLES.html (v1.1).
+ */
+
+:root {
+    /* Brand */
+    --navy:           #1B2D4F;
+    --navy-mid:       #2D4470;
+    --navy-light:     #3D5A8A;
+    --navy-pale:      #E8F0FE;
+    --navy-deep:      #0D1829;
+    --gold:           #C09A45;
+    --gold-light:     #D4AF6A;
+    --gold-pale:      #F5EDD8;
+    --teal:           #4E8F8A;
+    --teal-light:     #6AADA8;
+    --teal-pale:      #E4F2F1;
+    --slate:          #6B7D96;
+    --purple:         #6E4F94;
+    --purple-light:   #8B6FB0;
+    --purple-pale:    #EFE9F6;
+    --purple-text:    #553A7E;
+
+    /* Surfaces */
+    --smoke:          #EEF1F6;
+    --fog:            #F5F7FA;
+    --white:          #FFFFFF;
+
+    /* Text. Muted is the lightest grey that still passes 4.5:1
+       on white and fog. Words set straight on smoke or on the
+       WordPress canvas take secondary instead. Faint is for marks
+       nobody has to read (borders, dividers, dots, icons,
+       placeholders, disabled controls), never for words. */
+    --text-primary:   #1A2740;
+    --text-secondary: #5D6E87;
+    --text-muted:     #61738C;
+    --text-faint:     #9BA8BA;
+
+    /* Control boundary. Faint's hue at the lightest value that
+       passes 3:1 on white and fog: the rim that shows a checkbox,
+       radio or switch track (off) is there, and the edge of a
+       text field, select or textarea (--border-input carries it).
+       Decorative borders and dividers stay on faint. */
+    --control-border: #8090A7;
+
+    /* Text on pale (badge / status text colors). Each passes 4.5:1
+       on its pale and on white. */
+    --gold-text:      #87671D;
+    --teal-text:      #2E6B66;
+    --error-text:     #8C2F2F;
+    --warning-text:   #8F5A1C;
+
+    /* Status. --warning is for fills, borders and dots; amber
+       words take --warning-text. */
+    --success:        #3A8E6E;
+    --success-pale:   #E2F4EE;
+    --warning:        #C07A2A;
+    --warning-pale:   #FDF0E0;
+    --error:          #B84040;
+    --error-pale:     #FAEAEA;
+    --info:           var(--teal);
+
+    /* Accents (sidebar action button variants) */
+    --money:          #2E7D4F;
+    --periwinkle:     #5468B5;
+
+    /* Soft tints (repeated rgba bg patterns) */
+    --tint-navy:      rgba(27, 45, 79, 0.08);
+    --tint-navy-12:   rgba(27, 45, 79, 0.12);
+    --tint-gold:      rgba(192, 154, 69, 0.10);
+    --tint-gold-15:   rgba(192, 154, 69, 0.15);
+    --tint-teal:      rgba(78, 143, 138, 0.10);
+    --tint-teal-15:   rgba(78, 143, 138, 0.15);
+    --tint-success:   rgba(58, 142, 110, 0.10);
+    --tint-warning:   rgba(192, 122, 42, 0.10);
+    --tint-error:     rgba(184, 64, 64, 0.10);
+    --tint-error-08:  rgba(184, 64, 64, 0.08);
+    --tint-purple:    rgba(110, 79, 148, 0.10);
+
+    /* Typography */
+    --font-ui:        'Outfit', 'Segoe UI', sans-serif;
+    --font-display:   'Cormorant Garamond', Georgia, serif;
+    --font-mono:      ui-monospace, Menlo, Consolas, monospace;
+
+    /* Radius */
+    --radius-sm:      3px;
+    --radius:         6px;
+    --radius-lg:      10px;
+    --radius-pill:    999px;
+
+    /* Elevation */
+    --shadow-xs:      0 1px 3px rgba(27, 45, 79, 0.06);
+    --shadow-sm:      0 2px 8px rgba(27, 45, 79, 0.09);
+    --shadow-md:      0 4px 18px rgba(27, 45, 79, 0.12);
+    --shadow-lg:      0 8px 32px rgba(27, 45, 79, 0.14);
+    --shadow-modal:   0 8px 32px rgba(27, 45, 79, 0.22);
+    --shadow-focus:   0 0 0 3px rgba(45, 68, 112, 0.10);
+    --shadow-soft:    0 4px 24px rgba(27, 45, 79, 0.07);
+    --scrim:          rgba(8, 14, 28, 0.55);
+
+    /* Motion */
+    --t-fast:         0.1s ease;
+    --t-base:         0.15s ease;
+    --t-slow:         0.2s ease;
+    --t-slower:       0.3s ease;
+
+    /* Repeated border patterns */
+    --border-input:   1.5px solid var(--control-border);
+    --border-card:    1px solid var(--smoke);
+}
+
+/* Base reset */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+/* Class selector keeps the font-family pinned even when the active
+   site theme also sets body { font-family }. */
+body.tssg-public {
+    font-family: var(--font-ui);
+    background: var(--fog);
+    color: var(--text-primary);
+    min-height: 100vh;
+}
+
+/* Form elements don't inherit font-family from body by default. */
+body.tssg-public button,
+body.tssg-public input,
+body.tssg-public select,
+body.tssg-public textarea {
+    font-family: inherit;
+}
+
+/* ────────────────────────────────────────────────────────────────────────────
+   CHECKBOX
+   Global override for every checkbox on public pages. Mirror of the
+   admin block in components.css; touch one, touch both.
+──────────────────────────────────────────────────────────────────────────── */
+
+body.tssg-public input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 20px;
+    height: 20px;
+    min-width: 20px;
+    margin: 0;
+    padding: 0;
+    border: 1.5px solid var(--control-border);
+    border-radius: var(--radius-sm);
+    background: var(--white) center / 14px 14px no-repeat;
+    box-shadow: none;
+    cursor: pointer;
+    vertical-align: middle;
+    transition: border-color var(--t-base), background-color var(--t-base),
+                box-shadow var(--t-base);
+}
+
+body.tssg-public input[type="checkbox"]:hover {
+    border-color: var(--navy-mid);
+}
+
+body.tssg-public input[type="checkbox"]:not(:checked):hover {
+    background-color: var(--tint-navy);
+}
+
+body.tssg-public input[type="checkbox"]:checked {
+    border-color: var(--navy);
+    background-color: var(--navy);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23FFFFFF' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' d='M3.5 8.5l3 3 6-6.5'/%3E%3C/svg%3E");
+}
+
+body.tssg-public input[type="checkbox"]:focus {
+    outline: none;
+}
+
+body.tssg-public input[type="checkbox"]:focus-visible {
+    border-color: var(--navy-mid);
+    box-shadow: var(--shadow-focus);
+}
+
+body.tssg-public input[type="checkbox"]:disabled {
+    background-color: var(--smoke);
+    border-color: var(--smoke);
+    cursor: not-allowed;
+}
+
+body.tssg-public input[type="checkbox"]:disabled:checked {
+    background-color: var(--text-faint);
+    border-color: var(--text-faint);
+}
+
+/* Off-screen textarea used by the execCommand clipboard fallback.
+   Shared utility: any public page with a copy button uses it. */
+.tssg-copy-fallback {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+    opacity: 0;
+    pointer-events: none;
+}

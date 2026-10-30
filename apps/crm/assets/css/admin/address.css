@@ -1,0 +1,387 @@
+/* assets/css/admin/address.css */
+/* Copyright © 2026 The Solo Software Group */
+
+/* ── Address blocks wrap ─────────────────────────────────────────────────── */
+
+.address-blocks-wrap {
+    margin-top: 20px;
+    display:    flex;
+    flex-direction: column;
+    gap:        6px;
+}
+
+/* ── Individual address block ────────────────────────────────────────────── */
+
+.address-block {
+    border:        1.5px solid var(--smoke);
+    border-radius: var(--radius);
+    background:    var(--white);
+}
+
+.address-block--new {
+    animation: addressSlideDown 0.18s ease;
+}
+
+@keyframes addressSlideDown {
+    from { opacity: 0; transform: translateY(-4px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Block header ────────────────────────────────────────────────────────── */
+
+.address-block__header {
+    display:         flex;
+    align-items:     center;
+    justify-content: space-between;
+    padding:         7px 12px;
+    cursor:          pointer;
+    user-select:     none;
+    background:      var(--white);
+    border-bottom:   1.5px solid transparent;
+    transition:      background 0.12s;
+    gap:             8px;
+    border-radius:   var(--radius) var(--radius) 0 0;
+}
+
+.address-block__header:hover {
+    background: var(--fog);
+}
+
+.address-block:has(.address-block__body:not(.is-collapsed)) .address-block__header {
+    border-bottom-color: var(--smoke);
+}
+
+.address-block__header-left {
+    display:     flex;
+    align-items: center;
+    gap:         7px;
+    flex:        1;
+    min-width:   0;
+}
+
+.address-block__header-right {
+    display:     flex;
+    align-items: center;
+    gap:         5px;
+    flex-shrink: 0;
+}
+
+/* ── Chevron ─────────────────────────────────────────────────────────────── */
+
+.address-block__chevron {
+    display:     flex;
+    align-items: center;
+    flex-shrink: 0;
+    color:       var(--text-faint);
+    transition:  transform 0.18s ease;
+}
+
+.address-block__chevron .dashicons {
+    font-size: 14px;
+    width:     14px;
+    height:    14px;
+}
+
+.address-block__chevron.is-open {
+    transform: rotate(90deg);
+}
+
+/* ── Block label ─────────────────────────────────────────────────────────── */
+
+.address-block__label {
+    font-size:     13px;
+    font-weight:   500;
+    color:         var(--text-primary);
+    white-space:   nowrap;
+    overflow:      hidden;
+    text-overflow: ellipsis;
+}
+
+/* ── Role pills ──────────────────────────────────────────────────────────── */
+
+.address-block__roles {
+    display:     flex;
+    align-items: center;
+    gap:         4px;
+}
+
+.role-pill {
+    display:         inline-flex;
+    align-items:     center;
+    justify-content: center;
+    width:           66px;          /* fixed equal width */
+    height:          26px;
+    padding:         0;
+    border-radius:   999px;         /* full capsule */
+    border:          1.5px solid var(--gold-pale);
+    background:      var(--gold-pale);
+    font-size:       10px;
+    font-weight:     600;
+    letter-spacing:  0.05em;
+    text-transform:  uppercase;
+    color:           var(--gold-light);
+    white-space:     nowrap;
+    cursor:          pointer;
+    transition:      all 0.12s ease;
+}
+
+.role-pill:hover {
+    border-color: var(--gold);
+    background:   var(--gold-pale);
+    color:        var(--gold-text);
+}
+
+.role-pill.is-active {
+    background:   var(--gold);
+    border-color: var(--gold);
+    color:        var(--white);
+}
+
+.role-pill.is-active:hover {
+    background:   var(--gold-text);
+    border-color: var(--gold-text);
+}
+
+/* ── Trash button ────────────────────────────────────────────────────────── */
+
+.address-block__delete {
+    display:         flex;
+    align-items:     center;
+    justify-content: center;
+    width:           26px;
+    height:          26px;
+    border:          none;
+    background:      transparent;
+    border-radius:   var(--radius-sm);
+    color:           var(--text-faint);
+    cursor:          pointer;
+    padding:         0;
+    transition:      background 0.12s, color 0.12s;
+    flex-shrink:     0;
+}
+
+.address-block__delete:hover {
+    background: var(--error-pale);
+    color:      var(--error);
+}
+
+.address-block__delete .dashicons {
+    font-size: 14px;
+    width:     14px;
+    height:    14px;
+}
+
+/* ── Collapsible body ────────────────────────────────────────────────────── */
+
+.address-block__body {
+    overflow:   hidden;
+    transition: max-height 0.22s ease, opacity 0.18s ease;
+    max-height: 700px;
+    opacity:    1;
+}
+
+.address-block__body.is-collapsed {
+    max-height: 0;
+    opacity:    0;
+}
+
+/* ── Fields area ─────────────────────────────────────────────────────────── */
+
+.address-block__fields {
+    background: linear-gradient(to top, rgba(27, 45, 79, 0.05), transparent);
+    padding:    14px 16px;
+    display:    flex;
+    flex-direction: column;
+    gap:        10px;
+    position:   relative;
+}
+
+/* ── Clear control - top-right inside body, primary only ─────────────────── */
+
+.address-block__reset {
+    position:        absolute;
+    top:             10px;
+    right:           12px;
+    display:         inline-flex;
+    align-items:     center;
+    gap:             3px;
+    height:          22px;
+    padding:         0 7px;
+    border:          none;
+    background:      transparent;
+    border-radius:   999px;
+    color:           var(--text-muted);
+    cursor:          pointer;
+    transition:      background 0.12s, color 0.12s;
+    z-index:         1;
+}
+
+.address-block__reset:hover {
+    background: var(--fog);
+    color:      var(--text-secondary);
+}
+
+.address-block__reset .dashicons {
+    font-size: 13px;
+    width:     13px;
+    height:    13px;
+}
+
+.address-block__reset-text {
+    font-size:   11px;
+    font-weight: 500;
+    line-height: 1;
+}
+
+/* ── One-time prefill from a related record ──────────────────────────────── */
+
+/* Refusal message for the copy, directly above the control. Centred
+   to sit under the button it explains, and padded flush with it so
+   the pair reads as one block. */
+
+.address-block__prefill-feedback {
+    margin-top:    0;
+    margin-bottom: 6px;
+    padding:       0 4px;
+    text-align:    center;
+}
+
+.address-block__prefill {
+    display:         flex;
+    width:           100%;
+    box-sizing:      border-box;
+    justify-content: center;
+    align-items:     center;
+    gap:             6px;
+    margin-bottom:   12px;
+    padding:         9px 14px;
+    border:          1.5px dashed var(--smoke);
+    border-radius:   6px;
+    background:      none;
+    color:           var(--navy-mid);
+    font-size:       13px;
+    font-weight:     500;
+    cursor:          pointer;
+    transition:      background 0.12s, border-color 0.12s;
+}
+
+.address-block__prefill:hover {
+    background:   var(--fog);
+    border-color: var(--text-faint);
+}
+
+.address-block__prefill:disabled {
+    opacity: 0.5;
+    cursor:  not-allowed;
+}
+
+.address-block__prefill .dashicons {
+    font-size: 15px;
+    width:     15px;
+    height:    15px;
+    line-height: 15px;
+}
+
+/* ── Add address inline links ────────────────────────────────────────────── */
+
+.add-address-actions {
+    display:        flex;
+    flex-direction: column;
+    gap:            6px;
+    margin-top:     10px;
+}
+
+/* ── Add buttons: full-width, mirrors the jobsite add ────────────────────── */
+/* Shared by the empty-state primary trigger and the separate-address links.
+   .add-address-link stays as the JS hook for the role-split buttons. */
+
+.address-add-btn {
+    display:         flex;
+    align-items:     center;
+    justify-content: center;
+    gap:             6px;
+    width:           100%;
+    padding:         10px 14px;
+    font-size:       13px;
+    font-weight:     500;
+    color:           var(--navy-mid);
+    background:      var(--fog);
+    border:          1.5px dashed var(--smoke);
+    border-radius:   var(--radius);
+    cursor:          pointer;
+    transition:      background 0.15s, border-color 0.15s;
+}
+
+.address-add-btn:hover {
+    background:   var(--smoke);
+    border-color: var(--text-faint);
+}
+
+.address-add-btn .dashicons {
+    font-size: 16px;
+    width:     16px;
+    height:    16px;
+}
+
+/* Empty state: primaryAddressBlank() adds .is-empty server-side; the primary
+   button reveals the block and the separate links on click. */
+
+.address-section:not(.is-empty) .address-add-primary {
+    display: none;
+}
+
+.address-section.is-empty .address-block[data-is-primary="1"] {
+    display: none;
+}
+
+.address-section.is-empty .add-address-actions {
+    display: none;
+}
+
+/* ── Street line 2 toggle ───────────────────────────────────────────────── */
+/* Same show/hide pattern as fax toggle (components.css).                    */
+
+.address-street2-wrap {
+    margin-bottom: 12px;
+}
+
+.address-street2-toggle {
+    display:         inline-flex;
+    align-items:     center;
+    gap:             5px;
+    font-size:       13px;
+    color:           var(--text-muted);
+    text-decoration: none;
+    cursor:          pointer;
+    transition:      color 0.15s;
+}
+
+.address-street2-toggle:hover {
+    color: var(--text-secondary);
+}
+
+.address-street2-toggle .tssg-icon {
+    width:       12px;
+    height:      12px;
+    flex-shrink: 0;
+}
+
+.address-street2-field {
+    display:    none;
+    margin-top: 6px;
+}
+
+.address-street2-wrap.is-open .address-street2-toggle {
+    display: none;
+}
+
+.address-street2-wrap.is-open .address-street2-field {
+    display: block;
+}
+
+/* ── Searchable select ───────────────────────────────────────────────────── */
+
+/* ── State field mode switching ──────────────────────────────────────────── */
+
+.address-state-field .address-state-select,
+.address-state-field .address-state-input { width: 100%; }

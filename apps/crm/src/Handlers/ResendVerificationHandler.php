@@ -1,0 +1,171 @@
+<?php
+// src/Handlers/ResendVerificationHandler.php
+// Copyright (c) 2026 The Solo Software Group
+
+namespace TSSG\Works\Crm\Handlers;
+
+defined('ABSPATH') || exit;
+
+use TSSG\Works\Data\SmsConsentTier;
+use TSSG\Works\Crm\Model\Contact;
+use TSSG\Works\Notifications\SentNotifierLog;
+use TSSG\Works\Crm\Service\EmailVerificationService;
+use TSSG\Works\Service\SmsOptinService;
+use TSSG\Works\Service\MarketingOptinService;
+use TSSG\Works\Handlers\AbstractAjaxHandler;
+use TSSG\Works\Handlers\AjaxException;
+
+/**
+ * Resend email verification, SMS opt-in request, or marketing
+ * opt-in. Works for both client-level and contact-level requests.
+ *
+ * The services record what they sent, so sent_message comes from
+ * the same collector an automatic send uses and the confirmation
+ * reads identically either way.
+ */
+final class ResendVerificationHandler extends AbstractAjaxHandler
+{
+    protected static function nonceAction(): string
+    {
+        return 'tssg_resend_verification';
+    }
+
+    protected static function actions(): array
+    {
+        return ['tssg_resend_verification' => 'handle'];
+    }
+
+    public static function handle(): array
+    {
+        $modelClass = self::requireModelClass();
+        $modelId    = self::requireInt('model_id');
+        $type       = self::optionalKey('type');
+        $contactId  = self::optionalInt('contact_id');
+
+        $allowed = [
+            'email_verify',
+            'sms_optin',
+            'sms_marketing_optin',
+            'marketing_optin',
+        ];
+        if (!in_array($type, $allowed, true)) {
+            throw new AjaxException('Invalid action type.');
+        }
+
+        $client = $modelClass::find($modelId);
+        if (!$client) {
+            throw new AjaxException('Client not found.', 404);
+        }
+
+        // Target: contact or client
+        $target = $client;
+        if ($contactId) {
+            $contact = Contact::find($contactId);
+            if (!$contact) {
+                throw new AjaxException('Contact not found.', 404);
+            }
+            $target = $contact;
+        }
+
+        return match ($type) {
+            'email_verify'        => self::emailVerify($target, $client),
+            'sms_optin'           => self::smsOptinSend(
+                $target,
+                $client,
+                SmsConsentTier::EXPRESS
+            ),
+            'sms_marketing_optin' => self::smsOptinSend(
+                $target,
+                $client,
+                SmsConsentTier::WRITTEN
+            ),
+            'marketing_optin'     => self::marketingOptinSend($target, $client),
+        };
+    }
+
+    /**
+     * Send marketing opt-in request email (GDPR mode) to the
+     * target -- the contact for a commercial client, the client
+     * itself for a residential one. Email-only: consent must be
+     * express, and can't be solicited via the channel it gates.
+     */
+    private static function marketingOptinSend(object $target, object $client): array
+    {
+        if (empty($target->email)) {
+            throw new AjaxException('No email address on file to send the opt-in request.');
+        }
+
+        if (!MarketingOptinService::generateAndSend($target, $client)) {
+            throw new AjaxException('Send failed. Check notifier settings.');
+        }
+
+        return [
+            'message'      => 'Marketing opt-in request sent.',
+            'sent_message' => SentNotifierLog::message(),
+            'requested_at' => current_time('mysql'),
+        ];
+    }
+
+    private static function emailVerify(object $target, object $client): array
+    {
+        if (empty($target->email)) {
+            throw new AjaxException('No email address on file.');
+        }
+
+        if (!EmailVerificationService::generateAndSend($target, $client)) {
+            throw new AjaxException('Send failed. Check notifier settings.');
+        }
+
+        return [
+            'message'      => 'Verification email sent.',
+            'sent_message' => SentNotifierLog::message(),
+            'requested_at' => current_time('mysql'),
+        ];
+    }
+
+    /**
+     * Send an SMS consent request by email. Carriers prohibit
+     * using SMS to solicit SMS consent, so both tiers travel the
+     * same way.
+     *
+     * The tier is named by the caller rather than inferred,
+     * because the pill offers a different action depending on
+     * what the record already holds and the two asks describe
+     * different programs. Asking for a tier the record already
+     * satisfies is refused rather than sent, so a stale page
+     * cannot re-ask a client who opted in a moment ago.
+     */
+    private static function smsOptinSend(
+        object $target,
+        object $client,
+        string $tier
+    ): array {
+        if (!class_exists(SmsOptinService::class)) {
+            throw new AjaxException('Text messaging is not available in this edition.', 403);
+        }
+
+        if (empty($target->email)) {
+            throw new AjaxException('An email address is required to send the opt-in request.');
+        }
+
+        if (empty($target->phone)) {
+            throw new AjaxException('No phone number on file to opt in.');
+        }
+
+        if (SmsConsentTier::satisfies($target->smsConsentTier(), $tier)) {
+            throw new AjaxException('This recipient has already given that consent.');
+        }
+
+        if (!SmsOptinService::generateAndSend($target, $client, $tier)) {
+            throw new AjaxException('Send failed. Check notifier settings.');
+        }
+
+        return [
+            'message'      => $tier === SmsConsentTier::WRITTEN
+                ? 'Promotional text opt-in request sent.'
+                : 'Service text opt-in request sent.',
+            'sent_message' => SentNotifierLog::message(),
+            'requested_at' => current_time('mysql'),
+        ];
+    }
+}

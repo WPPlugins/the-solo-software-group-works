@@ -1,0 +1,433 @@
+/* assets/css/public/meeting-view.css */
+/* Copyright (c) 2026 The Solo Software Group */
+
+/*
+ * Public meeting request page styles.
+ */
+
+/* ============================================================================
+   WRAPPER
+   ============================================================================ */
+
+.mv-wrapper {
+    max-width: 520px;
+    margin: 40px auto;
+    padding: 0 20px;
+}
+
+/* ============================================================================
+   HEADER
+   ============================================================================ */
+
+.mv-header {
+    text-align: center;
+    margin-bottom: 28px;
+}
+
+.mv-from {
+    display: block;
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+    letter-spacing: 0.3px;
+}
+
+.mv-title {
+    font-size: 24px;
+    font-weight: 600;
+    color: var(--text-primary);
+    line-height: 1.3;
+}
+
+/* ============================================================================
+   DETAILS CARD
+   ============================================================================ */
+
+.mv-card {
+    background: var(--white);
+    border: 1.5px solid var(--smoke);
+    border-radius: 12px;
+    box-shadow: var(--shadow-soft);
+    padding: 28px 24px;
+    margin-bottom: 24px;
+}
+
+.mv-detail {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--fog);
+}
+
+.mv-detail:last-child {
+    border-bottom: none;
+}
+
+.mv-label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    flex-shrink: 0;
+    margin-right: 16px;
+}
+
+.mv-value {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text-primary);
+    text-align: right;
+}
+
+.mv-description {
+    padding-top: 12px;
+    margin-top: 4px;
+    border-top: 1px solid var(--smoke);
+}
+
+.mv-description .mv-label {
+    display: block;
+    margin-bottom: 6px;
+}
+
+.mv-desc-text {
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--text-primary);
+    white-space: pre-wrap;
+}
+
+/* ============================================================================
+   ERROR + NOTICE
+   ============================================================================ */
+
+.mv-error {
+    background: var(--error-pale);
+    color: var(--error);
+    border-radius: 6px;
+    padding: 12px 16px;
+    font-size: 14px;
+    margin-bottom: 20px;
+}
+
+.mv-notice {
+    background: var(--smoke);
+    color: var(--text-secondary);
+    border-radius: 6px;
+    padding: 12px 16px;
+    font-size: 14px;
+    margin-bottom: 20px;
+    text-align: center;
+}
+
+/* Rescheduled state: label / proposed time / waiting line */
+
+.mv-notice-rescheduled {
+    background: var(--tint-teal);
+    border-radius: 8px;
+    padding: 16px;
+}
+
+.mv-proposed-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--teal-text);
+    margin-bottom: 4px;
+}
+
+.mv-proposed-value {
+    display: block;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.mv-proposed-wait {
+    display: block;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 6px;
+}
+
+/* ============================================================================
+   ACTION BUTTONS (outlined triggers)
+   Accept = green, Decline = red, Propose = navy. The trigger row is
+   evenly spaced; each action sits in its own block with a single
+   consistent gap below.
+   ============================================================================ */
+
+.mv-btn {
+    display: block;
+    width: 100%;
+    padding: 13px 20px;
+    border: 1.5px solid transparent;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+    text-decoration: none;
+    transition: background var(--t-base), border-color var(--t-base), color var(--t-base);
+    box-sizing: border-box;
+}
+
+/* Even spacing: the form wrapper and each details section own the gap,
+   so every action is separated by the same distance. */
+.mv-action-form,
+.mv-reject-section,
+.mv-reschedule-section {
+    margin-bottom: 12px;
+}
+
+/* Outlined triggers */
+.mv-btn-accept {
+    background: var(--white);
+    color: var(--success);
+    border-color: var(--success);
+}
+.mv-btn-accept:hover {
+    background: var(--success);
+    color: var(--white);
+}
+
+.mv-btn-reject {
+    display: block;
+    list-style: none;
+    background: var(--white);
+    color: var(--error);
+    border-color: var(--error);
+}
+.mv-btn-reject:hover {
+    background: var(--error);
+    color: var(--white);
+}
+
+.mv-btn-reschedule {
+    display: block;
+    list-style: none;
+    background: var(--white);
+    color: var(--navy);
+    border-color: var(--navy);
+}
+.mv-btn-reschedule:hover {
+    background: var(--navy);
+    color: var(--white);
+}
+
+/* When a section is open, the trigger becomes the head of the revealed
+   panel: square its bottom edge and drop the gap so it joins the form. */
+.mv-reject-section[open] .mv-btn-reject,
+.mv-reschedule-section[open] .mv-btn-reschedule {
+    margin-bottom: 0;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+/* Open triggers stay filled so the panel reads as one connected unit. */
+.mv-reject-section[open] .mv-btn-reject {
+    background: var(--error);
+    color: var(--white);
+}
+.mv-reschedule-section[open] .mv-btn-reschedule {
+    background: var(--navy);
+    color: var(--white);
+}
+
+/* Confirm buttons inside the reveal: filled accents (the commit action). */
+.mv-btn-reject-confirm {
+    background: var(--error);
+    color: var(--white);
+    border-color: var(--error);
+    margin-top: 12px;
+}
+.mv-btn-reject-confirm:hover {
+    background: var(--error-text);
+    border-color: var(--error-text);
+}
+
+.mv-btn-reschedule-confirm {
+    background: var(--navy);
+    color: var(--white);
+    border-color: var(--navy);
+    margin-top: 12px;
+}
+.mv-btn-reschedule-confirm:hover {
+    background: var(--navy-mid);
+    border-color: var(--navy-mid);
+}
+
+/* Add-to-calendar on the confirmation page (filled navy). */
+.mv-btn-ics {
+    display: block;
+    width: 100%;
+    background: var(--navy);
+    color: var(--white);
+    border-color: var(--navy);
+    margin-top: 0;
+    padding: 13px 20px;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+}
+.mv-btn-ics:hover {
+    background: var(--navy-mid);
+    border-color: var(--navy-mid);
+    color: var(--white);
+    text-decoration: none;
+}
+
+.mv-ics-wrap {
+    width: 100%;
+    max-width: 420px;
+    text-align: center;
+    margin-top: 0;
+}
+
+/* ============================================================================
+   REJECT + RESCHEDULE EXPANDABLE SECTIONS
+   The revealed form shares the trigger's accent border so the two read
+   as one connected panel (head + body) rather than a detached box.
+   ============================================================================ */
+
+.mv-reject-section summary,
+.mv-reschedule-section summary {
+    cursor: pointer;
+}
+
+/* Hide default marker */
+.mv-reject-section summary::-webkit-details-marker,
+.mv-reschedule-section summary::-webkit-details-marker {
+    display: none;
+}
+.mv-reject-section summary::marker,
+.mv-reschedule-section summary::marker {
+    content: '';
+}
+
+.mv-reject-form,
+.mv-reschedule-form {
+    padding: 16px;
+    background: var(--white);
+    border: 1.5px solid;
+    border-top: none;
+    border-radius: 0 0 8px 8px;
+    margin-bottom: 0;
+}
+
+.mv-reject-form {
+    border-color: var(--error);
+}
+
+.mv-reschedule-form {
+    border-color: var(--navy);
+}
+
+.mv-textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1.5px solid var(--control-border);
+    border-radius: 6px;
+    font-size: 14px;
+    color: var(--text-primary);
+    resize: vertical;
+    box-sizing: border-box;
+}
+.mv-textarea:focus {
+    outline: none;
+    border-color: var(--teal);
+}
+
+.mv-reschedule-fields {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 4px;
+}
+
+.mv-reschedule-field {
+    flex: 1;
+}
+
+.mv-reschedule-field label {
+    display: block;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    margin-bottom: 4px;
+}
+
+.mv-reschedule-field input {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1.5px solid var(--control-border);
+    border-radius: 6px;
+    font-size: 14px;
+    color: var(--text-primary);
+    box-sizing: border-box;
+}
+.mv-reschedule-field input:focus {
+    outline: none;
+    border-color: var(--teal);
+}
+
+/* ============================================================================
+   CONFIRMATION PAGE: stacked result card + proposed-time echo
+   public-result.css centers the body as a flex row, so the result card
+   and the echo box would sit side by side. This column wrapper keeps
+   them stacked and centered as one unit.
+   ============================================================================ */
+
+.mv-result-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+}
+
+.mv-proposed {
+    width: 100%;
+    max-width: 420px;
+    background: var(--tint-teal);
+    border-radius: 10px;
+    padding: 16px;
+    text-align: center;
+    box-sizing: border-box;
+}
+
+/* ============================================================================
+   FOOTER
+   ============================================================================ */
+
+.mv-footer {
+    text-align: center;
+    font-size: 11px;
+    color: var(--text-muted);
+    border-top: 1px solid var(--smoke);
+    padding-top: 20px;
+    margin-top: 28px;
+}
+
+/* ============================================================================
+   MOBILE
+   ============================================================================ */
+
+@media (max-width: 480px) {
+    .mv-wrapper {
+        margin: 24px auto;
+        padding: 0 16px;
+    }
+
+    .mv-title {
+        font-size: 20px;
+    }
+
+    .mv-card {
+        padding: 20px 18px;
+    }
+
+    .mv-reschedule-fields {
+        flex-direction: column;
+        gap: 8px;
+    }
+}

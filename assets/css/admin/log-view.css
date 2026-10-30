@@ -1,0 +1,71 @@
+/* assets/css/admin/log-view.css */
+/* Copyright © 2026 The Solo Software Group */
+
+/*
+ * Styles for read-only log view pages (activity log, sent log).
+ * Clean, spacious layout optimized for mobile readability.
+ * Values use a monospace font for a terminal-like feel.
+ */
+
+/* ============================================================================
+   LOG VIEW ENTRY
+   ============================================================================ */
+
+.tssg-logview {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+}
+
+.tssg-logview-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.tssg-logview-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--slate);
+}
+
+.tssg-logview-value {
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--text-primary);
+    font-family: 'IBM Plex Mono', 'Fira Code', 'Source Code Pro', 'Consolas', monospace;
+    word-break: break-word;
+}
+
+.tssg-logview-value a {
+    color: var(--navy-mid);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.tssg-logview-value a:hover {
+    color: var(--gold);
+}
+
+/* Muted secondary text alongside a value */
+.tssg-logview-secondary {
+    color: var(--slate);
+    font-size: 12px;
+    font-family: 'IBM Plex Mono', 'Fira Code', 'Source Code Pro', 'Consolas', monospace;
+    margin-left: 6px;
+}
+
+/* Override badge inside logview -- render as inline code chip */
+.tssg-logview-value .tssg-badge {
+    all: unset;
+    font-family: 'IBM Plex Mono', 'Fira Code', 'Source Code Pro', 'Consolas', monospace;
+    font-size: 13px;
+    color: var(--text-primary);
+    background: var(--smoke);
+    padding: 3px 10px;
+    border-radius: var(--radius-sm);
+    letter-spacing: 0.3px;
+}

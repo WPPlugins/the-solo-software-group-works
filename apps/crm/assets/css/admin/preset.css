@@ -1,0 +1,81 @@
+/* assets/css/admin/preset.css */
+/* Copyright (c) 2026 The Solo Software Group */
+
+/* Preset module styling.
+ * Section collapse styles live in shared section-collapse.css.
+ * Task rows use the shared tssg-line-item CSS from line-items.css.
+ */
+
+/* -- Subsection inside a Section ------------------------------------- */
+
+.section .tssg-subsection {
+    margin: 12px 0;
+    padding: 10px 12px;
+    background: var(--fog);
+    border: 1px solid var(--smoke);
+    border-radius: 4px;
+}
+
+.section .tssg-subsection .section-header {
+    margin-bottom: 6px;
+}
+
+.section .tssg-subsection .section-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin: 0;
+}
+
+/* -- Conditional field block (job_type driven) ---------------------- */
+
+.tssg-conditional-fields {
+    border-left: 3px solid var(--smoke);
+    padding-left: 12px;
+    margin: 8px 0;
+}
+
+/* -- Preset list badges --------------------------------------------- */
+
+.tssg-badge-priority {
+    display: inline-block;
+    padding: 2px 8px;
+    background: var(--warning-pale);
+    color: var(--gold-text);
+    border: 1px solid var(--gold-pale);
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    margin-left: 6px;
+}
+
+/* -- Deposit percent row (preset-proposal) --------------------------- */
+
+.tssg-deposit-pct-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.tssg-deposit-pct-input {
+    width: 100%;
+    max-width: 100px;
+    padding: 8px 10px;
+    border: 1.5px solid var(--control-border);
+    border-radius: 6px;
+    font-size: 14px;
+    color: var(--text-primary);
+}
+
+.tssg-deposit-pct-input:focus {
+    outline: none;
+    border-color: var(--gold);
+}
+
+.tssg-deposit-pct-symbol {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-muted);
+}

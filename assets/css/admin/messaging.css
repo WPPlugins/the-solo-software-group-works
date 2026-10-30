@@ -1,0 +1,900 @@
+/* assets/css/admin/messaging.css */
+/* Copyright (c) 2026 The Solo Software Group */
+
+/*
+ * Messaging module styles.
+ *
+ */
+
+/* -- Editor toolbar -- */
+
+.tssg-editor-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+/* -- Merge tag picker (Insert Field) -- */
+
+.tssg-merge-tag-picker {
+    position: relative;
+    display: block;
+    width: 100%;
+}
+
+.tssg-tag-input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.tssg-tag-search {
+    width: 100%;
+    padding: 7px 32px 7px 10px;
+    border: 1.5px solid var(--control-border);
+    border-radius: var(--radius);
+    font-size: 13px;
+    color: var(--text-primary);
+    outline: none;
+    box-sizing: border-box;
+    transition: border-color 0.15s;
+}
+
+.tssg-tag-search:focus {
+    border-color: var(--gold);
+}
+
+.tssg-tag-search:focus + .tssg-tag-chevron {
+    color: var(--gold);
+}
+
+.tssg-tag-search::placeholder {
+    color: var(--text-faint);
+    opacity: 0.7;
+    font-size: 12px;
+}
+
+.tssg-tag-chevron {
+    position: absolute;
+    right: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border: none;
+    background: none;
+    color: var(--text-faint);
+    cursor: pointer;
+    padding: 0;
+    transition: color 0.15s;
+}
+
+.tssg-tag-chevron:hover {
+    color: var(--navy);
+}
+
+.tssg-tag-chevron .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+}
+
+.tssg-tag-picker-dropdown {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 100;
+    max-height: 320px;
+    overflow-y: auto;
+    background: var(--white);
+    border: 1.5px solid var(--smoke);
+    border-radius: 0 0 var(--radius) var(--radius);
+    border-top: none;
+    box-shadow: var(--shadow-md);
+    padding: 4px 0;
+    margin-top: -2px;
+}
+
+.tssg-tag-list {
+    overflow-y: auto;
+    max-height: 280px;
+}
+
+.tssg-tag-group {
+    padding: 4px 0;
+}
+
+.tssg-tag-group + .tssg-tag-group {
+    border-top: 1px solid var(--smoke);
+}
+
+.tssg-tag-group-label {
+    display: block;
+    padding: 4px 12px;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+}
+
+.tssg-tag-option {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    width: 100%;
+    padding: 7px 12px;
+    border: none;
+    background: none;
+    text-align: left;
+    color: var(--text-primary);
+    cursor: pointer;
+    transition: background 0.1s;
+}
+
+.tssg-tag-option:hover {
+    background: var(--fog);
+}
+
+.tssg-tag-option:hover .tssg-tag-name {
+    color: var(--gold);
+}
+
+.tssg-tag-name {
+    font-family: monospace;
+    font-size: 13px;
+    color: var(--text-primary);
+}
+
+.tssg-tag-desc {
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+.tssg-tag-empty {
+    padding: 16px 12px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+/* -- Brace autocomplete popup -- */
+
+.tssg-ac-popup {
+    z-index: 200;
+    min-width: 280px;
+    max-width: 360px;
+    max-height: 240px;
+    overflow-y: auto;
+    background: var(--white);
+    border: 1.5px solid var(--smoke);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-md);
+    padding: 4px 0;
+}
+
+.tssg-ac-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 6px 12px;
+    border: none;
+    background: none;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.1s;
+}
+
+.tssg-ac-item:hover,
+.tssg-ac-item:focus {
+    background: var(--fog);
+    outline: none;
+}
+
+.tssg-ac-tag {
+    font-family: monospace;
+    font-size: 12px;
+    color: var(--text-primary);
+    white-space: nowrap;
+}
+
+.tssg-ac-item:hover .tssg-ac-tag {
+    color: var(--gold);
+}
+
+.tssg-ac-desc {
+    font-size: 11px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* -- Right-click context menu -- */
+
+.tssg-ctx-menu {
+    position: absolute;
+    z-index: 300;
+    min-width: 280px;
+    max-width: 360px;
+    max-height: 360px;
+    overflow-y: auto;
+    background: var(--white);
+    border: 1.5px solid var(--smoke);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-lg);
+    padding: 4px 0;
+}
+
+.tssg-ctx-search-wrap {
+    padding: 8px 10px 6px;
+    border-bottom: 1px solid var(--smoke);
+    position: sticky;
+    top: 0;
+    background: var(--white);
+    z-index: 1;
+}
+
+.tssg-ctx-search {
+    width: 100%;
+    padding: 6px 10px;
+    border: 1.5px solid var(--control-border);
+    border-radius: var(--radius);
+    font-size: 13px;
+    color: var(--text-primary);
+    outline: none;
+    box-sizing: border-box;
+}
+
+.tssg-ctx-search:focus {
+    border-color: var(--gold);
+}
+
+.tssg-ctx-list {
+    max-height: 280px;
+    overflow-y: auto;
+}
+
+/* -- Tag context warning -- */
+
+.tssg-tag-context-warn {
+    padding: 8px 12px;
+    margin-top: 6px;
+    background: var(--gold-pale);
+    border: 1px solid var(--gold-pale);
+    border-radius: var(--radius);
+    font-size: 12px;
+    color: var(--gold-text);
+    line-height: 1.5;
+}
+
+.tssg-tag-context-warn .dashicons {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+    vertical-align: -2px;
+    margin-right: 2px;
+    color: var(--warning);
+}
+
+/* -- Trigger activation checkbox -- */
+
+.tssg-trigger-active-field {
+    margin-top: 12px;
+}
+
+.tssg-trigger-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--text-primary);
+    line-height: 1.4;
+}
+
+.tssg-trigger-text {
+    user-select: none;
+}
+
+.tssg-trigger-text em {
+    font-style: normal;
+    font-weight: 600;
+    color: var(--gold);
+}
+
+.tssg-trigger-active-field .field-hint {
+    display: block;
+    margin: 4px 0 0 28px;
+}
+
+.tssg-trigger-active-field.is-disabled
+    .tssg-trigger-label {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.tssg-trigger-active-field.is-disabled
+    input[type="checkbox"] {
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+.tssg-trigger-disabled-hint {
+    color: var(--warning-text);
+}
+
+/* -- Footer toggle (compact under editor) -- */
+
+.tssg-footer-toggle {
+    margin-top: 4px;
+}
+
+.tssg-footer-toggle .field {
+    margin-bottom: 0;
+}
+
+.tssg-footer-toggle .field-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-weight: 400;
+}
+
+/* -- Character counter -- */
+
+.tssg-char-counter {
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.tssg-char-counter.is-warn {
+    color: var(--warning-text);
+}
+
+.tssg-char-counter.is-warn .tssg-char-current {
+    font-weight: 600;
+}
+
+.tssg-char-counter.is-over {
+    color: var(--error);
+}
+
+.tssg-char-counter.is-over .tssg-char-current {
+    font-weight: 700;
+}
+
+.tssg-char-segments {
+    margin-left: 4px;
+    font-style: italic;
+}
+
+/* -- Page description -- */
+
+.tssg-page-description {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin: 0 0 16px;
+    line-height: 1.5;
+}
+
+.tssg-page-description code {
+    background: var(--fog);
+    padding: 1px 5px;
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+    color: var(--text-primary);
+}
+
+/* -- Badges (type, source) -- */
+
+.tssg-badge-email {
+    background: var(--navy-pale);
+    color: var(--navy-mid);
+}
+
+.tssg-badge-mms {
+    background: var(--success-pale);
+    color: var(--success);
+}
+
+.tssg-badge-system {
+    background: var(--smoke);
+    color: var(--text-secondary);
+}
+
+.tssg-badge-custom {
+    background: var(--gold-pale);
+    color: var(--gold-text);
+}
+
+/* -- Read-only slug display -- */
+
+.field-value-display {
+    display: block;
+    padding: 8px 12px;
+    background: var(--fog);
+    border: 1.5px solid var(--smoke);
+    border-radius: var(--radius);
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+
+/* -- Header revert (stock reset) -- */
+
+.tssg-reset-stock {
+    width: 32px;
+    height: 32px;
+    background: transparent;
+    color: var(--text-faint);
+}
+
+.tssg-reset-stock:hover {
+    background: var(--navy-pale);
+    color: var(--navy);
+}
+
+.tssg-reset-stock .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+}
+
+/* -- Test Send (Actions panel) -- */
+
+.tssg-test-send-msg {
+    display: block;
+    margin-top: 4px;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.tssg-test-send-msg.is-success {
+    color: var(--success);
+}
+
+.tssg-test-send-msg.is-error {
+    color: var(--error);
+}
+
+/* -- Editor tabs (raw / preview) -- */
+
+.tssg-editor-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+}
+
+.tssg-editor-tabs {
+    display: inline-flex;
+    background: var(--fog);
+    border-radius: var(--radius-pill);
+    padding: 3px;
+    gap: 0;
+}
+
+.tssg-editor-tab {
+    padding: 6px 16px;
+    border: none;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: background-color var(--t-base), color var(--t-base);
+}
+
+.tssg-editor-tab:hover:not(.is-active) {
+    color: var(--text-primary);
+    background: var(--smoke);
+}
+
+.tssg-editor-tab.is-active {
+    background: var(--navy);
+    color: var(--white);
+    box-shadow: var(--shadow-xs);
+}
+
+/* -- Email preview -- */
+
+.tssg-email-preview {
+    border: 1.5px solid var(--smoke);
+    border-radius: var(--radius);
+    background: var(--white);
+    min-height: 120px;
+    overflow: hidden;
+}
+
+.tssg-preview-iframe {
+    width: 100%;
+    min-height: 120px;
+    border: none;
+    display: block;
+}
+
+.tssg-preview-empty {
+    padding: 24px 16px;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 13px;
+    margin: 0;
+}
+
+/* -- Bulk reset button (stock templates) -- */
+
+.bulk-btn-reset-stock .bulk-btn-icon {
+    background: var(--gold);
+}
+
+.bulk-btn-reset-stock .bulk-btn-icon::after {
+    background: var(--gold);
+}
+
+/* -- Bulk resend button (sent log) -- */
+
+.bulk-btn-resend .bulk-btn-icon {
+    background: var(--success);
+}
+
+.bulk-btn-resend .bulk-btn-icon::after {
+    background: var(--success);
+}
+
+/* -- Sent log status badges -- */
+
+.tssg-log-status {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: var(--radius-sm);
+}
+
+.tssg-log-status.is-sent {
+    background: var(--success-pale);
+    color: var(--success);
+}
+
+.tssg-log-status.is-failed {
+    background: var(--error-pale);
+    color: var(--error);
+    cursor: help;
+}
+
+.tssg-log-status.is-queued {
+    background: var(--gold-pale);
+    color: var(--gold-text);
+}
+
+.tssg-log-status.is-bounced {
+    background: var(--purple-pale);
+    color: var(--purple-text);
+}
+
+/* -- Tab divider (wider gap before Sent) -- */
+
+.tab-sep-wide {
+    margin: 0 4px 0 8px;
+}
+
+/* -- Sent log view page -- */
+
+.tssg-log-view-back {
+    margin: 0 0 16px;
+}
+
+.tssg-back-link {
+    font-size: 13px;
+    color: var(--text-secondary);
+    text-decoration: none;
+}
+
+.tssg-back-link:hover {
+    color: var(--gold);
+}
+
+.tssg-log-status-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.tssg-log-field {
+    margin-bottom: 16px;
+}
+
+.tssg-log-value {
+    padding: 8px 12px;
+    background: var(--fog);
+    border: 1.5px solid var(--smoke);
+    border-radius: var(--radius);
+    font-size: 14px;
+    color: var(--text-primary);
+}
+
+.tssg-log-body-preview {
+    padding: 16px;
+    background: var(--white);
+    border: 1.5px solid var(--smoke);
+    border-radius: var(--radius);
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--text-primary);
+    max-height: 500px;
+    overflow-y: auto;
+}
+
+/* Sandboxed body preview. Height is fixed rather than fitted to
+   content: auto-sizing a frame needs a script inside it, and the
+   sandbox exists precisely to stop scripts running there. */
+.tssg-html-preview {
+    display: block;
+    width: 100%;
+    height: 420px;
+    background: var(--white);
+    border: 1.5px solid var(--smoke);
+    border-radius: var(--radius);
+}
+
+@media (max-width: 782px) {
+    .tssg-html-preview {
+        height: 320px;
+    }
+}
+
+.tssg-log-body-text {
+    white-space: pre-wrap;
+    font-family: monospace;
+    font-size: 13px;
+}
+
+.tssg-log-row-failed {
+    background: var(--white);
+}
+
+/* -- Spam guidance notice -- */
+
+.tssg-spam-guide-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    font-size: 14px;
+    color: var(--text-primary);
+}
+
+.tssg-spam-guide-header .dashicons {
+    color: var(--gold);
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+}
+
+.tssg-spam-guide-list {
+    margin: 0 0 12px 18px;
+    padding: 0;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--text-secondary);
+}
+
+.tssg-spam-guide-list li {
+    margin-bottom: 4px;
+}
+
+.tssg-spam-guide-list strong {
+    color: var(--text-primary);
+}
+
+/* -- Resend link states -- */
+
+.resend-sent {
+    color: var(--success) !important;
+}
+
+.resend-failed {
+    color: var(--error) !important;
+}
+
+/* -- Mobile adjustments -- */
+
+/* -- Creatable select (Add New) -- */
+
+.tssg-creatable-wrap {
+    margin-top: 6px;
+}
+
+@media (max-width: 782px) {
+    .tssg-tag-list {
+        max-height: 220px;
+    }
+
+    .tssg-ac-popup {
+        min-width: 240px;
+        max-height: 180px;
+    }
+
+    .tssg-ctx-menu {
+        min-width: 240px;
+        max-width: 300px;
+    }
+}
+
+/* assets/css/admin/messaging.css */
+/* APPEND-ONLY: paste these blocks at the end of the existing
+   messaging.css file. Do not replace the file. */
+
+/* ────────────────────────────────────────────────────────────────
+   INBOUND SMS LOG — keyword + action badges
+──────────────────────────────────────────────────────────────── */
+
+/* Keyword badges */
+.tssg-badge-keyword-stop {
+    background: var(--error-pale);
+    color: var(--error-text);
+    border: 1px solid var(--tint-error);
+}
+.tssg-badge-keyword-start {
+    background: var(--success-pale);
+    color: var(--teal-text);
+    border: 1px solid var(--tint-success);
+}
+.tssg-badge-keyword-help {
+    background: var(--navy-pale);
+    color: var(--navy-mid);
+    border: 1px solid var(--smoke);
+}
+.tssg-badge-keyword-other {
+    background: var(--fog);
+    color: var(--text-primary);
+    border: 1px solid var(--smoke);
+}
+
+/* Action badges */
+.tssg-badge-action-opted_out {
+    background: var(--error-pale);
+    color: var(--error-text);
+    border: 1px solid var(--tint-error);
+}
+.tssg-badge-action-opted_in {
+    background: var(--success-pale);
+    color: var(--teal-text);
+    border: 1px solid var(--tint-success);
+}
+.tssg-badge-action-help_logged {
+    background: var(--navy-pale);
+    color: var(--navy-mid);
+    border: 1px solid var(--smoke);
+}
+.tssg-badge-action-inbound_logged {
+    background: var(--fog);
+    color: var(--text-primary);
+    border: 1px solid var(--smoke);
+}
+.tssg-badge-action-unmatched {
+    background: var(--gold-pale);
+    color: var(--gold-text);
+    border: 1px solid var(--gold-pale);
+}
+.tssg-badge-action-signature_failed {
+    background: var(--error-pale);
+    color: var(--error-text);
+    border: 1px solid var(--tint-error);
+}
+
+/* Inbound view detail */
+.tssg-log-matched-list {
+    margin: 0;
+    padding-left: 18px;
+    list-style: disc;
+}
+.tssg-log-matched-list li {
+    padding: 2px 0;
+}
+
+.tssg-mono {
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 12px;
+    color: var(--text-primary);
+    word-break: break-all;
+}
+
+.tssg-muted {
+    color: var(--text-muted);
+}
+
+/* -- Queue status badges (Logs hub Queue tab) -- */
+
+.tssg-log-status.is-pending {
+    background: var(--gold-pale);
+    color: var(--gold-text);
+}
+
+.tssg-log-status.is-processing {
+    background: var(--navy-pale);
+    color: var(--navy-mid);
+}
+
+.tssg-log-status.is-cancelled {
+    background: var(--smoke);
+    color: var(--text-secondary);
+}
+
+/* -- Bulk cancel button (Queue tab) -- */
+
+.bulk-btn-cancel-queue .bulk-btn-icon {
+    background: var(--error);
+}
+
+.bulk-btn-cancel-queue .bulk-btn-icon::after {
+    background: var(--error);
+}
+
+/* -- Queue list: recipient class + automated flag -- */
+
+.tssg-recipient-client {
+    color: var(--text-primary);
+}
+
+.tssg-recipient-admin {
+    color: var(--purple-text);
+    font-style: italic;
+}
+
+.tssg-list-table .column-send_rule {
+    white-space: normal;
+    min-width: 200px;
+    max-width: 280px;
+}
+
+.tssg-queue-auto-badge {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: var(--radius-sm);
+    background: var(--gold-pale);
+    color: var(--gold-text);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.tssg-queue-auto-cond {
+    display: block;
+    margin-top: 3px;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--text-secondary);
+}
+
+/* -- Queue view: notifier send preview -- */
+
+.tssg-log-preview-channel {
+    margin-top: 16px;
+}
+
+.tssg-log-preview-channel:first-child {
+    margin-top: 0;
+}
+
+.tssg-log-preview-channel-label {
+    margin-bottom: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-secondary);
+}
+
+.tssg-log-preview-subject {
+    margin-bottom: 8px;
+    font-size: 14px;
+    color: var(--text-primary);
+}

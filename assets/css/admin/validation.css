@@ -1,0 +1,157 @@
+/* assets/css/admin/validation.css */
+/* Copyright © 2026 The Solo Software Group */
+
+/*
+ * Validation state styles for form fields.
+ *
+ * Applied to .field wrapper (model fields) or .setting-field wrapper (settings)
+ * by JS and by Blade when a ValidationError exists.
+ *
+ * Class anatomy:
+ *   .field.has-error / .setting-field.has-error     — wrapper modifier, error state
+ *   .field.has-warning / .setting-field.has-warning — wrapper modifier, warning state
+ *   .field.has-info / .setting-field.has-info       — wrapper modifier, info state
+ *   .input-error         — applied to the <input> / <textarea> / <select>
+ *   .input-warning
+ *   .input-info
+ *   .field-message       — the message span below the field
+ *   .field-message--error
+ *   .field-message--warning
+ *   .field-message--info
+ *
+ * Tokens used (from design-system.html):
+ */
+
+/* ── Error state ─────────────────────────────────────────────────────────── */
+
+.field.has-error .input-error,
+.field.has-error input.autosave-field,
+.field.has-error textarea.autosave-field,
+.field.has-error select.autosave-field,
+.setting-field.has-error .input-error,
+.setting-field.has-error input.autosave-setting,
+.setting-field.has-error textarea.autosave-setting,
+.setting-field.has-error select.autosave-setting {
+    border-color: var(--error) !important;
+    box-shadow:   0 0 0 3px rgba(184, 64, 64, 0.10) !important;
+    background:   var(--error-pale);
+}
+
+/* Label color shifts to error red */
+.field.has-error .field-label,
+.field.has-error .field-label strong,
+.setting-field.has-error label,
+.setting-field.has-error label strong {
+    color: var(--error);
+}
+
+/* ── Warning state ───────────────────────────────────────────────────────── */
+
+.field.has-warning .input-warning,
+.field.has-warning input.autosave-field,
+.field.has-warning textarea.autosave-field,
+.field.has-warning select.autosave-field,
+.setting-field.has-warning .input-warning,
+.setting-field.has-warning input.autosave-setting,
+.setting-field.has-warning textarea.autosave-setting,
+.setting-field.has-warning select.autosave-setting {
+    border-color: var(--warning) !important;
+    box-shadow:   0 0 0 3px rgba(192, 122, 42, 0.10) !important;
+    background:   var(--warning-pale);
+}
+
+.field.has-warning .field-label,
+.field.has-warning .field-label strong,
+.setting-field.has-warning label,
+.setting-field.has-warning label strong {
+    color: var(--warning-text);
+}
+
+/* ── Info state ──────────────────────────────────────────────────────────── */
+
+.field.has-info .input-info,
+.field.has-info input.autosave-field,
+.field.has-info textarea.autosave-field,
+.field.has-info select.autosave-field,
+.setting-field.has-info .input-info,
+.setting-field.has-info input.autosave-setting,
+.setting-field.has-info textarea.autosave-setting,
+.setting-field.has-info select.autosave-setting {
+    border-color: var(--teal) !important;
+    box-shadow:   0 0 0 3px rgba(78, 143, 138, 0.10) !important;
+}
+
+/* ── Field message (below input) ─────────────────────────────────────────── */
+
+.field-message {
+    display:     block;
+    font-size:   11.5px;
+    font-weight: 400;
+    line-height: 1.4;
+    margin-top:  5px;
+}
+
+.field-message--error {
+    color: var(--error);
+}
+
+.field-message--warning {
+    color: var(--warning-text);
+}
+
+.field-message--info {
+    color: var(--teal);
+}
+
+/* ── Required field indicator ────────────────────────────────────────────── */
+
+.field-required {
+    color:       var(--error);
+    margin-left: 3px;
+    font-weight: 600;
+    font-size:   13px;
+    line-height: 1;
+}
+
+/* ── Transition — smooth state entry/exit ────────────────────────────────── */
+
+.field input.autosave-field,
+.field textarea.autosave-field,
+.field select.autosave-field,
+.setting-field input.autosave-setting,
+.setting-field textarea.autosave-setting,
+.setting-field select.autosave-setting {
+    transition: border-color var(--t-base), box-shadow var(--t-base), background var(--t-base);
+}
+
+/* ── Restore default focus ring when NOT in error state ──────────────────── */
+
+.field:not(.has-error):not(.has-warning):not(.has-info) input.autosave-field:focus,
+.field:not(.has-error):not(.has-warning):not(.has-info) textarea.autosave-field:focus,
+.field:not(.has-error):not(.has-warning):not(.has-info) select.autosave-field:focus,
+.setting-field:not(.has-error):not(.has-warning):not(.has-info) input.autosave-setting:focus,
+.setting-field:not(.has-error):not(.has-warning):not(.has-info) textarea.autosave-setting:focus,
+.setting-field:not(.has-error):not(.has-warning):not(.has-info) select.autosave-setting:focus {
+    border-color: var(--navy-mid);
+    box-shadow:   var(--shadow-focus);
+}
+
+/* ── Checkbox fields ─────────────────────────────────────────────────────── */
+
+.checkbox-field.has-error label,
+.setting-field.has-error label {
+    color: var(--error);
+}
+
+.checkbox-field.has-warning label,
+.setting-field.has-warning label {
+    color: var(--warning-text);
+}
+
+/* ── is-deleted — disable all fields when model is in trash ─────────────── */
+
+#poststuff.is-deleted .autosave-field {
+    pointer-events: none;
+    opacity:        0.5;
+    cursor:         not-allowed;
+}

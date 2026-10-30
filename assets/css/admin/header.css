@@ -1,0 +1,1774 @@
+/* assets/css/admin/header.css */
+/* Copyright (c) 2026 The Solo Software Group */
+
+/* ============================================================================
+   HEADER SHELL
+   ============================================================================ */
+
+/* Cancels #wpcontent { padding-left: 10px } so header reaches the left edge.
+   Sticks just below the WordPress toolbar, whose height core publishes as
+   --wp-admin--admin-bar--height. wp-chrome.css hides the toolbar on the
+   paid build and zeroes that height, so there the header sticks to the
+   very top. */
+#tssg-admin-header {
+    position: sticky;
+    top: var(--wp-admin--admin-bar--height, 0px);
+    z-index: 99;
+    margin-left: -20px;
+    width: calc(100% + 20px);
+}
+
+/* Below 601px core lets the toolbar scroll away with the page instead of
+   pinning it, so once it has gone the header sticks to the very top. */
+@media (max-width: 600px) {
+    #tssg-admin-header {
+        top: 0;
+    }
+}
+
+/* The sticky header is a stacking context, so every menu inside it is
+   capped by the header's own z-index and slides under the fixed page
+   furniture -- on phones the filter FAB (999) and its panel (1000).
+   Raising a dropdown cannot fix that; the header itself has to lift,
+   and only while something is open, so the filter backdrop still dims
+   it the rest of the time.
+
+   The value clears the AI pill (99980), the toast (99979), the
+   floating action bar (99985) and the AI sheet (99990), and stays
+   under the WordPress chrome toggle (100000), the preview modal
+   (100100), the file modal and the confirm modal.
+
+   One rule covers both disclosure mechanisms: the nav and account
+   menus are <details>, while the More overflow and Add New dropdowns
+   are buttons carrying aria-expanded. */
+#tssg-admin-header:has(details[open]),
+#tssg-admin-header:has([aria-expanded="true"]) {
+    z-index: 99995;
+}
+
+/* Cancel .wrap margin-top so content sits flush below the sticky header */
+.tssg-wrap {
+    margin-top: 0 !important;
+}
+
+/* ============================================================================
+   TIER 1 - NAV BAR
+   ============================================================================ */
+
+.tssg-nav-bar {
+    display: flex;
+    align-items: stretch;
+    height: 48px;
+    background: var(--white);
+    border-bottom: 1px solid var(--smoke);
+    box-shadow: var(--shadow-sm);
+    padding: 0 16px;
+    gap: 0;
+}
+
+/* -- Brand -- */
+
+/* The brand tile is the summary of a disclosure that opens the app
+   grid (APPS.md); the Dashboard is the grid's first tile. */
+.tssg-nav-brand-wrap {
+    position: relative;
+    flex-shrink: 0;
+}
+
+.tssg-nav-brand {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 100%;
+    list-style: none;
+    cursor: pointer;
+    text-decoration: none;
+    padding-right: 20px;
+    border-right: 1px solid var(--smoke);
+    flex-shrink: 0;
+    transition: opacity 0.15s;
+}
+
+.tssg-nav-brand::-webkit-details-marker { display: none; }
+
+.tssg-nav-brand:hover { opacity: 0.8; }
+
+.tssg-nav-brand-mark {
+    display: block;
+    height: 28px;
+    width: auto;
+    flex-shrink: 0;
+}
+
+.tssg-nav-brand-wordmark {
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--navy);
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+}
+
+.tssg-nav-brand-wordmark em {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--gold-light);
+}
+
+/* The active app after the wordmark (Works · CRM), and the chevron
+   that says the tile opens. */
+.tssg-nav-brand-app {
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--navy);
+    white-space: nowrap;
+}
+
+.tssg-nav-brand-dot {
+    margin: 0 4px 0 2px;
+    color: var(--text-faint);
+}
+
+.tssg-nav-brand-caret {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+    color: var(--text-faint);
+    transition: transform var(--t-slow);
+}
+
+.tssg-nav-brand-wrap[open] .tssg-nav-brand-caret { transform: rotate(180deg); }
+
+/* -- App grid
+
+   The panel behind the brand tile: the Dashboard and one tile per
+   app the person may enter (x-tssg.app-grid). A popover under the
+   tile on desktop; on phones a bottom sheet behind a backdrop, as
+   the list filter panel is. The same panel sits behind the first
+   row of the mobile nav menu, so both ways in open one grid. */
+
+.tssg-app-grid-wrap > summary::-webkit-details-marker { display: none; }
+
+.tssg-app-grid {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    z-index: 200;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(136px, 1fr));
+    gap: 8px;
+    width: max-content;
+    max-width: min(420px, calc(100vw - 32px));
+    padding: 10px;
+    background: var(--white);
+    border: 1px solid var(--smoke);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-md);
+}
+
+.tssg-app-grid-handle,
+.tssg-app-grid-backdrop { display: none; }
+
+.tssg-app-tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 14px 10px 12px;
+    border: 1.5px solid var(--smoke);
+    border-radius: var(--radius);
+    background: var(--smoke);
+    color: var(--navy);
+    text-align: center;
+    text-decoration: none;
+    transition: background var(--t-base), border-color var(--t-base), box-shadow var(--t-base);
+}
+
+.tssg-app-tile:hover,
+.tssg-app-tile:focus {
+    background: var(--fog);
+    border-color: var(--text-faint);
+    color: var(--navy);
+    text-decoration: none;
+}
+
+.tssg-app-tile .tssg-icon {
+    width: 28px;
+    height: 28px;
+}
+
+.tssg-app-tile-label {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+/* Words on a smoke fill take the secondary text colour. */
+.tssg-app-tile-pitch {
+    font-size: 11.5px;
+    line-height: 1.35;
+    color: var(--text-secondary);
+}
+
+/* The active app wears the gold ring. */
+.tssg-app-tile.is-active {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 1px var(--gold);
+}
+
+/* Carried by the build, not covered by the license: subdued, with
+   the dashboard's padlock in the corner. */
+.tssg-app-tile.is-locked {
+    border-style: dashed;
+    background: var(--fog);
+    color: var(--text-muted);
+}
+
+.tssg-app-tile.is-locked .tssg-icon {
+    color: var(--text-faint);
+    opacity: 0.55;
+}
+
+.tssg-app-tile .tssg-dashboard-card__lock {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 14px;
+    height: 14px;
+    font-size: 14px;
+    color: var(--text-faint);
+}
+
+/* Keyboard focus shows over every state's ring. */
+.tssg-app-tile:focus-visible { box-shadow: var(--shadow-focus); }
+
+@keyframes appGridSlideUp {
+    from { transform: translateY(100%); }
+    to   { transform: translateY(0); }
+}
+
+@keyframes appGridFadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+/* -- Center Nav -- */
+.tssg-nav-center {
+    display: flex;
+    align-items: stretch;
+    flex: 1;
+    padding: 0 10px;
+    overflow: hidden;
+}
+
+.tssg-nav-sep {
+    display: flex;
+    align-items: center;
+    width: 1px;
+    background: var(--smoke);
+    margin: 10px 6px;
+    flex-shrink: 0;
+}
+
+.tssg-nav-item {
+    display: flex;
+    align-items: center;
+    padding: 0 11px;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--text-secondary);
+    text-decoration: none;
+    white-space: nowrap;
+    border-bottom: 2px solid transparent;
+    transition: color var(--t-base), border-color var(--t-base);
+    flex-shrink: 0;
+}
+
+.tssg-nav-item:hover {
+    color: var(--text-primary);
+    text-decoration: none;
+}
+
+.tssg-nav-item.is-active {
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+.tssg-nav-item.tssg-nav-color-gold.is-active  { border-bottom-color: var(--gold); }
+.tssg-nav-item.tssg-nav-color-teal.is-active  { border-bottom-color: var(--teal); }
+.tssg-nav-item.tssg-nav-color-slate.is-active { border-bottom-color: var(--slate); }
+
+/* -- "More" overflow dropdown (JS-controlled) -- */
+.tssg-nav-more-wrap {
+    position: relative;
+    display: none;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.tssg-nav-more-wrap.is-visible { display: flex; }
+
+.tssg-nav-more-btn {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    padding: 0 10px;
+    height: 100%;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    background: none;
+    border: none;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: color 0.15s;
+}
+
+.tssg-nav-more-btn:hover { color: var(--text-primary); }
+
+.tssg-nav-more-btn .dashicons {
+    font-size: 13px;
+    width: 13px;
+    height: 13px;
+    transition: transform var(--t-slow);
+}
+
+.tssg-nav-more-btn[aria-expanded="true"] .dashicons {
+    transform: rotate(180deg);
+}
+
+.tssg-nav-more-dropdown {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    background: var(--white);
+    border: 1px solid var(--smoke);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-md);
+    min-width: 160px;
+    z-index: 200;
+    overflow: hidden;
+    animation: tssgDropdownIn 0.15s ease;
+}
+
+.tssg-nav-more-dropdown .tssg-nav-item {
+    display: flex;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--smoke);
+    border-left: none;
+}
+
+.tssg-nav-more-dropdown .tssg-nav-item:last-child { border-bottom: none; }
+
+.tssg-nav-more-dropdown .tssg-nav-item.is-active {
+    border-bottom-color: var(--smoke);
+    border-left: 3px solid var(--gold);
+    padding-left: 13px;
+}
+
+.tssg-nav-more-dropdown .tssg-nav-item.tssg-nav-color-teal.is-active {
+    border-left-color: var(--teal);
+}
+
+/* -- Right Utility Icons -- */
+.tssg-nav-utils {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding-left: 12px;
+    border-left: 1px solid var(--smoke);
+    flex-shrink: 0;
+}
+
+.tssg-nav-util-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius);
+    background: none;
+    color: var(--text-faint);
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background var(--t-base), color var(--t-base);
+}
+
+.tssg-nav-util-btn:hover {
+    background: var(--fog);
+    color: var(--navy);
+}
+
+.tssg-nav-util-btn.is-active {
+    background: var(--tint-gold);
+    color: var(--gold);
+}
+
+.tssg-nav-util-btn .dashicons {
+    font-size: 17px;
+    width: 17px;
+    height: 17px;
+}
+
+/* ============================================================================
+   TIER 2 - CONTEXT BAR (shared base)
+   ============================================================================ */
+
+.tssg-context-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 46px;
+    padding: 0 16px;
+    background: var(--fog);
+    border-bottom: 1px solid var(--smoke);
+    gap: 12px;
+}
+
+.tssg-context-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1;
+}
+
+.tssg-context-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.tssg-context-title {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin: 0;
+    padding: 0;
+    border: none;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* ============================================================================
+   CONTEXT - LIST PAGE
+   ============================================================================ */
+
+#tssg-admin-header .tssg-context-list .tssg-context-title {
+    font-family: var(--font-display) !important;
+    font-size: 22px !important;
+    font-weight: 600 !important;
+    font-style: italic;
+    letter-spacing: -0.01em;
+    color: var(--navy);
+}
+
+/* -- Add New Button (arrow-split) -- */
+.tssg-add-new-wrap { position: relative; }
+
+/* The button holds four positioned, z-indexed children (the icon, its
+   arrow point, the label, the caret) inside a rounded box that clips
+   with overflow. Browsers routinely fail to keep that clip once a
+   descendant owns a stacking context and the element repaints, which
+   is what a tap does, and the corners come back square. Focus styling
+   was never the cause.
+
+   Two guards. isolation gives the button its own stacking context so
+   the children compose inside the clip rather than beside it, and the
+   end caps carry their own radius so the shape survives even where
+   the parent clip is dropped entirely. */
+.tssg-add-new-btn {
+    display: inline-flex;
+    align-items: stretch;
+    isolation: isolate;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    background: none;
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+    height: 36px;
+    text-decoration: none;
+    transition: box-shadow var(--t-base), transform 0.12s ease;
+}
+
+.tssg-add-new-btn > :first-child {
+    border-radius: var(--radius) 0 0 var(--radius);
+}
+
+.tssg-add-new-btn > :last-child {
+    border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+/* The direct variant is an anchor, so wp-admin's own a:focus and
+   a:active rules reach it where they never reach the dropdown's
+   button. Left alone they swap the shadow for a wp-blue ring and
+   recolour the label mid-tap. */
+.tssg-add-new-btn--direct:focus,
+.tssg-add-new-btn--direct:active {
+    box-shadow: var(--shadow-sm);
+    border-radius: var(--radius);
+    outline: none;
+}
+
+.tssg-add-new-btn--direct:focus-visible {
+    outline: 2px solid var(--navy-mid);
+    outline-offset: 2px;
+}
+
+.tssg-add-new-btn:hover {
+    box-shadow: var(--shadow-md);
+    transform: translateY(-1px);
+}
+
+.tssg-add-new-btn:active { transform: translateY(0); }
+
+/* Pinning wp-admin's focus styling off left the press with nothing to
+   show for itself. Both panels darken together so the whole control
+   reads as one pressed object rather than two halves. */
+.tssg-add-new-btn:active .tssg-add-new-icon,
+.tssg-add-new-btn:active .tssg-add-new-icon::after {
+    background: var(--gold-text);
+}
+
+.tssg-add-new-btn:active .tssg-add-new-label {
+    background: var(--navy-deep);
+}
+
+.tssg-add-new-btn:active .tssg-add-new-caret {
+    background: var(--navy);
+}
+
+/* Tapping a link that loads another page leaves the finger with no
+   answer until the new page paints. Hold the pressed colour from the
+   tap until navigation takes over. */
+.tssg-add-new-btn.is-pending .tssg-add-new-icon,
+.tssg-add-new-btn.is-pending .tssg-add-new-icon::after {
+    background: var(--gold-text);
+}
+
+.tssg-add-new-btn.is-pending .tssg-add-new-label {
+    background: var(--navy-deep);
+}
+
+.tssg-add-new-btn.is-pending .tssg-add-new-caret {
+    background: var(--navy);
+}
+
+.tssg-add-new-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    flex-shrink: 0;
+    background: var(--gold);
+    position: relative;
+    z-index: 0;
+}
+
+.tssg-add-new-icon::after {
+    content: '';
+    position: absolute;
+    right: -11px;
+    top: 0;
+    bottom: 0;
+    width: 22px;
+    clip-path: polygon(0 0, 52% 50%, 0 100%);
+    background: var(--gold);
+    z-index: 2;
+}
+
+.tssg-add-new-icon .dashicons {
+    color: var(--white);
+    position: relative;
+    z-index: 3;
+    font-size: 15px;
+    width: 15px;
+    height: 15px;
+}
+
+.tssg-add-new-label {
+    display: flex;
+    align-items: center;
+    padding: 0 14px 0 18px;
+    background: var(--navy);
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--white);
+    white-space: nowrap;
+    position: relative;
+    z-index: 1;
+}
+
+/* The label is the end cap on this variant, so it needs the same
+   breathing room on the right that the arrow point buys on the left.
+   The dropdown keeps the tighter value, where the caret follows. */
+.tssg-add-new-btn--direct .tssg-add-new-label {
+    padding-right: 18px;
+}
+
+.tssg-add-new-caret {
+    display: flex;
+    align-items: center;
+    padding: 0 10px;
+    background: var(--navy-mid);
+    border-left: 1px solid rgba(255, 255, 255, 0.12);
+    position: relative;
+    z-index: 1;
+}
+
+.tssg-add-new-caret .dashicons {
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 13px;
+    width: 13px;
+    height: 13px;
+    transition: transform var(--t-slow);
+}
+
+.tssg-add-new-btn[aria-expanded="true"] .tssg-add-new-caret .dashicons {
+    transform: rotate(180deg);
+}
+
+/* -- Add New Dropdown -- */
+.tssg-add-new-dropdown {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    background: var(--white);
+    border: 1px solid var(--smoke);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-md);
+    min-width: 180px;
+    z-index: 200;
+    overflow: hidden;
+    animation: tssgDropdownIn 0.15s ease;
+}
+
+@keyframes tssgDropdownIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+.tssg-add-new-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    font-size: 13.5px;
+    font-weight: 400;
+    color: var(--text-primary);
+    text-decoration: none;
+    transition: background 0.12s, color 0.12s;
+}
+
+.tssg-add-new-option:hover {
+    background: var(--fog);
+    color: var(--navy);
+}
+
+.tssg-add-new-option + .tssg-add-new-option { border-top: 1px solid var(--smoke); }
+
+.tssg-add-new-option-icon {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+    color: var(--gold);
+    flex-shrink: 0;
+}
+
+/* A record type the license does not cover. Still a link: it
+   opens the module's locked page, which is where it sells itself,
+   and the edit controller writes no draft on the way there. */
+.tssg-add-new-option--locked {
+    color: var(--text-muted);
+}
+
+.tssg-add-new-option--locked .tssg-add-new-option-icon {
+    color: var(--text-faint);
+}
+
+/* ============================================================================
+   CONTEXT - EDIT PAGE
+   ============================================================================ */
+
+.tssg-context-back {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12.5px;
+    font-weight: 400;
+    color: var(--text-muted);
+    text-decoration: none;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: color var(--t-base);
+    padding: 4px 0;
+}
+
+.tssg-context-back:hover {
+    color: var(--navy);
+    text-decoration: none;
+}
+
+/* Held while the page waits on its saves before leaving. */
+.tssg-context-back.is-pending {
+    color: var(--navy);
+}
+
+.tssg-context-back .dashicons {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+}
+
+.tssg-context-left:has(.tssg-context-back) .tssg-context-title-group {
+    padding-left: 12px;
+    border-left: 1px solid var(--smoke);
+}
+
+.tssg-context-title-group {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+}
+
+.tssg-context-title-group .tssg-context-title {
+    font-size: 16px;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 320px;
+}
+
+.tssg-context-title.is-deleted-title {
+    color: var(--error);
+    text-decoration: line-through;
+    text-decoration-color: rgba(184, 64, 64, 0.4);
+}
+
+.tssg-context-subtitle {
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--text-muted);
+    letter-spacing: 0.03em;
+    line-height: 1.2;
+    margin-top: 1px;
+}
+
+/* -- Last Saved Indicator -- */
+.tssg-last-saved {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    font-weight: 400;
+    color: var(--text-muted);
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity var(--t-slower);
+}
+
+.tssg-last-saved.has-timestamp { opacity: 1; }
+
+.tssg-last-saved-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--text-faint);
+    flex-shrink: 0;
+    transition: background var(--t-slower);
+}
+
+.tssg-last-saved.just-saved .tssg-last-saved-dot {
+    background: var(--success);
+    animation: tssgSavePulse 1.5s ease forwards;
+}
+
+.tssg-last-saved.just-saved .tssg-last-saved-text { color: var(--success); }
+
+@keyframes tssgSavePulse {
+    0%   { background: var(--success); }
+    60%  { background: var(--success); }
+    100% { background: var(--text-faint); }
+}
+
+/* -- Trash / Restore Buttons -- */
+.tssg-context-action-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    border: none;
+    border-radius: var(--radius);
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 0;
+    transition: all var(--t-slow);
+}
+
+.tssg-context-trash-btn {
+    width: 32px;
+    height: 32px;
+    background: transparent;
+    color: var(--text-faint);
+}
+
+.tssg-context-trash-btn:hover {
+    background: var(--error-pale);
+    color: var(--error);
+}
+
+.tssg-context-trash-btn .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+}
+
+/* Done: the way back to the record whose picker opened this page.
+   Solid rather than tinted, since it is the only action on the row
+   that ends a flow rather than modifying the record. */
+.tssg-context-done-btn {
+    height: 32px;
+    padding: 0 14px;
+    background: var(--navy);
+    color: var(--white);
+    border: 1px solid var(--navy);
+    font-size: 12px;
+    font-weight: 600;
+}
+.tssg-context-done-btn:hover {
+    background: var(--navy-mid);
+    color: var(--white);
+    border-color: var(--navy-mid);
+}
+/* Carries the action-button class as well, whose focus and active
+   fill is both later in this file and one class heavier. Matching
+   that weight keeps Done navy through a tap instead of washing it
+   out, and darkens it so the press still registers. */
+.tssg-context-action-btn.tssg-context-done-btn:focus,
+.tssg-context-action-btn.tssg-context-done-btn:active,
+.tssg-context-action-btn.tssg-context-done-btn.is-pending {
+    background: var(--navy-deep);
+    border-color: var(--navy-deep);
+    color: var(--white);
+}
+.tssg-context-done-btn .dashicons {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+}
+
+.tssg-context-restore-btn {
+    height: 32px;
+    padding: 0 14px;
+    background: var(--tint-gold);
+    color: var(--gold);
+    border: 1px solid rgba(192, 154, 69, 0.25);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.tssg-context-restore-btn:hover {
+    background: rgba(192, 154, 69, 0.18);
+    color: var(--gold-text);
+    border-color: rgba(192, 154, 69, 0.4);
+}
+
+.tssg-context-restore-btn .dashicons {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+}
+
+/* ============================================================================
+   CONTEXT - DASHBOARD / SETTINGS
+   ============================================================================ */
+
+.tssg-context-dashboard .tssg-context-title,
+.tssg-context-settings .tssg-context-title {
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 500;
+    font-style: italic;
+    color: var(--navy);
+    letter-spacing: -0.01em;
+}
+
+/* ============================================================================
+   FOCUS AND TAP FEEDBACK
+   ============================================================================ */
+
+/* Single home for every interactive header control. Drops the browser focus
+   ring and the touch tap highlight, with a teal press on the flat items so the
+   feedback reads consistently with the nav menu. Teal also serves as the
+   keyboard focus cue on those items, so accessibility is preserved. */
+.tssg-nav-item,
+.tssg-nav-item:focus,
+.tssg-nav-item:focus-visible,
+.tssg-nav-item:active,
+.tssg-nav-util-btn,
+.tssg-nav-util-btn:focus,
+.tssg-nav-util-btn:focus-visible,
+.tssg-nav-util-btn:active,
+.tssg-nav-more-btn,
+.tssg-nav-more-btn:focus,
+.tssg-nav-more-btn:focus-visible,
+.tssg-nav-more-btn:active,
+.tssg-account-btn,
+.tssg-account-btn:focus,
+.tssg-account-btn:focus-visible,
+.tssg-account-btn:active,
+.tssg-account-item,
+.tssg-account-item:focus,
+.tssg-account-item:focus-visible,
+.tssg-account-item:active,
+.tssg-add-new-option,
+.tssg-add-new-option:focus,
+.tssg-add-new-option:focus-visible,
+.tssg-add-new-option:active,
+.tssg-context-action-btn,
+.tssg-context-action-btn:focus,
+.tssg-context-action-btn:focus-visible,
+.tssg-context-action-btn:active {
+    outline: none !important;
+    box-shadow: none !important;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.tssg-nav-item:focus,
+.tssg-nav-item:active,
+.tssg-nav-util-btn:focus,
+.tssg-nav-util-btn:active,
+.tssg-nav-more-btn:focus,
+.tssg-nav-more-btn:active,
+.tssg-account-btn:focus,
+.tssg-account-btn:active,
+.tssg-account-item:focus,
+.tssg-account-item:active,
+.tssg-add-new-option:focus,
+.tssg-add-new-option:active,
+.tssg-add-new-option.is-pending,
+.tssg-context-action-btn:focus,
+.tssg-context-action-btn:active {
+    background: var(--teal-pale);
+}
+
+/* The brand, the back link, and the Add New button take no fill. They lose the
+   ring only on pointer focus, so keyboard focus-visible still shows a ring. The
+   Add New button keeps its own shadow; the brand and back link have none, so
+   they can clear the shadow ring as well. */
+.tssg-nav-brand,
+.tssg-app-grid-btn,
+.tssg-app-tile,
+.tssg-context-back,
+.tssg-add-new-btn {
+    -webkit-tap-highlight-color: transparent;
+}
+
+.tssg-nav-brand:focus:not(:focus-visible),
+.tssg-app-grid-btn:focus:not(:focus-visible),
+.tssg-app-tile:focus:not(:focus-visible),
+.tssg-context-back:focus:not(:focus-visible) {
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+.tssg-add-new-btn:focus:not(:focus-visible) {
+    outline: none !important;
+}
+
+/* ============================================================================
+   CONFIRM MODAL
+   ============================================================================ */
+
+.tssg-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10000000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.tssg-modal-overlay[hidden] { display: none; }
+
+.tssg-modal-backdrop {
+    position: absolute;
+    inset: 0;
+    background: var(--scrim);
+    animation: tssgModalFadeIn 0.2s ease;
+}
+
+@keyframes tssgModalFadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+.tssg-modal-card {
+    position: relative;
+    z-index: 1;
+    background: var(--white);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-modal);
+    width: 100%;
+    max-width: 420px;
+    margin: 20px;
+    animation: tssgModalSlideIn 0.22s ease;
+    overflow: hidden;
+}
+
+@keyframes tssgModalSlideIn {
+    from { opacity: 0; transform: translateY(-12px) scale(0.98); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.tssg-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 22px 16px;
+    background: var(--navy);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+
+.tssg-modal-title {
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--white);
+    margin: 0;
+    padding: 0;
+    border: none;
+    letter-spacing: 0.01em;
+    line-height: 1.3;
+}
+
+.tssg-modal-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    background: rgba(255, 255, 255, 0.08);
+    border: none;
+    border-radius: 50%;
+    color: rgba(255, 255, 255, 0.55);
+    cursor: pointer;
+    padding: 0;
+    transition: background 0.15s, color 0.15s;
+    flex-shrink: 0;
+}
+
+.tssg-modal-close:hover {
+    background: rgba(255, 255, 255, 0.15);
+    color: var(--white);
+}
+
+.tssg-modal-close .dashicons {
+    font-size: 15px;
+    width: 15px;
+    height: 15px;
+}
+
+.tssg-modal-body { padding: 22px 22px 20px; }
+
+.tssg-modal-message {
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    margin: 0;
+    white-space: pre-line;
+}
+
+.tssg-modal-subtle {
+    margin-top: 8px;
+    font-size:  13px;
+    color:      var(--text-muted);
+    line-height: 1.5;
+}
+
+/* Body-copy variant for a short list of things to know before
+   confirming. Centred and set in the primary colour so it reads
+   as the point of the modal rather than as supporting prose. No
+   frame: the modal card is already the frame. Notes arrive
+   blank-line separated and the pre-line handling on
+   .tssg-modal-message keeps them apart, so this rule must stay
+   below it in source order. */
+.tssg-modal-notes {
+    text-align:  center;
+    line-height: 1.65;
+    color:       var(--text-primary);
+}
+
+.tssg-modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 14px 22px;
+    background: var(--fog);
+    border-top: 1px solid var(--smoke);
+}
+
+/* Three or more actions overflow a single row on a phone and shrink
+   to unequal widths. Stacking gives every action the same full-width
+   box, so nothing resizes as buttons enable or change state. Order in
+   the markup is top to bottom: primary action first, cancel last. */
+.tssg-modal-footer-stacked {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+}
+
+.tssg-modal-btn {
+    font-size: 13px;
+    font-weight: 500;
+    padding: 15px 24px;
+    border-radius: var(--radius);
+    /* Suppress the grey rectangle Android paints on tap: it ignores
+       border-radius and reads as the button turning square. */
+    -webkit-tap-highlight-color: transparent;
+    /* Transparent rather than none: the ghost variant carries a real
+       1.5px border, so a variant swap would otherwise resize the box. */
+    border: 1.5px solid transparent;
+    cursor: pointer;
+    transition: all var(--t-base);
+    letter-spacing: 0.01em;
+    line-height: 1;
+}
+
+/* Focus ring is a box-shadow, never an outline: outline is drawn as
+   a rectangle here and squares off the corners. Matches the ring
+   used by .tssg-wrap button:focus-visible. .tssg-modal-btn is
+   button-only for the same reason .tssg-send-btn is; put
+   data-nav-href on a <button> rather than reaching for an anchor. */
+.tssg-modal-btn:focus,
+.tssg-modal-btn:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus);
+    border-radius: var(--radius);
+}
+
+.tssg-modal-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+.tssg-modal-btn-ghost {
+    background: var(--white);
+    color: var(--text-secondary);
+    border-color: var(--smoke);
+}
+
+.tssg-modal-btn-ghost:hover {
+    background: var(--fog);
+    color: var(--text-primary);
+    border-color: var(--text-faint);
+}
+
+.tssg-modal-btn-ghost:disabled:hover {
+    background: var(--white);
+    color: var(--text-secondary);
+    border-color: var(--smoke);
+}
+
+.tssg-modal-btn-danger {
+    background: var(--error);
+    color: var(--white);
+    box-shadow: 0 2px 6px rgba(184, 64, 64, 0.3);
+}
+
+.tssg-modal-btn-danger:hover {
+    background: var(--error-text);
+    box-shadow: 0 3px 10px rgba(184, 64, 64, 0.4);
+}
+
+.tssg-modal-btn-warning {
+    background: var(--gold);
+    color: var(--white);
+    box-shadow: 0 2px 6px rgba(192, 154, 69, 0.3);
+}
+
+.tssg-modal-btn-warning:hover { background: var(--gold-text); }
+
+.tssg-modal-btn-primary {
+    background: var(--navy);
+    color: var(--white);
+    box-shadow: 0 2px 6px rgba(27, 45, 79, 0.25);
+}
+
+.tssg-modal-btn-primary:hover { background: var(--navy-mid); }
+
+@media (max-width: 480px) {
+    .tssg-modal-card { max-width: 95vw; }
+}
+
+/* The wordmark spells the whole product name; below tablet width
+   the mark and the active app's label carry the brand, and the dot
+   that joined them goes with the wordmark. */
+@media (max-width: 1100px) {
+    .tssg-nav-brand-wordmark,
+    .tssg-nav-brand-dot { display: none; }
+}
+
+/* ============================================================================
+   RESPONSIVE - MOBILE (max-width: 782px)
+   ============================================================================ */
+
+@media (max-width: 782px) {
+
+    .tssg-nav-brand { padding-right: 12px; }
+
+    /* The brand keeps the mark and the chevron; the app's label goes. */
+    .tssg-nav-brand-app { display: none; }
+
+    /* The grid is a bottom sheet behind a backdrop, from either way
+       in, with the handle the sheet idiom carries. */
+    .tssg-app-grid-backdrop {
+        display: block;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: var(--scrim);
+        z-index: 999;
+        animation: appGridFadeIn 0.3s ease;
+    }
+
+    .tssg-app-grid {
+        position: fixed;
+        top: auto;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        z-index: 1000;
+        width: auto;
+        max-width: none;
+        max-height: 70vh;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+        padding: 6px 16px max(20px, env(safe-area-inset-bottom));
+        border: none;
+        border-radius: var(--radius) var(--radius) 0 0;
+        box-shadow: 0 -4px 18px rgba(27, 45, 79, 0.12);
+        animation: appGridSlideUp 0.3s ease;
+    }
+
+    .tssg-app-grid-handle {
+        display: block;
+        grid-column: 1 / -1;
+        width: 36px;
+        height: 4px;
+        margin: 6px auto 4px;
+        border-radius: 2px;
+        background: var(--text-faint);
+    }
+
+    .tssg-app-tile { padding: 16px 12px 14px; }
+
+    .tssg-app-tile .tssg-icon {
+        width: 32px;
+        height: 32px;
+    }
+
+    .tssg-nav-item {
+        padding: 0 9px;
+        font-size: 12.5px;
+    }
+
+    .tssg-context-bar {
+        min-height: 44px;
+        padding: 8px 16px;
+    }
+
+    #tssg-admin-header .tssg-context-list .tssg-context-title {
+        font-size: 19px !important;
+        padding-left: 2px;
+    }
+
+    .tssg-context-title-group .tssg-context-title { max-width: 160px; }
+
+    .tssg-context-back-label { display: none; }
+
+    .tssg-last-saved { display: none; }
+
+    .tssg-add-new-label {
+        font-size: 10px;
+        padding: 0 10px 0 14px;
+        letter-spacing: 0.06em;
+    }
+
+    /* Modal - bottom sheet */
+    .tssg-modal-overlay {
+        align-items: flex-end;
+        overflow: visible;
+    }
+
+    .tssg-modal-card {
+        max-width: 100%;
+        margin: 0;
+        border-radius: 12px 12px 0 0;
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        overflow: hidden;
+    }
+
+    .tssg-modal-header { border-radius: 12px 12px 0 0; }
+
+    @keyframes tssgModalSlideIn {
+        from { opacity: 0; transform: translateY(100%); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+}
+
+/* ============================================================================
+   RESPONSIVE - DESKTOP (min-width: 783px)
+   ============================================================================ */
+
+@media (min-width: 783px) {
+    .tssg-context-title-group .tssg-context-title { max-width: 400px; }
+}
+
+/* ============================================================================
+   WP ADMIN OVERRIDES
+   ============================================================================ */
+
+/* font-weight !important prevents WP / browser UA bold (700) from flashing
+   for one paint frame before our cascade resolves */
+#tssg-admin-header h1 {
+    margin: 0;
+    padding: 0;
+    border: none;
+    line-height: 1.2;
+    font-size: inherit;
+    font-weight: 600 !important;
+}
+
+/* WP generates a .wrap h1 automatically, hide it, our header owns the title */
+.wrap > h1:first-child { display: none; }
+
+/* Hide WP admin notices inside our content area */
+.tssg-wrap .notice,
+.tssg-wrap .updated,
+.tssg-wrap .update-nag,
+.tssg-wrap .error {
+    display: none !important;
+}
+
+/* ============================================================================
+   ICONS - inline line-icon primitive (x-tssg.icon)
+   ============================================================================ */
+
+.tssg-icon {
+    flex-shrink: 0;
+    width: 1.25em;
+    height: 1.25em;
+    line-height: 0;
+}
+
+/* Tier-2 context title: icon beside the title, text truncates on its own.
+   The flex/overflow reset here overrides the truncating base rule, which now
+   lives on .tssg-context-title-text. */
+#tssg-admin-header .tssg-context-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    overflow: visible;
+    white-space: normal;
+}
+
+#tssg-admin-header .tssg-context-title .tssg-icon {
+    width: 1em;
+    height: 1em;
+    color: var(--gold);
+}
+
+#tssg-admin-header .tssg-context-title-text {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+#tssg-admin-header .tssg-context-title-group .tssg-context-title-text {
+    max-width: 320px;
+}
+
+/* The italic display face leans its last letter past the text box,
+   which the clip above would cut ("Dashboara"); the padding gives
+   the overhang room inside the box, ellipsis and all. */
+#tssg-admin-header .tssg-context-dashboard .tssg-context-title-text,
+#tssg-admin-header .tssg-context-settings .tssg-context-title-text {
+    padding-inline-end: 0.15em;
+}
+
+#tssg-admin-header .tssg-context-title.is-deleted-title .tssg-context-title-text {
+    text-decoration: line-through;
+    text-decoration-color: rgba(184, 64, 64, 0.4);
+}
+
+/* Header-action button: optional shorter label on mobile (set shortLabel on
+   the headerAction). Buttons without one keep their full label. */
+.tssg-add-new-label-short { display: none; }
+
+@media (max-width: 782px) {
+    .tssg-add-new-label:has(.tssg-add-new-label-short) .tssg-add-new-label-full {
+        display: none;
+    }
+    .tssg-add-new-label:has(.tssg-add-new-label-short) .tssg-add-new-label-short {
+        display: inline;
+    }
+}
+
+/* ============================================================================
+   MOBILE NAV MENU (hamburger)
+   ============================================================================ */
+
+/* Hidden on desktop; the inline nav and the More overflow handle navigation
+   there. Shown only on phones (media query below). */
+.tssg-nav-menu-wrap {
+    display: none;
+    position: relative;
+}
+
+.tssg-nav-menu-btn {
+    list-style: none;
+    cursor: pointer;
+}
+
+.tssg-nav-menu-btn::-webkit-details-marker { display: none; }
+
+.tssg-nav-menu-btn .dashicons {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+}
+
+.tssg-nav-menu-dropdown {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    background: var(--white);
+    border: 1px solid var(--smoke);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-md);
+    min-width: 190px;
+    max-width: min(280px, calc(100vw - 32px));
+    z-index: 200;
+    overflow: hidden;
+}
+
+.tssg-nav-menu-dropdown .tssg-nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 16px;
+    border-bottom: 1px solid var(--smoke);
+    border-left: none;
+    white-space: nowrap;
+}
+
+/* Module icon. Strokes follow currentColor, so it picks up the row's
+   own nav colour and its active state without a per-colour rule. */
+.tssg-nav-menu-dropdown .tssg-nav-item .tssg-icon {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    opacity: 0.85;
+}
+
+.tssg-nav-menu-dropdown .tssg-nav-item.is-active .tssg-icon {
+    opacity: 1;
+}
+
+.tssg-nav-menu-dropdown .tssg-nav-item:last-child { border-bottom: none; }
+
+.tssg-nav-menu-dropdown .tssg-nav-item.is-active {
+    border-left: 3px solid var(--gold);
+    padding-left: 13px;
+}
+
+.tssg-nav-menu-dropdown .tssg-nav-item.tssg-nav-color-teal.is-active {
+    border-left-color: var(--teal);
+}
+
+/* -- The grid's row at the top of the menu: the active app and a
+      chevron, opening the same sheet the brand tile does. */
+
+.tssg-app-grid-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 16px;
+    border-bottom: 1px solid var(--smoke);
+    color: var(--navy);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    list-style: none;
+    cursor: pointer;
+}
+
+.tssg-app-grid-btn::-webkit-details-marker { display: none; }
+
+.tssg-app-grid-btn .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    opacity: 0.85;
+}
+
+.tssg-app-grid-btn .tssg-app-grid-caret {
+    margin-left: auto;
+    font-size: 13px;
+    width: 13px;
+    height: 13px;
+    transition: transform var(--t-slow);
+}
+
+.tssg-app-grid-menu-wrap[open] .tssg-app-grid-caret { transform: rotate(180deg); }
+
+@media (max-width: 782px) {
+    /* Header reaches the left edge: mobile pads #wpcontent 10px (desktop 20px). */
+    #tssg-admin-header {
+        margin-left: -10px;
+        width: calc(100% + 10px);
+    }
+
+    /* Collapse the inline module nav into the hamburger. */
+    .tssg-nav-center { display: none; }
+    .tssg-nav-more-wrap { display: none !important; }
+
+    /* The utilities hold the hamburger plus settings; push them to the right
+       and drop the divider that used to sit before them. */
+    .tssg-nav-utils {
+        margin-left: auto;
+        border-left: none;
+        padding-left: 0;
+    }
+
+    .tssg-nav-menu-wrap { display: block; }
+}
+
+/* ============================================================================
+   ACCOUNT MENU
+
+   Profile and sign out. The CRM hides WordPress's toolbar, which is where
+   sign out normally lives, so the header has to carry it.
+
+   Rendered twice, as the nav items above it already are: once in the
+   utilities and once at the foot of the mobile nav menu. Each placement
+   shows at one breakpoint, so only one is ever on screen.
+   ============================================================================ */
+
+.tssg-account-wrap {
+    position: relative;
+}
+
+.tssg-account-btn {
+    list-style: none;
+    cursor: pointer;
+}
+
+.tssg-account-btn::-webkit-details-marker { display: none; }
+
+/* -- In the nav utilities: an icon button matching its neighbours. */
+
+.tssg-account-utils { display: block; }
+
+.tssg-account-utils .tssg-account-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: var(--radius);
+    color: var(--text-faint);
+    transition: background var(--t-base), color var(--t-base);
+}
+
+.tssg-account-utils .tssg-account-btn:hover {
+    background: var(--fog);
+    color: var(--navy);
+}
+
+.tssg-account-utils .tssg-account-btn .dashicons {
+    font-size: 17px;
+    width: 17px;
+    height: 17px;
+}
+
+.tssg-account-utils .tssg-account-label,
+.tssg-account-utils .tssg-account-caret { display: none; }
+
+.tssg-account-utils .tssg-account-dropdown {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    min-width: 190px;
+    background: var(--white);
+    border: 1px solid var(--smoke);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-md);
+    z-index: 200;
+    overflow: hidden;
+}
+
+/* -- At the foot of the mobile nav menu: a full-width row that opens in
+      place, so the menu keeps one scroll rather than nesting a popup. */
+
+.tssg-account-menu { display: none; }
+
+.tssg-account-menu .tssg-account-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 16px;
+    border-top: 1px solid var(--smoke);
+    color: var(--text-secondary);
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.tssg-account-menu .tssg-account-btn .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    opacity: 0.85;
+}
+
+.tssg-account-menu .tssg-account-caret {
+    margin-left: auto;
+    font-size: 13px;
+    width: 13px;
+    height: 13px;
+    transition: transform var(--t-slow);
+}
+
+.tssg-account-menu[open] .tssg-account-caret { transform: rotate(180deg); }
+
+.tssg-account-menu .tssg-account-dropdown { background: var(--fog); }
+
+/* -- Shared dropdown contents. */
+
+/* Identity row: the signed-in name, and the access tier beside it so
+   reduced access reads where the account does. The name takes the
+   remaining width and truncates; the badge never shrinks. */
+.tssg-account-identity {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px 6px;
+}
+
+/* Stacked inside the nav menu. That dropdown is shrink-to-fit, so a
+   name and a badge on one line set the width of the whole menu and
+   push it most of the way across a phone. */
+.tssg-account-menu .tssg-account-identity {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+}
+
+.tssg-account-menu .tssg-account-name {
+    flex: none;
+    max-width: 100%;
+}
+
+.tssg-account-menu .tssg-tier-badge {
+    align-self: center;
+}
+
+.tssg-account-name {
+    flex: 1;
+    min-width: 0;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tssg-account-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    color: var(--text-secondary);
+    font-size: 13px;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background var(--t-base), color var(--t-base);
+}
+
+/* Teal, like every other nav row. A white fill read as no feedback at
+   all in the utilities placement, whose dropdown is already white. */
+.tssg-account-item:hover {
+    background: var(--teal-pale);
+    color: var(--navy);
+    text-decoration: none;
+}
+
+.tssg-account-item .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    opacity: 0.85;
+}
+
+@media (max-width: 782px) {
+    .tssg-account-utils { display: none; }
+    .tssg-account-menu  { display: block; }
+}
+
+/* -- Access tier badge ------------------------------------ */
+
+/* Set a step below the name it sits with, so the row reads as one
+   identity rather than two labels. */
+.tssg-tier-badge {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 8px;
+    border: 1px solid var(--smoke);
+    border-radius: 999px;
+    background: var(--fog);
+    color: var(--text-secondary);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+/* The menu placement's dropdown is already fog, which would swallow
+   the badge's own fill. */
+.tssg-account-menu .tssg-tier-badge {
+    background: var(--white);
+}

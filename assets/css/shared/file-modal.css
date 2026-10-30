@@ -1,0 +1,485 @@
+/* assets/css/shared/file-modal.css */
+/* Copyright (c) 2026 The Solo Software Group */
+
+/*
+ * File modal -- full-screen lightbox for images and documents
+ * (incl. PDFs). Deep navy-black dark theme for focused immersion.
+ *
+ * Layout: a full-viewport content layer split into a flexible media
+ * stage (image or document card, centered on both axes) and a
+ * bottom-docked info bar (title, description, save status). Action
+ * controls (close, download, prev, next) anchor to the screen edges,
+ * independent of the media size, so they no longer hug the image.
+ *
+ * Palette: a near-black navy scrim over panels on --navy-deep / --navy,
+ * with --gold as the focus accent, --teal for saved state, --error for
+ * errors, and text held near white for readable contrast.
+ */
+
+.tssg-file-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 999999;
+}
+
+.tssg-file-modal-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(8, 14, 28, 0.93);
+    cursor: pointer;
+    transition: opacity var(--t-slower);
+}
+
+.tssg-file-modal-content {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+}
+
+/* -- Media stage (centers image or document card) -- */
+
+.tssg-file-modal-stage {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 64px 72px 24px;
+    overflow: hidden;
+}
+
+/* -- Header actions (download + close) -- */
+
+.tssg-file-modal-header-actions {
+    position: absolute;
+    top: calc(16px + env(safe-area-inset-top, 0px));
+    right: calc(16px + env(safe-area-inset-right, 0px));
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    z-index: 10;
+}
+
+.tssg-file-modal-close,
+.tssg-file-modal-download {
+    width: 36px;
+    height: 36px;
+    background: rgba(13, 24, 41, 0.75);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all var(--t-slow);
+    padding: 0;
+    text-decoration: none;
+}
+
+.tssg-file-modal-close:hover,
+.tssg-file-modal-download:hover {
+    background: rgba(13, 24, 41, 0.95);
+    transform: scale(1.1);
+}
+
+.tssg-file-modal-close .dashicons,
+.tssg-file-modal-download .dashicons {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+    color: var(--white);
+}
+
+.tssg-file-modal-close.hide-controls,
+.tssg-file-modal-download.hide-controls {
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* -- Image -- */
+
+.tssg-file-modal-img-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    max-width: 100%;
+    max-height: 100%;
+    touch-action: pan-y pinch-zoom;
+}
+
+.tssg-file-modal-img {
+    display: block;
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    border-radius: var(--radius);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+    user-select: none;
+    transition: transform 0.25s ease-out, opacity 0.25s ease-out;
+}
+
+/* Slide animation classes */
+.tssg-file-modal-img.slide-out-left {
+    transform: translateX(-100%);
+    opacity: 0;
+}
+
+.tssg-file-modal-img.slide-out-right {
+    transform: translateX(100%);
+    opacity: 0;
+}
+
+.tssg-file-modal-img.slide-in-left {
+    animation: slideInLeft 0.25s ease-out;
+}
+
+.tssg-file-modal-img.slide-in-right {
+    animation: slideInRight 0.25s ease-out;
+}
+
+@keyframes slideInLeft {
+    from {
+        transform: translateX(-100%);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+@keyframes slideInRight {
+    from {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+/* Swipe down to close animation */
+.tssg-file-modal-content.swipe-closing {
+    animation: swipeDownClose 0.3s ease-out forwards;
+}
+
+@keyframes swipeDownClose {
+    to {
+        transform: translateY(100%);
+        opacity: 0;
+    }
+}
+
+/* -- Document card (PDFs and all non-image files) -- */
+
+.tssg-file-modal-doc-wrapper {
+    width: min(90vw, 400px);
+    background: var(--navy);
+    border-radius: var(--radius);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+    padding: 40px 32px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    text-align: center;
+}
+
+.tssg-file-modal-doc-icon {
+    font-size: 64px;
+    width: 64px;
+    height: 64px;
+    color: rgba(255, 255, 255, 0.5);
+}
+
+/* Type-specific colors in modal */
+.tssg-file-modal-doc-icon.dashicons-pdf {
+    color: var(--error);
+}
+
+.tssg-file-modal-doc-icon.dashicons-media-document {
+    color: var(--navy-light);
+}
+
+.tssg-file-modal-doc-icon.dashicons-media-spreadsheet {
+    color: var(--teal);
+}
+
+.tssg-file-modal-doc-icon.dashicons-media-interactive {
+    color: var(--gold);
+}
+
+.tssg-file-modal-doc-name {
+    font-size: 15px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.85);
+    word-break: break-word;
+}
+
+.tssg-file-modal-doc-meta {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.4);
+}
+
+.tssg-file-modal-doc-buttons {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+}
+
+.tssg-file-modal-doc-open,
+.tssg-file-modal-doc-download {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 20px;
+    border-radius: var(--radius);
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: rgba(255, 255, 255, 0.85);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 500;
+    transition: all var(--t-slow);
+}
+
+.tssg-file-modal-doc-open:hover,
+.tssg-file-modal-doc-download:hover {
+    background: rgba(255, 255, 255, 0.18);
+    color: var(--white);
+}
+
+.tssg-file-modal-doc-open .dashicons,
+.tssg-file-modal-doc-download .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+}
+
+/* -- Navigation arrows -- */
+
+.tssg-file-modal-prev,
+.tssg-file-modal-next {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 44px;
+    height: 44px;
+    background: rgba(13, 24, 41, 0.75);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all var(--t-slow);
+    padding: 0;
+    z-index: 5;
+}
+
+.tssg-file-modal-prev {
+    left: calc(16px + env(safe-area-inset-left, 0px));
+}
+
+.tssg-file-modal-next {
+    right: calc(16px + env(safe-area-inset-right, 0px));
+}
+
+.tssg-file-modal-prev:hover,
+.tssg-file-modal-next:hover {
+    background: rgba(13, 24, 41, 0.95);
+    transform: translateY(-50%) scale(1.1);
+}
+
+.tssg-file-modal-prev .dashicons,
+.tssg-file-modal-next .dashicons {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+    color: var(--white);
+}
+
+.tssg-file-modal-prev.hidden,
+.tssg-file-modal-next.hidden {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.tssg-file-modal-prev.hide-controls,
+.tssg-file-modal-next.hide-controls {
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* -- Info bar (title, description, save status) -- */
+
+.tssg-file-modal-info {
+    flex: 0 0 auto;
+    width: 100%;
+    box-sizing: border-box;
+    max-height: 45dvh;
+    overflow-y: auto;
+    background: var(--navy-deep);
+    box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.5);
+    transition: opacity var(--t-slow);
+    padding: 16px max(16px, calc((100% - 640px) / 2));
+    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+}
+
+.tssg-file-modal-info.hide-controls {
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* Title field */
+.tssg-file-modal-title-wrapper {
+    position: relative;
+    margin-bottom: 10px;
+}
+
+.tssg-file-modal-title {
+    width: 100%;
+    box-sizing: border-box;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--control-border);
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 15px;
+    font-weight: 600;
+    padding: 8px 32px 8px 8px;
+    outline: none;
+    transition: all var(--t-slow);
+    cursor: pointer;
+    min-height: 24px;
+}
+
+.tssg-file-modal-title:focus {
+    border-bottom-color: var(--gold);
+    color: var(--white);
+    cursor: text;
+}
+
+.tssg-file-modal-title.is-placeholder {
+    font-style: italic;
+    color: rgba(255, 255, 255, 0.5);
+}
+
+.tssg-file-modal-title:empty:before {
+    content: attr(data-placeholder);
+    color: rgba(255, 255, 255, 0.3);
+    font-style: italic;
+    font-weight: 400;
+}
+
+.tssg-file-modal-title-edit-icon {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: rgba(255, 255, 255, 0.35);
+    font-size: 16px;
+    pointer-events: none;
+    transition: opacity var(--t-slow);
+}
+
+.tssg-file-modal-title:focus + .tssg-file-modal-title-edit-icon {
+    opacity: 0;
+}
+
+/* Description textarea */
+.tssg-file-modal-description {
+    width: 100%;
+    box-sizing: border-box;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--control-border);
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 13px;
+    padding: 8px;
+    outline: none;
+    resize: none;
+    min-height: 60px;
+    transition: border-color var(--t-slow);
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+}
+
+.tssg-file-modal-description:focus {
+    border-bottom-color: var(--gold);
+    color: var(--white);
+}
+
+.tssg-file-modal-description::placeholder {
+    color: rgba(255, 255, 255, 0.22);
+    font-style: italic;
+}
+
+/* -- Autosave status -- */
+
+.tssg-file-modal-save-status {
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.35);
+    margin-top: 8px;
+    min-height: 16px;
+    transition: all var(--t-slower);
+}
+
+.tssg-file-modal-save-status.saved {
+    color: var(--teal);
+}
+
+.tssg-file-modal-save-status.saving {
+    color: rgba(255, 255, 255, 0.35);
+}
+
+.tssg-file-modal-save-status.error {
+    color: var(--error);
+}
+
+/* -- Entrance animation -- */
+
+.tssg-file-modal.active {
+    animation: fadeIn 0.2s ease;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+/* -- Mobile -- */
+
+@media (max-width: 768px) {
+    .tssg-file-modal-stage {
+        padding: 56px 16px 16px;
+    }
+
+    .tssg-file-modal-img {
+        border-radius: 0;
+    }
+
+    .tssg-file-modal-prev {
+        left: 8px;
+    }
+
+    .tssg-file-modal-next {
+        right: 8px;
+    }
+
+    .tssg-file-modal-doc-wrapper {
+        width: min(100vw, 400px);
+    }
+}

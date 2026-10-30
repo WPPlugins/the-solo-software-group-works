@@ -1,0 +1,85 @@
+{
+    "name": "thesolosoftwaregroup/the-solo-software-group-works",
+    "description": "A self-hosted CRM for freelancers and contractors. Clients, quotes with e-signature, invoices with card payment, and jobs, all on your own site.",
+    "type": "wordpress-plugin",
+    "license": "GPL-2.0-or-later",
+    "require": {
+        "php": ">=8.3",
+        "illuminate/view": "^13.0",
+        "illuminate/container": "^13.0",
+        "illuminate/events": "^13.0",
+        "openspout/openspout": "^5.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "TSSG\\Works\\": "src/",
+            "TSSG\\Works\\Crm\\": "apps/crm/src/",
+            "TSSG\\Works\\Af\\": "apps/af/src/"
+        }
+    },
+    "config": {
+        "allow-plugins": {
+            "composer/installers": true
+        },
+        "platform": {
+            "php": "8.3.0"
+        }
+    },
+    "extra": {
+        "strauss": {
+            "target_directory": "vendor-prefixed",
+            "namespace_prefix": "TSSG\\Works\\Vendor\\",
+            "classmap_prefix": "TSSG_Works_Vendor_",
+            "constant_prefix": "TSSG_WORKS_VENDOR_",
+            "functions_prefix": "tssg_works_vendor_",
+            "delete_vendor_packages": true,
+            "update_call_sites": [
+                "src",
+                "apps/crm/src",
+                "apps/af/src",
+                "bootstrap-blade.php"
+            ],
+            "include_modified_date": false,
+            "exclude_from_string_rename": {
+                "functions": [
+                    "append_config",
+                    "blank",
+                    "class_basename",
+                    "class_uses_recursive",
+                    "collect",
+                    "data_fill",
+                    "data_forget",
+                    "data_get",
+                    "data_has",
+                    "data_set",
+                    "e",
+                    "env",
+                    "filled",
+                    "fluent",
+                    "head",
+                    "laravel_cloud",
+                    "last",
+                    "lazy",
+                    "literal",
+                    "object_get",
+                    "once",
+                    "optional",
+                    "preg_replace_array",
+                    "proxy",
+                    "retry",
+                    "str",
+                    "tap",
+                    "throw_if",
+                    "throw_unless",
+                    "trait_uses_recursive",
+                    "transform",
+                    "trigger_deprecation",
+                    "value",
+                    "when",
+                    "windows_os",
+                    "with"
+                ]
+            }
+        }
+    }
+}

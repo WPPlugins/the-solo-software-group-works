@@ -1,0 +1,254 @@
+/* assets/css/shared/image-crop.css */
+/* Copyright (c) 2026 The Solo Software Group */
+
+/*
+ * Crop modal for branding image uploads. Builds on the shared
+ * .tssg-modal-* shell (header.css); this file widens the card, sizes the
+ * stage that Cropper.js 2 mounts its elements into, dresses those
+ * elements (cropper-canvas, cropper-selection, cropper-handle,
+ * cropper-grid, cropper-shade) in the plugin palette, rounds the frame
+ * for the square (avatar) preview, styles the zoom slider, the
+ * background toggle and the processing overlay, and gives the logo a
+ * white stage matching the document context. The exported canvas stays
+ * square in either case; the rounding is preview only.
+ *
+ * The elements carry their base styles in shadow roots and take every
+ * accent from --theme-color, so the palette is applied by setting that
+ * property on the host elements from here: a document rule on a host
+ * beats the element's own :host default.
+ */
+
+.tssg-image-crop-card {
+    max-width: 560px;
+    /* The shell's entrance scales the card for a moment. The cropper fits
+       the photo from measured boxes as soon as it loads, so this card
+       fades in without a transform and the first measurements are true. */
+    animation: tssgCropFadeIn 0.2s ease;
+}
+
+@keyframes tssgCropFadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+.tssg-image-crop-body {
+    position: relative;
+    padding: 16px 16px 14px;
+}
+
+.tssg-image-crop-stage {
+    width: 100%;
+    height: 52vh;
+    max-height: 440px;
+    background: var(--navy-deep);
+    border-radius: var(--radius);
+    overflow: hidden;
+}
+
+/* Logo crops against white, the real document background, so a light
+   or transparent logo reveals whether it will survive on an invoice. */
+.tssg-image-crop-modal.mode-free .tssg-image-crop-stage {
+    background: var(--white);
+    border: 1px solid var(--smoke);
+}
+
+/* The mount and the canvas fill the stage: cropper-canvas takes no
+   height of its own, so the stage's explicit height reaches it here. */
+.tssg-image-crop-mount,
+.tssg-image-crop-mount cropper-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+/* Held back until the photo is fitted, so the unfitted frame of the
+   first paint never shows. image-crop.js sets is-ready after the fit. */
+.tssg-image-crop-mount {
+    opacity: 0;
+    transition: opacity var(--t-base);
+}
+
+.tssg-image-crop-modal.is-ready .tssg-image-crop-mount { opacity: 1; }
+
+.tssg-image-crop-mount cropper-canvas {
+    --theme-color: var(--navy);
+}
+
+/* -- Square (avatar): a fixed round frame. The ring and the dim outside
+   it are two box-shadows on the selection: a thin light ring, then a
+   spread wide enough to cover the stage (the canvas clips it). Round in
+   the preview only; the export is the square behind it. */
+
+.tssg-image-crop-modal.mode-square cropper-selection {
+    border-radius: 50%;
+    box-shadow:
+        0 0 0 2px rgba(255, 255, 255, 0.85),
+        0 0 0 200vmax rgba(13, 24, 41, 0.62);
+}
+
+/* -- Free (logo): an outlined, gridded frame with visible resize
+   handles; the shade dims the white stage outside it. A faint light
+   ring inside the outline keeps the frame readable over a dark logo. */
+
+.tssg-image-crop-modal.mode-free cropper-selection {
+    --theme-color: var(--navy);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+}
+
+.tssg-image-crop-modal.mode-free cropper-shade {
+    --theme-color: rgba(13, 24, 41, 0.35);
+}
+
+.tssg-image-crop-modal.mode-free cropper-grid {
+    --theme-color: rgba(27, 45, 79, 0.3);
+}
+
+.tssg-image-crop-modal.mode-free cropper-handle[action$="-resize"] {
+    --theme-color: var(--navy);
+}
+
+/* -- Zoom slider row */
+
+.tssg-image-crop-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.tssg-image-crop-controls .dashicons {
+    color: var(--text-faint);
+    flex-shrink: 0;
+}
+
+.tssg-image-crop-zoom-sm { font-size: 15px; width: 15px; height: 15px; }
+.tssg-image-crop-zoom-lg { font-size: 21px; width: 21px; height: 21px; }
+
+.tssg-image-crop-zoom {
+    flex: 1;
+    accent-color: var(--navy);
+    cursor: pointer;
+}
+
+.tssg-image-crop-reset {
+    background: none;
+    border: none;
+    padding: 4px 6px;
+    font-size: 12px;
+    color: var(--navy-mid);
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.tssg-image-crop-reset:hover { text-decoration: underline; }
+
+/* -- Remove-background checkbox (logo mode only). A native checkbox
+   carries the state, so the control never depends on a JS click firing;
+   the visible box is driven by :checked and the input is read at apply
+   time. */
+
+.tssg-image-crop-bg-toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    margin-top: 12px;
+    padding: 9px 11px;
+    border: 1px solid var(--smoke);
+    border-radius: var(--radius);
+    background: var(--fog);
+    color: var(--text-secondary);
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color var(--t-base);
+}
+
+.tssg-image-crop-bg-toggle:hover { border-color: var(--navy-mid); }
+
+/* Visually hidden but kept in layout so it stays focusable and the
+   sibling box can react to :checked and :focus-visible. */
+.tssg-image-crop-bg-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.tssg-image-crop-bg-toggle__check {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    border: 1.5px solid var(--control-border);
+    border-radius: 4px;
+    background: var(--white);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.tssg-image-crop-bg-toggle__check .dashicons {
+    font-size: 15px;
+    width: 15px;
+    height: 15px;
+    line-height: 1;
+    color: var(--white);
+}
+
+.tssg-image-crop-bg-input:checked + .tssg-image-crop-bg-toggle__check {
+    background: var(--navy);
+    border-color: var(--navy);
+}
+
+.tssg-image-crop-bg-input:focus-visible + .tssg-image-crop-bg-toggle__check {
+    box-shadow: var(--shadow-focus);
+}
+
+.tssg-image-crop-modal.mode-square .tssg-image-crop-bg-toggle { display: none; }
+
+/* -- Processing / error overlay */
+
+.tssg-image-crop-status {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: rgba(255, 255, 255, 0.93);
+    border-radius: var(--radius-lg);
+    z-index: 2;
+    font-size: 13px;
+    color: var(--text-secondary);
+    padding: 0 16px;
+    text-align: center;
+}
+
+.tssg-image-crop-status[hidden] { display: none; }
+
+.tssg-image-crop-status.is-error { color: var(--error); }
+
+.tssg-image-crop-spinner {
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--smoke);
+    border-top-color: var(--navy);
+    border-radius: 50%;
+    animation: tssgCropSpin 0.7s linear infinite;
+    flex-shrink: 0;
+}
+
+.tssg-image-crop-status.is-error .tssg-image-crop-spinner { display: none; }
+
+@keyframes tssgCropSpin {
+    to { transform: rotate(360deg); }
+}
+
+@media (max-width: 782px) {
+    .tssg-image-crop-stage {
+        height: 46vh;
+        max-height: none;
+    }
+}

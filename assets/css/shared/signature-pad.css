@@ -1,0 +1,152 @@
+/* assets/css/shared/signature-pad.css */
+/* Copyright (c) 2026 The Solo Software Group */
+
+/* Reusable signature pad: a bordered white drawing surface with a
+   faint baseline and a Clear control. Shared by the My Profile
+   signature setting and the in-person signing panel. Tokens come
+   from the :root mirrored in admin.css and public.css. */
+
+.tssg-signature-pad {
+    display: block;
+}
+
+.tssg-sig-pad-label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.tssg-sig-pad-surface {
+    position: relative;
+    height: 180px;
+    background: var(--white);
+    border: var(--border-input);
+    border-radius: var(--radius);
+    overflow: hidden;
+}
+
+.tssg-sig-pad-canvas {
+    /* Absolute so the backing-store width never becomes the canvas's
+       intrinsic width and inflates a shrink-to-fit ancestor (the
+       settings form-table cell), which otherwise grows by the device
+       pixel ratio on every resize. */
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    /* Stop drawing from scrolling the page on touch. */
+    touch-action: none;
+    cursor: crosshair;
+}
+
+/* Locked: drawing is disabled so a scroll drag passes through to the
+   page instead of leaving a stray mark. The settings pad starts locked
+   and unlocks on Edit. */
+.tssg-signature-pad.is-locked .tssg-sig-pad-canvas {
+    pointer-events: none;
+    touch-action: auto;
+    cursor: default;
+}
+
+/* Faint baseline so the signer has a line to sit on. */
+.tssg-sig-pad-baseline {
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    bottom: 30px;
+    height: 0;
+    border-bottom: 1px dashed var(--text-faint);
+    pointer-events: none;
+}
+
+/* Floating controls inside the surface. Clear is an X in the top-right;
+   Edit is a pencil in the bottom-right that toggles the locked state. */
+.tssg-sig-pad-edit,
+.tssg-sig-pad-clear {
+    position: absolute;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid var(--smoke);
+    border-radius: var(--radius-pill);
+    background: var(--white);
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+
+.tssg-sig-pad-edit .dashicons,
+.tssg-sig-pad-clear .dashicons {
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+    line-height: 16px;
+}
+
+/* The explicit display values above outrank the [hidden] attribute, so
+   restore it: Edit hides while unlocked and Confirm hides while locked. */
+.tssg-sig-pad-edit[hidden],
+.tssg-sig-pad-clear[hidden],
+.tssg-sig-pad-confirm[hidden] {
+    display: none;
+}
+
+.tssg-sig-pad-clear {
+    top: 8px;
+    right: 8px;
+}
+
+.tssg-sig-pad-clear:hover {
+    border-color: var(--error);
+    color: var(--error);
+}
+
+.tssg-sig-pad-edit {
+    bottom: 8px;
+    right: 8px;
+}
+
+/* Wide commit button under the pad, shown only while unlocked. */
+.tssg-sig-pad-confirm {
+    display: block;
+    width: 100%;
+    margin-top: 8px;
+    padding: 10px 16px;
+    border: none;
+    border-radius: var(--radius);
+    background: var(--navy);
+    color: var(--white);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.tssg-sig-pad-confirm:hover {
+    background: var(--navy-mid);
+}
+
+/* "Sign here" prompt, centered until the first stroke. Sits above the
+   baseline and ignores pointer events so it never blocks drawing. */
+.tssg-sig-pad-placeholder {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    text-align: center;
+    color: var(--text-faint);
+    font-size: 22px;
+    letter-spacing: 0.02em;
+    pointer-events: none;
+    user-select: none;
+}
+
+.tssg-sig-pad-placeholder.is-hidden {
+    display: none;
+}

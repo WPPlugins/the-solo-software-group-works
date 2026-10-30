@@ -1,0 +1,373 @@
+<?php
+// src/Handlers/SettingsSaveHandler.php
+// Copyright (c) 2026 The Solo Software Group
+
+namespace TSSG\Works\Handlers;
+
+defined('ABSPATH') || exit;
+
+use TSSG\Works\Apps\Apps;
+use TSSG\Works\Settings\Settings;
+use TSSG\Works\Settings\SettingKeys;
+use TSSG\Works\Utils\ValidationError;
+
+/**
+ * Autosaves an individual plugin setting. Settings have
+ * key-shape based validate/sanitize defined here (no
+ * model attribute path).
+ */
+final class SettingsSaveHandler extends AbstractAjaxHandler
+{
+    use HandlesSaveSequence;
+
+    /**
+     * Suffixes that always identify a credential / opaque
+     * token. Sanitized as plain text; never cast to int /
+     * float / bool.
+     */
+    private const CREDENTIAL_SUFFIXES = [
+        '_sid', '_token', '_key', '_secret',
+    ];
+
+    /**
+     * The keys core's settings tabs, the install wizard and
+     * team-roles.js autosave, grouped as SettingKeys groups them;
+     * each installed app's settingKeys() adds the keys its own
+     * tabs write, with a validator where a key needs one beyond
+     * its shape. Everything else in SettingKeys is written by code
+     * only, and each has one writer:
+     *
+     * - INSTALLED_VERSION, INSTALLED_EDITION: UpgradeRunner.
+     * - The LICENSE_* keys: LicenseService.
+     * - AI_MANAGED_ACK_AT / _BY / _VERSION / _ACCEPTED:
+     *   ManagedAiConsentHandler.
+     * - AI_MANAGED_ROUTING: ManagedRouting.
+     * - SMS_ATTESTATION_ACCEPTED / _AT / _BY / _VERSION:
+     *   SmsAttestation::record().
+     * - PROXY_DETECTED: ClientIp (cleared below when PROXY_MODE is
+     *   saved).
+     * - TWILIO_TFV_STATUS: TwilioVerifyHandler.
+     * - SETUP_COMPLETED, WIZARD_PROGRESS: InstallWizardHandler.
+     *
+     * The CATEGORY_* constants are tab names and SECRET_MASK_PREFIX
+     * is a display mask; neither is a key.
+     */
+    private const EDITABLE_KEYS = [
+        // Company details
+        SettingKeys::COMPANY_NAME,
+        SettingKeys::COMPANY_LEGAL_NAME,
+        SettingKeys::COMPANY_LOGO_URL,
+        SettingKeys::COMPANY_STREET,
+        SettingKeys::COMPANY_STREET_2,
+        SettingKeys::COMPANY_CITY,
+        SettingKeys::COMPANY_STATE,
+        SettingKeys::COMPANY_ZIP,
+        SettingKeys::COMPANY_COUNTRY,
+        SettingKeys::COMPANY_PHONE,
+        SettingKeys::COMPANY_EIN_TIN,
+        SettingKeys::DEFAULT_COUNTRY,
+        SettingKeys::OWNER_USER_ID,
+
+        // Billing identity, set by the wizard's business step
+        SettingKeys::DEFAULT_CURRENCY,
+        SettingKeys::NUMBER_FORMAT,
+        SettingKeys::CURRENCY_POSITION,
+        SettingKeys::TAX_ENABLED,
+        SettingKeys::TAX_RATE,
+
+        // Integrations
+        SettingKeys::STRIPE_PUBLISHABLE_KEY,
+        SettingKeys::STRIPE_SECRET_KEY,
+        SettingKeys::STRIPE_WEBHOOK_SECRET,
+        SettingKeys::TWILIO_ACCOUNT_SID,
+        SettingKeys::TWILIO_AUTH_TOKEN,
+        SettingKeys::TWILIO_FROM_PHONE,
+        SettingKeys::MMS_NOTIFIERS_ENABLED,
+
+        // The sender, set by the wizard's connections step
+        SettingKeys::EMAIL_FROM_NAME,
+        SettingKeys::EMAIL_FROM_ADDRESS,
+        SettingKeys::EMAIL_REPLY_TO,
+
+        // System
+        SettingKeys::LOG_RETENTION_DAYS,
+        SettingKeys::SOFT_DELETE_RETENTION_DAYS,
+        SettingKeys::DRAFT_RETENTION_HOURS,
+        SettingKeys::PROXY_MODE,
+        SettingKeys::PROXY_TRUSTED,
+        SettingKeys::DELETE_DATA_ON_UNINSTALL,
+
+        // AI assistant, provider mode and keys
+        SettingKeys::AI_ENABLED,
+        SettingKeys::AI_PREFERRED_MODEL,
+        SettingKeys::AI_BUSINESS_TYPE,
+        SettingKeys::AI_BUSINESS_SERVICES,
+        SettingKeys::AI_SERVICE_AREA,
+        SettingKeys::AI_TONE,
+        SettingKeys::AI_EXTRA_CONTEXT,
+        SettingKeys::AI_SMS_INBOUND_ENABLED,
+        SettingKeys::AI_DAILY_PROMPT_LIMIT_ADMIN,
+        SettingKeys::AI_DAILY_PROMPT_LIMIT_USER,
+        SettingKeys::AI_RATE_LIMIT_PER_MINUTE,
+        SettingKeys::AI_SMS_COMMITTED_ENABLED,
+        SettingKeys::AI_CONNECTOR_COMMITTED_ENABLED,
+        SettingKeys::AI_CONNECTOR_OTHER_CLIENTS_ENABLED,
+        SettingKeys::AI_CONNECTOR_KEYS_ENABLED,
+        SettingKeys::AI_CONNECTOR_MINUTE_LIMIT,
+        SettingKeys::AI_CONNECTOR_DAILY_LIMIT,
+        SettingKeys::AI_PROVIDER_MODE,
+        SettingKeys::AI_KEYS_PROVIDER,
+        SettingKeys::AI_KEY_ANTHROPIC,
+        SettingKeys::AI_KEY_OPENAI,
+        SettingKeys::AI_KEY_GEMINI,
+        SettingKeys::AI_KEY_GROQ,
+        SettingKeys::AI_KEY_XAI,
+    ];
+
+    protected static function nonceAction(): string
+    {
+        return 'tssg_settings_save';
+    }
+
+    protected static function actions(): array
+    {
+        return ['tssg_autosave_setting' => 'process'];
+    }
+
+    public static function process(): array
+    {
+        $key = self::optionalKey('key');
+        if ($key === '') {
+            self::throwGlobal('Missing setting key.');
+        }
+
+        if (!self::isValidSettingKey($key)) {
+            self::throwFromValidationError(
+                ValidationError::system($key, 'Invalid setting key.')
+            );
+        }
+
+        $value = !self::hasPosted('value') ? null : match (true) {
+            self::isUrlKey($key)      => self::optionalUrl('value'),
+            self::isRichTextKey($key) => self::optionalHtml('value'),
+            default                   => self::optionalTextarea('value'),
+        };
+
+        $result = self::validateValue($key, $value);
+
+        if ($result instanceof ValidationError && $result->blocksSave()) {
+            self::throwFromValidationError($result);
+        }
+
+        $sanitized = self::sanitizeValue($key, $value);
+
+        if (!Settings::set($key, $sanitized)) {
+            self::throwFromValidationError(
+                ValidationError::system($key, 'Failed to save setting.'),
+                500
+            );
+        }
+
+        self::maybeAutoEnableMms($key);
+        self::maybeClearProxyDetected($key);
+
+        return self::mergeWarning(
+            ['key' => $key, 'value' => $sanitized],
+            $result
+        );
+    }
+
+    /**
+     * First-time auto-enable of MMS_NOTIFIERS_ENABLED when
+     * all three Twilio creds are present and the option has
+     * never been set. An explicit OFF persists; only the
+     * unset case is flipped.
+     */
+    private static function maybeAutoEnableMms(string $savedKey): void
+    {
+        $twilioKeys = [
+            SettingKeys::TWILIO_ACCOUNT_SID,
+            SettingKeys::TWILIO_AUTH_TOKEN,
+            SettingKeys::TWILIO_FROM_PHONE,
+        ];
+
+        if (!in_array($savedKey, $twilioKeys, true)) {
+            return;
+        }
+
+        if (Settings::exists(SettingKeys::MMS_NOTIFIERS_ENABLED)) {
+            return;
+        }
+
+        foreach ($twilioKeys as $k) {
+            if (Settings::string($k, '') === '') {
+                return;
+            }
+        }
+
+        Settings::set(SettingKeys::MMS_NOTIFIERS_ENABLED, 1);
+    }
+
+    /**
+     * @return true|ValidationError
+     */
+    private static function validateValue(string $key, mixed $value): true|ValidationError
+    {
+        if (self::isEmailKey($key)) {
+            if (!empty($value) && filter_var(trim($value), FILTER_VALIDATE_EMAIL) === false) {
+                return ValidationError::validation($key, 'Please enter a valid email address.');
+            }
+        }
+
+        if (self::isUrlKey($key)) {
+            if (!empty($value) && filter_var(trim($value), FILTER_VALIDATE_URL) === false) {
+                return ValidationError::validation($key, 'Please enter a valid URL.');
+            }
+        }
+
+        if (str_ends_with($key, '_phone')) {
+            if (!empty($value)) {
+                $digits = preg_replace('/\D+/', '', $value);
+                if (strlen($digits) < 10) {
+                    return ValidationError::validation($key, 'Phone number must contain at least 10 digits.');
+                }
+                if (strlen($digits) > 15) {
+                    return ValidationError::validation($key, 'Phone number is too long.');
+                }
+            }
+        }
+
+        if ($key === SettingKeys::TAX_RATE) {
+            $float = floatval($value);
+            if ($float < 0 || $float > 100) {
+                return ValidationError::validation($key, 'Tax rate must be between 0 and 100.');
+            }
+        }
+
+        if ($key === SettingKeys::OWNER_USER_ID && $value !== null && $value !== '') {
+            if (!is_numeric($value) || !get_userdata((int) $value)) {
+                return ValidationError::validation($key, 'Owner must be an existing WordPress user.');
+            }
+        }
+
+        // An app's key may name a validator for a rule beyond the
+        // key's shape (the CRM's deposit default, renewal term and
+        // document texts).
+        $validator = self::appKeys()[$key] ?? '';
+
+        if ($validator !== '') {
+            $error = $validator($key, $value);
+
+            if ($error instanceof ValidationError) {
+                return $error;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Credential check runs first so opaque tokens like
+     * twilio_account_sid (containing "count") never fall
+     * through to the integer caster.
+     */
+    private static function sanitizeValue(string $key, mixed $value): mixed
+    {
+        foreach (self::CREDENTIAL_SUFFIXES as $suffix) {
+            if (str_ends_with($key, $suffix)) {
+                return sanitize_text_field((string) $value);
+            }
+        }
+
+        return match(true) {
+            $key === SettingKeys::OWNER_USER_ID => intval($value),
+            self::isEmailKey($key)     => sanitize_email((string) $value),
+            self::isUrlKey($key)       => esc_url_raw((string) $value),
+            self::isIntegerKey($key)   => intval($value),
+            self::isFloatKey($key)     => floatval($value),
+            self::isBooleanKey($key)   => $value ? 1 : 0,
+            self::isRichTextKey($key)  => wp_kses_post((string) $value),
+            default                    => sanitize_text_field((string) $value),
+        };
+    }
+
+    private static function isEmailKey(string $key): bool
+    {
+        return str_ends_with($key, '_email')
+            || str_ends_with($key, '_email_address')
+            || str_ends_with($key, '_reply_to')
+            || str_ends_with($key, '_from_address');
+    }
+
+    private static function isUrlKey(string $key): bool
+    {
+        return str_ends_with($key, '_url')
+            || str_ends_with($key, '_logo_url');
+    }
+
+    private static function isIntegerKey(string $key): bool
+    {
+        return str_ends_with($key, '_days')
+            || str_ends_with($key, '_hours')
+            || str_ends_with($key, '_count')
+            || str_ends_with($key, '_limit')
+            || str_ends_with($key, '_minutes');
+    }
+
+    private static function isFloatKey(string $key): bool
+    {
+        return str_ends_with($key, '_rate')
+            || str_ends_with($key, '_percentage');
+    }
+
+    private static function isBooleanKey(string $key): bool
+    {
+        return str_starts_with($key, 'enable_')
+            || str_starts_with($key, 'allow_')
+            || str_starts_with($key, 'auto_')
+            || str_ends_with($key, '_enabled')
+            || str_ends_with($key, '_notifications')
+            || str_ends_with($key, '_optin_auto_request')
+            || str_ends_with($key, '_auto_send_default')
+            || str_ends_with($key, '_carry_forward_enabled');
+    }
+
+    private static function isRichTextKey(string $key): bool
+    {
+        return str_starts_with($key, 'terms_')
+            || str_ends_with($key, '_instructions')
+            || str_ends_with($key, '_note');
+    }
+
+    /**
+     * A detected proxy answer stops being described as detected
+     * the moment somebody sets it themselves.
+     */
+    private static function maybeClearProxyDetected(string $key): void
+    {
+        if ($key !== SettingKeys::PROXY_MODE) {
+            return;
+        }
+
+        Settings::set(SettingKeys::PROXY_DETECTED, 0);
+    }
+
+    private static function isValidSettingKey(string $key): bool
+    {
+        return in_array($key, self::EDITABLE_KEYS, true)
+            || array_key_exists($key, self::appKeys());
+    }
+
+    /**
+     * Each installed app's keys, key => validator ('' for none),
+     * built once.
+     *
+     * @return array<string, string>
+     */
+    private static function appKeys(): array
+    {
+        static $keys = null;
+
+        return $keys ??= Apps::merged('settingKeys');
+    }
+}

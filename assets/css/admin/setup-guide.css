@@ -1,0 +1,108 @@
+/* assets/css/admin/setup-guide.css */
+/* Copyright (c) 2026 The Solo Software Group */
+
+/*
+ * Collapsed walkthrough for a third-party connection, shown beside
+ * the credential fields on the install wizard and the Settings
+ * Integrations tab.
+ *
+ * Native <details>, so the open and closed states are the browser's
+ * and there is no script to load. The marker is replaced with a
+ * chevron that rotates, since the default triangle sits at a
+ * different size and colour in every engine.
+ */
+
+.tssg-setup-guide {
+    margin: 12px 0 0;
+    border: 1px solid var(--smoke);
+    border-radius: var(--radius);
+    background: var(--fog);
+}
+
+.tssg-setup-guide-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--navy-mid);
+    cursor: pointer;
+    list-style: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.tssg-setup-guide-toggle::-webkit-details-marker {
+    display: none;
+}
+
+.tssg-setup-guide-toggle:hover {
+    color: var(--navy);
+}
+
+.tssg-setup-guide-toggle .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    color: var(--gold);
+    flex-shrink: 0;
+}
+
+/* Chevron sits at the end of the row and turns with the disclosure. */
+.tssg-setup-guide-toggle::after {
+    content: '';
+    margin-left: auto;
+    width: 8px;
+    height: 8px;
+    border-right: 2px solid var(--text-faint);
+    border-bottom: 2px solid var(--text-faint);
+    transform: rotate(45deg) translate(-2px, -2px);
+    transition: transform var(--t-base);
+}
+
+.tssg-setup-guide[open] .tssg-setup-guide-toggle::after {
+    transform: rotate(-135deg) translate(-2px, -2px);
+}
+
+.tssg-setup-guide-body {
+    padding: 0 14px 14px;
+    border-top: 1px solid var(--smoke);
+}
+
+.tssg-setup-guide-intro {
+    margin: 12px 0;
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+
+.tssg-setup-guide-steps {
+    margin: 0;
+    padding-left: 20px;
+}
+
+.tssg-setup-guide-step {
+    margin-bottom: 10px;
+    font-size: 13px;
+    color: var(--text-primary);
+}
+
+.tssg-setup-guide-step:last-child {
+    margin-bottom: 0;
+}
+
+.tssg-setup-guide-step-text {
+    display: block;
+}
+
+/* The why behind a step, held back so the instruction reads first. */
+.tssg-setup-guide-step-note {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.tssg-setup-guide-link {
+    margin: 14px 0 0;
+    font-size: 13px;
+}

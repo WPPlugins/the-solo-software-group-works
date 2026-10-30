@@ -1,0 +1,714 @@
+/* assets/css/public/document.css */
+/* Copyright (c) 2026 The Solo Software Group */
+
+/*
+ * The invoice and proposal documents.
+ *
+ * Linked by the client-facing invoice page, which inlines the
+ * invoice fragment, and by the iframe wrappers that show the
+ * proposal document on its public page and both documents in
+ * the admin preview and its print tab. The wrappers give their
+ * <body> the tssg-document class; the fragments are the
+ * .invoice-doc and .proposal-doc blocks.
+ *
+ * Every rule is scoped to one of the two documents so nothing
+ * here reaches the page that inlines a fragment. Rules the two
+ * documents share are grouped; the ones only one document has
+ * keep their place in that document's cascade.
+ */
+
+.invoice-doc,
+.invoice-doc *,
+.proposal-doc,
+.proposal-doc * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+/* The iframe wrapper document */
+body.tssg-document {
+    margin: 0;
+    padding: 0;
+    background: #fff;
+}
+
+/* The page */
+.invoice-doc,
+.proposal-doc {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 40px;
+    font-family: 'Outfit', 'Segoe UI', Helvetica, Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #1A2740;
+}
+
+/* Header */
+.invoice-header,
+.proposal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 32px;
+    padding-bottom: 20px;
+    border-bottom: 2px solid #1B2D4F;
+}
+
+.invoice-company,
+.proposal-company {
+    flex: 1;
+}
+
+.invoice-company-name,
+.proposal-company-name {
+    font-size: 20px;
+    font-weight: 600;
+    color: #1B2D4F;
+    margin-bottom: 4px;
+}
+
+.invoice-company-detail,
+.proposal-company-detail {
+    font-size: 12px;
+    color: #5E6F87;
+    line-height: 1.5;
+}
+
+.invoice-company-logo,
+.proposal-company-logo {
+    max-height: 60px;
+    max-width: 180px;
+}
+
+.invoice-meta,
+.proposal-meta {
+    text-align: right;
+    flex-shrink: 0;
+}
+
+.invoice-type-label,
+.proposal-type-label {
+    font-size: 24px;
+    font-weight: 600;
+    color: #1B2D4F;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.proposal-addendum-label {
+    display: inline-block;
+    background: #E8F4F0;
+    color: #2A6B52;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 4px;
+    margin-top: 6px;
+    text-align: center;
+    letter-spacing: 0.03em;
+}
+
+.invoice-ref,
+.proposal-ref {
+    font-size: 12px;
+    color: #5E6F87;
+    margin-top: 4px;
+}
+
+.invoice-date,
+.proposal-date {
+    font-size: 12px;
+    color: #5E6F87;
+}
+
+.invoice-due-date {
+    font-size: 12px;
+    font-weight: 600;
+    color: #1B2D4F;
+    margin-top: 2px;
+}
+
+.invoice-overdue {
+    color: #B84040;
+}
+
+/* Parties */
+.invoice-parties,
+.proposal-parties {
+    display: flex;
+    gap: 40px;
+    margin-bottom: 28px;
+}
+
+.invoice-party,
+.proposal-party {
+    flex: 1;
+}
+
+.invoice-party-label,
+.proposal-party-label {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #61738C;
+    margin-bottom: 4px;
+}
+
+.invoice-party-name,
+.proposal-party-name {
+    font-size: 15px;
+    font-weight: 600;
+    color: #1B2D4F;
+}
+
+.invoice-party-detail,
+.proposal-party-detail {
+    font-size: 12px;
+    color: #5E6F87;
+    line-height: 1.5;
+}
+
+/* Personal note */
+.invoice-note,
+.proposal-note {
+    background: #F5F7FA;
+    border-left: 3px solid #C09A45;
+    padding: 12px 16px;
+    margin-bottom: 24px;
+    font-size: 13px;
+    color: #1A2740;
+    border-radius: 0 6px 6px 0;
+}
+
+/* Description */
+.proposal-scope {
+    margin-bottom: 24px;
+}
+
+.proposal-scope h3 {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1B2D4F;
+    margin-bottom: 8px;
+}
+
+.proposal-scope p {
+    font-size: 13px;
+    color: #5E6F87;
+    white-space: pre-wrap;
+}
+
+/* Line items table */
+.invoice-items,
+.proposal-items {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 24px;
+}
+
+.invoice-items th,
+.proposal-items th {
+    background: #1B2D4F;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 10px 12px;
+    text-align: left;
+}
+
+.invoice-items th:last-child,
+.proposal-items th:last-child {
+    text-align: right;
+}
+
+.invoice-items td,
+.proposal-items td {
+    padding: 10px 12px;
+    font-size: 13px;
+    border-bottom: 1px solid #EEF1F6;
+    vertical-align: top;
+}
+
+/* Change order redline: strike only the struck leaves, never a
+   container, so the role tag and the credit math stay upright
+   (an ancestor's line-through cannot be removed by a child). */
+.proposal-item--removed .proposal-item-title-text,
+.proposal-item--removed .proposal-item-desc,
+.proposal-item--removed .proposal-item-qty,
+.proposal-item--removed .proposal-item-rate,
+.proposal-item--removed .proposal-item-amount {
+    text-decoration: line-through;
+    color: #61738C;
+}
+
+.proposal-item-tag {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 1px 7px;
+    border-radius: 3px;
+    margin-left: 8px;
+    vertical-align: middle;
+}
+
+.proposal-item-tag--added {
+    background: #E8F4F0;
+    color: #2A6B52;
+}
+
+.proposal-item-tag--removed {
+    background: #FBEBEC;
+    color: #9C3B3B;
+}
+
+.proposal-item-credit {
+    font-size: 12px;
+    color: #9C3B3B;
+    margin-top: 2px;
+}
+
+.proposal-totals-reference .proposal-totals-label,
+.proposal-totals-reference .proposal-totals-value {
+    color: #5E6F87;
+}
+
+.proposal-totals-net {
+    margin-top: 6px;
+    padding-top: 8px;
+    border-top: 1px dashed #D5DCE6;
+    font-weight: 600;
+    color: #1B2D4F;
+}
+
+.invoice-items td:last-child,
+.proposal-items td:last-child {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.proposal-items tr.is-optional {
+    background: rgba(192, 154, 69, 0.04);
+}
+
+.invoice-item-title,
+.proposal-item-title {
+    font-weight: 500;
+    color: #1A2740;
+}
+
+.invoice-item-desc,
+.proposal-item-desc {
+    font-size: 12px;
+    color: #5E6F87;
+    margin-top: 2px;
+}
+
+.optional-badge {
+    font-size: 10px;
+    background: rgba(192, 154, 69, 0.12);
+    color: #96772E;
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-weight: 500;
+    margin-left: 6px;
+}
+
+/* Totals */
+.invoice-totals,
+.proposal-totals {
+    width: 280px;
+    margin-left: auto;
+    margin-bottom: 28px;
+}
+
+.invoice-totals-row,
+.proposal-totals-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 0;
+    font-size: 13px;
+}
+
+.invoice-totals-row.is-total,
+.proposal-totals-row.is-total {
+    border-top: 2px solid #1B2D4F;
+    margin-top: 4px;
+    padding-top: 10px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #1B2D4F;
+}
+
+.invoice-totals-row.is-balance {
+    border-top: 2px solid #C09A45;
+    margin-top: 4px;
+    padding-top: 10px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #1B2D4F;
+}
+
+.invoice-totals-label,
+.proposal-totals-label {
+    color: #5E6F87;
+}
+
+.invoice-totals-value,
+.proposal-totals-value {
+    font-weight: 600;
+    color: #1A2740;
+}
+
+.invoice-totals-refunded {
+    color: #6E4F94;
+}
+
+.invoice-credit-annotation {
+    width: 100%;
+    max-width: 360px;
+    margin-left: auto;
+    margin-bottom: 28px;
+    background: #F5F7FA;
+    border-left: 3px solid #C09A45;
+    padding: 12px 16px;
+    border-radius: 0 6px 6px 0;
+    font-size: 12px;
+    color: #1A2740;
+    line-height: 1.6;
+}
+
+.invoice-credit-annotation strong {
+    color: #1B2D4F;
+}
+
+/* Paid watermark */
+.invoice-paid-stamp {
+    text-align: center;
+    margin: 24px 0;
+    padding: 12px;
+}
+
+.invoice-paid-stamp span {
+    display: inline-block;
+    border: 3px solid #2E7D32;
+    color: #2E7D32;
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    padding: 8px 32px;
+    text-transform: uppercase;
+    transform: rotate(-5deg);
+    opacity: 0.7;
+}
+
+.invoice-paid-stamp.is-refunded span {
+    border-color: #6E4F94;
+    color: #6E4F94;
+}
+
+/* Service plan rate table and estimates */
+.proposal-agreement-sentence {
+    margin-bottom: 20px;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #1A2740;
+}
+
+.proposal-rate-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 12px;
+    font-size: 13px;
+}
+
+.proposal-rate-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid #E5E9F0;
+    vertical-align: top;
+}
+
+.proposal-rate-item {
+    font-weight: 600;
+    color: #1A2740;
+}
+
+.proposal-rate-est {
+    color: #5E6F87;
+}
+
+.proposal-rate-rate,
+.proposal-rate-period {
+    white-space: nowrap;
+}
+
+.proposal-rate-period {
+    text-align: right;
+    font-weight: 600;
+}
+
+.proposal-rate-estimates {
+    width: 300px;
+    margin-left: auto;
+    margin-bottom: 28px;
+}
+
+.proposal-rate-estimate-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 0;
+    font-size: 13px;
+    color: #5E6F87;
+}
+
+.proposal-rate-estimate-row span:last-child {
+    font-weight: 600;
+}
+
+/* Phone widths: the rate column may wrap (the per-period figure
+   keeps its nowrap so money never breaks mid-string), the cells
+   tighten, the estimates block spans instead of holding its
+   fixed 300px, and the page gutter halves. Without these the
+   rate table is the one block that pushes the document past a
+   phone's edge. */
+@media (max-width: 640px) {
+    .proposal-doc {
+        padding-left: 20px;
+        padding-right: 20px;
+    }
+
+    .proposal-rate-table td {
+        padding: 8px 6px;
+    }
+
+    .proposal-rate-rate {
+        white-space: normal;
+    }
+
+    .proposal-rate-estimates {
+        width: auto;
+        max-width: 100%;
+    }
+}
+
+/* Deposit */
+.proposal-deposit {
+    background: #F5F7FA;
+    border-radius: 6px;
+    padding: 12px 16px;
+    margin-bottom: 24px;
+    font-size: 13px;
+}
+
+.proposal-deposit-label {
+    font-weight: 600;
+    color: #1B2D4F;
+}
+
+/* Dates */
+.proposal-dates {
+    display: flex;
+    gap: 24px;
+    margin-bottom: 24px;
+    font-size: 13px;
+}
+
+.proposal-dates span {
+    color: #5E6F87;
+}
+
+.proposal-dates strong {
+    color: #1A2740;
+}
+
+/* Terms: the invoice's follow the totals, the proposal's lead into
+   the signature, so their spacing differs. */
+.invoice-terms {
+    margin-top: 28px;
+    padding-top: 16px;
+    border-top: 1px solid #EEF1F6;
+}
+
+.proposal-terms {
+    margin-bottom: 24px;
+    padding-top: 20px;
+    border-top: 1px solid #EEF1F6;
+}
+
+.invoice-terms h3,
+.proposal-terms h3 {
+    font-size: 13px;
+    font-weight: 600;
+    color: #1B2D4F;
+    margin-bottom: 8px;
+}
+
+.invoice-terms-text,
+.proposal-terms-text {
+    font-size: 11px;
+    color: #5E6F87;
+    line-height: 1.7;
+    white-space: pre-wrap;
+}
+
+/* Signature */
+.proposal-signature {
+    display: flex;
+    gap: 48px;
+    margin-top: 32px;
+    padding-top: 20px;
+    border-top: 1px solid #EEF1F6;
+}
+
+.proposal-sig-block {
+    flex: 1;
+}
+
+.proposal-sig-label {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #61738C;
+    margin-bottom: 8px;
+}
+
+/* Fixed-height mark area so the signature line sits at the same
+   height whether the mark is a drawn image, an italic printed
+   name, or empty. Keeps the two columns level. */
+.proposal-sig-mark {
+    display: flex;
+    align-items: flex-end;
+    height: 56px;
+}
+
+.proposal-sig-img {
+    display: block;
+    max-height: 56px;
+    max-width: 220px;
+}
+
+.proposal-sig-value {
+    font-size: 16px;
+    color: #1A2740;
+    font-style: italic;
+}
+
+.proposal-sig-rule {
+    width: 100%;
+    max-width: 260px;
+    height: 0;
+    border-bottom: 1px solid #1A2740;
+    margin: 4px 0;
+}
+
+.proposal-sig-rule-date {
+    max-width: 180px;
+}
+
+.proposal-sig-name {
+    min-height: 18px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #1A2740;
+    margin-bottom: 18px;
+}
+
+.proposal-sig-datevalue {
+    min-height: 18px;
+    font-size: 13px;
+    color: #1A2740;
+}
+
+.proposal-sig-meta {
+    font-size: 12px;
+    color: #5E6F87;
+}
+
+/* Integrity statement above the signature. */
+.proposal-integrity {
+    margin-top: 16px;
+    font-size: 11px;
+    color: #5E6F87;
+}
+
+/* Repeating print footer: hidden on screen and in the preview
+   iframe; in print it is fixed so it paints on every page,
+   stamping each page with the same identifier. */
+.proposal-print-footer {
+    display: none;
+}
+
+@media print {
+    /* Keep section headings welded to the content beneath them,
+       keep a line item's title and description together, weld the
+       integrity line to the signature, and avoid a lone stray
+       line of terms, so nothing strands at a page break. */
+    .proposal-doc h3,
+    .proposal-integrity {
+        break-after: avoid;
+        page-break-after: avoid;
+    }
+
+    .proposal-doc h3 {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    .proposal-items tr {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    .proposal-terms-text {
+        orphans: 2;
+        widows: 2;
+    }
+
+    .proposal-signature {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    .proposal-print-footer {
+        display: block;
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        padding: 6px 40px;
+        border-top: 1px solid #EEF1F6;
+        font-size: 9px;
+        color: #61738C;
+        text-align: center;
+    }
+
+    .proposal-doc {
+        padding-bottom: 48px;
+    }
+}
+
+/* Thank you */
+.invoice-footer,
+.proposal-footer {
+    text-align: center;
+    margin-top: 32px;
+    padding-top: 16px;
+    border-top: 1px solid #EEF1F6;
+    font-size: 13px;
+    color: #5E6F87;
+}
+
+/* Expiry */
+.proposal-expiry {
+    text-align: center;
+    font-size: 11px;
+    color: #61738C;
+    margin-top: 8px;
+}

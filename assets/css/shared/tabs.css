@@ -1,0 +1,146 @@
+/* assets/css/shared/tabs.css */
+/* Copyright (c) 2026 The Solo Software Group */
+
+/*
+ * Pill-bar tab group.
+ *
+ * Desktop: static left-aligned pill row above a bordered
+ * content card. Mobile (<=782px): single-row horizontally
+ * scrollable pill strip, sticky under the admin header. The
+ * sticky top rides --tssg-sticky-top, set by tabs.js from the
+ * live header height; the right-edge fade is the scroll
+ * affordance for the strip.
+ */
+
+.tssg-tabs {
+    --tssg-tab-bg: var(--white);
+    margin: 20px 0;
+}
+
+/* -- Pill row (both breakpoints) -- */
+
+.tssg-tabs-nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 0 0 12px;
+}
+
+.tssg-tab-button {
+    flex: 0 0 auto;
+    background: var(--fog);
+    border: 1px solid var(--smoke);
+    border-radius: var(--radius-pill);
+    padding: 8px 16px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.2;
+    color: var(--navy-mid);
+    white-space: nowrap;
+    transition: background var(--t-base), border-color var(--t-base),
+                color var(--t-base);
+}
+
+.tssg-tab-button:hover {
+    background: var(--navy-pale);
+    border-color: var(--navy-mid);
+    color: var(--navy);
+}
+
+.tssg-tab-button.active {
+    background: var(--navy);
+    border-color: var(--navy);
+    color: var(--white);
+    font-weight: 600;
+}
+
+.tssg-tab-button:focus-visible {
+    outline: 2px solid var(--navy-mid);
+    outline-offset: 2px;
+}
+
+/* -- Content card -- */
+
+.tssg-tabs-content {
+    background: var(--tssg-tab-bg);
+    border: 1px solid var(--smoke);
+    border-radius: var(--radius);
+    padding: 24px;
+}
+
+.tssg-tab-panel {
+    animation: fadeIn 0.2s ease;
+}
+
+/* Hidden panels: authoritative so the JS hidden-attribute toggle
+   wins over any inherited display rule. */
+.tssg-tab-panel[hidden] {
+    display: none;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* -- Tablet -- */
+@media screen and (min-width: 783px) and (max-width: 1024px) {
+    .tssg-tab-button {
+        font-size: 12px;
+        padding: 7px 12px;
+    }
+}
+
+/* -- Mobile: sticky horizontal pill strip -- */
+@media screen and (max-width: 782px) {
+    .tssg-tabs-nav {
+        position: sticky;
+        top: var(--tssg-sticky-top, 48px);
+        z-index: 40;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        gap: 8px;
+        padding: 10px 0;
+        background: var(--tssg-tab-bg);
+        border-bottom: 1px solid var(--smoke);
+        /* Right-edge fade: signals more pills off-screen */
+        -webkit-mask-image: linear-gradient(to right,
+            #000 0, #000 calc(100% - 28px), transparent 100%);
+        mask-image: linear-gradient(to right,
+            #000 0, #000 calc(100% - 28px), transparent 100%);
+    }
+
+    .tssg-tabs-nav::-webkit-scrollbar {
+        display: none;
+    }
+
+    /* At the end of the strip there is nothing left to hint at,
+       so the fade clears; tabs.js toggles the class on scroll. */
+    .tssg-tabs-nav.is-scroll-end {
+        -webkit-mask-image: none;
+        mask-image: none;
+    }
+
+    .tssg-tab-button {
+        font-size: 14px;
+        padding: 9px 16px;
+    }
+
+    /* Edge breathing room for the strip; margins rather than
+       container padding so the trailing gap survives scroll-end. */
+    .tssg-tab-button:first-child {
+        margin-left: 8px;
+    }
+
+    .tssg-tab-button:last-child {
+        margin-right: 8px;
+    }
+
+    .tssg-tabs-content {
+        padding: 16px;
+    }
+}

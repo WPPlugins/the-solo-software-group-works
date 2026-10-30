@@ -1,0 +1,541 @@
+// assets/js/admin/client.js
+// Copyright (c) 2026 The Solo Software Group
+
+/**
+ * Client edit page UI -- residential + commercial.
+ *
+ * Sections:
+ *   - Sidebar send notifier (gated by email/phone/SMS opt-in,
+ *     delegated to TSSGNotifierDropdown)
+ *   - Create proposal nav dropdown
+ *   - Recipient state sync (server-computed gating attributes)
+ *   - Resend verification / opt-in
+ *   - Field toggle (fax, DBA)
+ *   - Related companies (search, add, remove)
+ *   - Status pills on email/phone field save
+ *   - Title auto-update sync into sidebar
+ *
+ * Gating attributes come from the server when available:
+ * client field saves and contact mutations return
+ * recipient_state, the authoritative deliverability snapshot
+ * after commercial routing (primary contact with company
+ * fallbacks). The local attr updates in the pill builders
+ * remain as a fallback for paths with no response payload.
+ *
+ * Requires: jQuery, TSSGAjax, TSSGDom, TSSGModal, TSSGNotifierDropdown
+ */
+
+jQuery(function ($) {
+    'use strict';
+
+    var $sendWrap = $('#tssg-client-send-wrap');
+
+    // SIDEBAR -- Send notifier dropdown
+    // ==============================================================
+
+    if ($sendWrap.length) {
+        TSSGNotifierDropdown.init({
+            wrap:      $sendWrap,
+            btn:       $('#tssg-client-send-btn'),
+            dropdown:  $('#tssg-client-send-dropdown'),
+            search:    $('#tssg-send-search'),
+            list:      $('#tssg-send-list'),
+            optionSel: '.tssg-send-option',
+            gate:      applyNotifierGating,
+            buildPayload: function () {
+                return {
+                    model_class: $('#model-class').val(),
+                    model_id:    $('#model-id').val(),
+                };
+            },
+        });
+    }
+
+    /**
+     * SMS consent is ordered, so an MMS option is gated by rank
+     * rather than by a flag: written satisfies express, express
+     * does not satisfy written. Each option carries the tier its
+     * own notifier needs, so a promotional text is hidden from a
+     * client on service consent instead of being offered and then
+     * refused by the server.
+     */
+    var TIER_RANK = { none: 0, express: 1, written: 2 };
+
+    function tierRank(tier) {
+        return TIER_RANK[tier] || 0;
+    }
+
+    function applyNotifierGating($wrap, $options) {
+        // Verification is a deliverability signal, not consent:
+        // an address nobody has confirmed still takes mail. So an
+        // unverified address keeps its email options and gets a
+        // caution beside them, rather than losing them.
+        var emailOk         = $wrap.attr('data-has-email') === '1';
+        var emailUnverified = emailOk
+                           && $wrap.attr('data-email-verified') !== '1';
+        var hasPhone = $wrap.attr('data-has-phone') === '1';
+        var heldTier = tierRank($wrap.attr('data-sms-tier'));
+        var phoneOk  = hasPhone && heldTier > 0;
+
+        var hasEmailItems    = false;
+        var hasMmsItems      = false;
+        var visibleCount     = 0;
+        var mmsHiddenByTier  = 0;
+
+        $options.each(function () {
+            var $opt = $(this);
+            var type = $opt.data('notifier-type');
+
+            if (type === 'email') hasEmailItems = true;
+            if (type === 'mms')   hasMmsItems = true;
+
+            var eligible = true;
+            if (type === 'email') eligible = emailOk;
+            if (type === 'mms') {
+                eligible = hasPhone
+                    && heldTier >= tierRank($opt.attr('data-notifier-tier'));
+
+                if (!eligible && hasPhone && heldTier > 0) mmsHiddenByTier++;
+            }
+
+            $opt.data('gated', !eligible).toggle(eligible);
+            if (eligible) visibleCount++;
+        });
+
+        var $empty      = $('#tssg-send-empty');
+        var $gated      = $('#tssg-send-gated-msg');
+        var $gatedEmail = $('#tssg-send-gated-email');
+        var $gatedTier  = $('#tssg-send-gated-consent');
+        var $gatedNone  = $('#tssg-send-gated-noconsent');
+        var $mmsHint    = $('#tssg-send-mms-hint');
+
+        $empty.hide();
+        $gated.hide();
+        $gatedEmail.hide();
+        $gatedTier.hide();
+        $gatedNone.hide();
+        $mmsHint.hide();
+
+        if (!hasEmailItems && !hasMmsItems) {
+            $empty.show();
+            return;
+        }
+
+        // Say which gate closed. Reporting one cause for three
+        // sends somebody to check their Twilio credentials when
+        // the real answer is that the client never consented to
+        // promotional texts.
+        if (visibleCount === 0) {
+            $gated.show();
+        }
+
+        if (hasEmailItems && emailUnverified) {
+            $gatedEmail.show();
+        }
+
+        if (hasMmsItems && !hasPhone) {
+            return;
+        }
+
+        if (hasMmsItems && heldTier === 0) {
+            $gatedNone.show();
+        } else if (hasMmsItems && mmsHiddenByTier > 0) {
+            $gatedTier.show();
+        }
+    }
+
+    // RECIPIENT STATE -- Authoritative gating sync
+    // ==============================================================
+
+    function applyRecipientState(state) {
+        if (!state || !$sendWrap.length) return;
+
+        $sendWrap.attr('data-has-email',      state.has_email ? '1' : '0')
+                 .attr('data-email-verified', state.email_verified ? '1' : '0')
+                 .attr('data-has-phone',      state.has_phone ? '1' : '0')
+                 .attr('data-sms-tier',       state.sms_consent_tier || 'none')
+                 .attr('data-client-name',    state.client_name || 'this client');
+    }
+
+    $(document).on('tssg:client-recipient-state', function (e, state) {
+        applyRecipientState(state);
+    });
+
+    // SIDEBAR -- Create proposal nav dropdown
+    // ==============================================================
+
+    var $proposalBtn  = $('#tssg-create-proposal-btn');
+    var $proposalDrop = $('#tssg-create-proposal-dropdown');
+
+    if ($proposalBtn.length) {
+        $proposalBtn.on('click', function (e) {
+            e.stopPropagation();
+            var willOpen = $proposalDrop.prop('hidden');
+            $proposalDrop.prop('hidden', !willOpen);
+            $proposalBtn.attr('aria-expanded', willOpen ? 'true' : 'false');
+        });
+
+        $(document).on('click', function (e) {
+            if ($proposalDrop.prop('hidden')) return;
+            if ($(e.target).closest('#tssg-create-proposal-dropdown').length) return;
+            $proposalDrop.prop('hidden', true);
+            $proposalBtn.attr('aria-expanded', 'false');
+        });
+    }
+
+    // STATUS -- Update verification/consent on field save
+    // ==============================================================
+
+    $(document).on('tssg:field-saved', function (e, data) {
+        if (!data || !data.$field || !data.$field.length) return;
+
+        var field = data.field;
+        var value = data.value;
+        var $el   = data.$field;
+        var res   = data.responseData || {};
+
+        applyStatusHtml($el, res.status_html);
+        updateSendFlags(field, $el.data('contact-field'), value);
+
+        if (res.title !== undefined && $sendWrap.length) {
+            $sendWrap.attr('data-client-name', res.title || 'this client');
+        }
+
+        if (res.recipient_state) {
+            applyRecipientState(res.recipient_state);
+        }
+
+        if (res.sent_message) {
+            TSSGToast.show({ message: res.sent_message });
+        }
+    });
+
+    // Fallback: catch clears that the save event misses
+    $(document).on('blur', '[data-field="email"], [data-field="phone"]', function () {
+        var $el   = $(this);
+        var field = $el.data('field');
+        var value = $.trim($el.val());
+
+        if (value !== '') return;
+
+        var $wrap = $el.closest('.field-with-status');
+        if (!$wrap.length) return;
+
+        $wrap.find('.contact-status').remove();
+
+        if (field === 'email') {
+            $sendWrap.attr('data-has-email', '0').attr('data-email-verified', '0');
+        }
+        if (field === 'phone') {
+            $sendWrap.attr('data-has-phone', '0');
+        }
+    });
+
+    $(document).on('blur', '[data-contact-field="email"], [data-contact-field="phone"]', function () {
+        var value = $.trim($(this).val());
+        if (value !== '') return;
+        $(this).closest('.field-with-status').find('.contact-status').remove();
+    });
+
+    // -- Status rows
+
+    /**
+     * Swap in the rows the server rendered for this save.
+     *
+     * The rows come from the ContactStatus component so the labels,
+     * classes, and the send-versus-resend rule live in exactly one
+     * place. An empty string means the channel no longer applies,
+     * e.g. the address was cleared, so the row is removed.
+     */
+    function applyStatusHtml($el, statusHtml) {
+        if (!statusHtml) return;
+
+        $.each(statusHtml, function (channel, html) {
+            var $wrap = $el.closest('.field-with-status[data-status-type="'
+                + (channel === 'sms' ? 'phone' : 'email') + '"]');
+            if (!$wrap.length) return;
+
+            var $existing = $wrap.find('.contact-status[data-channel="' + channel + '"]');
+
+            if (!html) {
+                $existing.remove();
+                return;
+            }
+
+            if ($existing.length) {
+                $existing.replaceWith(html);
+            } else {
+                $wrap.append(html);
+            }
+        });
+    }
+
+    /**
+     * Send-panel gating reads presence, not verification state, so it
+     * can settle from the field value without waiting on the server.
+     */
+    function updateSendFlags(field, contactField, value) {
+        if (contactField || !$sendWrap.length) return;
+
+        var hasValue = $.trim(value) !== '' ? '1' : '0';
+
+        if (field === 'email') {
+            $sendWrap.attr('data-has-email', hasValue)
+                     .attr('data-email-verified', '0');
+        }
+        if (field === 'phone') {
+            $sendWrap.attr('data-has-phone', hasValue);
+        }
+    }
+
+    // RESEND -- Email verification + SMS opt-in
+    // ==============================================================
+
+    $(document).on('click', '.status-action', function (e) {
+        e.preventDefault();
+        var $link = $(this);
+        var type  = $link.data('resend-type');
+
+        var confirmTypes = {
+            sms_optin: {
+                title:   'Send Opt-In Request',
+                message: 'Send a service text opt-in request email to this'
+                       + ' recipient? They will get a personalized link to'
+                       + ' confirm consent for appointment, invoice, and'
+                       + ' service messages.',
+            },
+            sms_marketing_optin: {
+                title:   'Send Promo Opt-In Request',
+                message: 'Send a promotional text opt-in request email to this'
+                       + ' recipient? They already get service texts. This asks'
+                       + ' separately for offers and news, which needs its own'
+                       + ' written consent.',
+            },
+            marketing_optin: {
+                title:   'Send Marketing Opt-In Request',
+                message: 'Send a marketing opt-in confirmation email to this client?'
+                       + ' They will get a personalized link to confirm their subscription.',
+            },
+        };
+
+        var c = confirmTypes[type];
+        if (c) {
+            TSSGAjax.confirmThen({
+                title:        c.title,
+                message:      c.message,
+                confirmLabel: 'Send',
+                confirmClass: 'tssg-modal-btn-primary',
+            }, function () { doResend($link); });
+            return;
+        }
+
+        doResend($link);
+    });
+
+    function doResend($link) {
+        var type       = $link.data('resend-type');
+        var contactId  = $link.data('contact-id') || null;
+        var modelId    = $('#model-id').val();
+        var modelClass = $('#model-class').val();
+        if (!modelId || !modelClass || !type) return;
+
+        var origText = $link.text();
+        $link.text('Working...').css('pointer-events', 'none');
+
+        var payload = { model_class: modelClass, model_id: modelId, type: type };
+        if (contactId) payload.contact_id = contactId;
+
+        TSSGAjax.post('tssg_resend_verification', payload, { silentFail: true })
+            .done(function (res) {
+                $link.text('Sent!').addClass('resend-sent');
+
+                if (res && res.sent_message) {
+                    TSSGToast.show({ message: res.sent_message });
+                }
+
+                setTimeout(function () { restoreLink($link, origText); }, 3000);
+            })
+            .fail(function (res) {
+                $link.text('Failed').addClass('resend-failed');
+                if (res) {
+                    TSSGModal.alert({
+                        title:   'Action Failed',
+                        message: TSSGAjax.message(res, 'Failed'),
+                    });
+                }
+                setTimeout(function () { restoreLink($link, origText); }, 3000);
+            });
+    }
+
+    function restoreLink($link, text) {
+        $link.text(text)
+            .removeClass('resend-sent resend-failed')
+            .css('pointer-events', '');
+    }
+
+    // FIELD TOGGLE -- Reveal optional fields (fax, DBA)
+    // ==============================================================
+
+    $(document).on('click', '.field-toggle-link', function (e) {
+        e.preventDefault();
+        var $wrap = $(this).closest('.field-toggle-wrap');
+        $wrap.addClass('is-open');
+        $wrap.find('input').focus();
+    });
+
+    // RELATED COMPANIES -- Search, add, remove
+    // ==============================================================
+
+    var $form        = $('#related-company-form');
+    var $searchInput = $('#related-company-search');
+    var $results     = $('#related-company-results');
+    var $typeSelect  = $('#related-company-type');
+    var $addBtn      = $('#related-company-add-btn');
+    var $cancelBtn   = $('#related-company-cancel-btn');
+    var $list        = $('#related-companies-list');
+    var $toggleLink  = $('#add-related-company-btn');
+    var $emptyMsg    = $('#related-empty-msg');
+
+    var selectedCompany = null;
+    var searchTimer     = null;
+
+    if ($toggleLink.length) {
+        $toggleLink.on('click', function (e) {
+            e.preventDefault();
+            $form.slideDown(150);
+            $toggleLink.hide();
+            $searchInput.focus();
+        });
+
+        $cancelBtn.on('click', resetForm);
+
+        $searchInput.on('input', function () {
+            var term = $.trim($(this).val());
+            clearTimeout(searchTimer);
+
+            if (term.length < 2) {
+                $results.prop('hidden', true).empty();
+                clearSelection();
+                return;
+            }
+
+            searchTimer = setTimeout(function () {
+                TSSGAjax.post('tssg_company_relation', {
+                    action_type: 'search',
+                    term:        term,
+                    exclude_id:  $('#model-id').val(),
+                }, { silentFail: true }).done(function (d) {
+                    var items = d.results || [];
+                    $results.empty();
+
+                    if (!items.length) {
+                        $results.append(
+                            $('<div class="related-search-empty">No companies found</div>')
+                        );
+                        $results.prop('hidden', false);
+                        return;
+                    }
+
+                    items.forEach(function (item) {
+                        $results.append(
+                            $('<div class="related-search-item"></div>')
+                                .attr('data-id', item.id)
+                                .text(item.title)
+                        );
+                    });
+                    $results.prop('hidden', false);
+                });
+            }, 300);
+        });
+
+        $(document).on('click', '.related-search-item', function () {
+            var $item = $(this);
+            selectedCompany = { id: $item.data('id'), title: $item.text() };
+            $searchInput.val(selectedCompany.title);
+            $results.prop('hidden', true).empty();
+            $addBtn.prop('disabled', false);
+        });
+
+        $(document).on('click', function (e) {
+            if (!$(e.target).closest('.related-company-search-wrap').length) {
+                $results.prop('hidden', true);
+            }
+        });
+
+        $addBtn.on('click', function () {
+            if (!selectedCompany) return;
+            $addBtn.prop('disabled', true).text('Adding...');
+
+            TSSGAjax.post('tssg_company_relation', {
+                action_type:       'add',
+                client_id:         $('#model-id').val(),
+                related_client_id: selectedCompany.id,
+                relation_type:     $typeSelect.val(),
+            }, {
+                errorFallback: 'Failed to add relationship.',
+            }).done(function (d) {
+                var editUrl = TSSGAjax.ajaxUrl().replace(
+                    'admin-ajax.php',
+                    'admin.php?page=tssg-client-commercial&id=' + d.related_client_id
+                );
+
+                $emptyMsg.remove();
+
+                var $row = $('<div class="related-company-row"></div>')
+                    .attr('data-relation-id', d.relation_id);
+                $row.append(
+                    $('<a class="related-company-name"></a>')
+                        .attr('href', editUrl).text(d.related_title)
+                );
+                $row.append(
+                    $('<span class="related-company-type"></span>').text(d.type_label)
+                );
+                $row.append(
+                    $('<button type="button" class="related-company-remove"></button>')
+                        .attr('data-relation-id', d.relation_id)
+                        .attr('title', 'Remove relationship')
+                        .append('<span class="dashicons dashicons-no-alt"></span>')
+                );
+
+                $list.append($row);
+                resetForm();
+            }).always(function () {
+                $addBtn.text('Add');
+            });
+        });
+
+        $(document).on('click', '.related-company-remove', function () {
+            var $btn       = $(this);
+            var relationId = $btn.data('relation-id');
+            var $row       = $btn.closest('.related-company-row');
+
+            $row.fadeOut(150, function () {
+                $row.remove();
+                if (!$list.find('.related-company-row').length) {
+                    $list.append(
+                        $('<p class="related-company-empty" id="related-empty-msg">No related companies yet</p>')
+                    );
+                }
+            });
+
+            TSSGAjax.post('tssg_company_relation', {
+                action_type: 'remove',
+                relation_id: relationId,
+            }, { silentFail: true });
+        });
+    }
+
+    function resetForm() {
+        selectedCompany = null;
+        $searchInput.val('');
+        $results.prop('hidden', true).empty();
+        $typeSelect.val('parent');
+        $addBtn.prop('disabled', true).text('Add');
+        $form.slideUp(150, function () { $toggleLink.show(); });
+    }
+
+    function clearSelection() {
+        selectedCompany = null;
+        $addBtn.prop('disabled', true);
+    }
+});

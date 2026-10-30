@@ -1,0 +1,816 @@
+/* assets/css/shared/file-upload.css */
+/* Copyright © 2026 The Solo Software Group */
+
+.tssg-file-upload {
+    margin: 10px 0;
+}
+
+/* ────────────────────────────────────────────────────────────────────────────
+   UPLOAD ZONE
+──────────────────────────────────────────────────────────────────────────── */
+
+.upload-zone {
+    border: 2px dashed var(--smoke);
+    border-radius: var(--radius);
+    padding: 40px 20px;
+    text-align: center;
+    background: var(--fog);
+    cursor: pointer;
+    transition: all var(--t-slower);
+    position: relative;
+}
+
+.upload-zone:hover {
+    border-color: var(--navy-mid);
+    background: var(--navy-pale);
+}
+
+.upload-zone.drag-over {
+    border-color: var(--teal);
+    background: var(--teal-pale);
+    transform: scale(1.02);
+}
+
+.upload-prompt {
+    pointer-events: none;
+}
+
+.upload-prompt .dashicons {
+    font-size: 48px;
+    width: 48px;
+    height: 48px;
+    color: var(--text-faint);
+    margin-bottom: 10px;
+}
+
+.upload-text {
+    font-size: 14px;
+    margin: 10px 0 5px;
+    color: var(--text-primary);
+}
+
+.upload-text strong {
+    color: var(--navy-mid);
+}
+
+.upload-hint {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin: 0;
+}
+
+/* Disable interaction while a settings upload is in flight. The visible
+   loading state is the .setting-preview-loading template painted into
+   the zone. */
+.upload-zone.uploading {
+    pointer-events: none;
+}
+
+/* ────────────────────────────────────────────────────────────────────────────
+   ERROR MESSAGE
+──────────────────────────────────────────────────────────────────────────── */
+
+.tssg-file-upload {
+    position: relative;
+}
+
+.tssg-file-upload > .field-message {
+    position:   absolute;
+    top:        -22px;
+    right:      0;
+    margin:     0;
+    font-size:  11.5px;
+    text-align: right;
+}
+
+/* ────────────────────────────────────────────────────────────────────────────
+   FILE PREVIEW IN UPLOAD ZONE (SETTINGS)
+──────────────────────────────────────────────────────────────────────────── */
+
+.file-preview {
+    position: relative;
+    display: inline-block;
+}
+
+.file-preview img {
+    max-width: 300px;
+    max-height: 200px;
+    border-radius: var(--radius);
+    display: block;
+    box-shadow: var(--shadow-sm);
+}
+
+/* Corner controls match the module preview cards: pencil top-left to
+   change, X top-right to remove. Always visible (touch, no hover). */
+.setting-preview-edit,
+.setting-preview-remove {
+    position: absolute;
+    top: 8px;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.95);
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform var(--t-base);
+}
+
+.setting-preview-edit   { left: 8px; }
+.setting-preview-remove { right: 8px; }
+
+.setting-preview-edit:hover,
+.setting-preview-remove:hover { transform: scale(1.12); }
+
+.setting-preview-edit .dashicons,
+.setting-preview-remove .dashicons {
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+    line-height: 1;
+}
+
+.setting-preview-edit .dashicons   { color: var(--navy-mid); }
+.setting-preview-remove .dashicons { color: var(--error); }
+
+/* Loading ring held in the zone while the uploaded image is fetched,
+   so the field is never blank after the crop modal closes. */
+.setting-preview-loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 140px;
+    padding: 24px;
+    text-align: center;
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+
+.setting-preview-spinner {
+    width: 34px;
+    height: 34px;
+    border: 3px solid var(--smoke);
+    border-top-color: var(--navy);
+    border-radius: 50%;
+    animation: tssgSettingPreviewSpin 0.7s linear infinite;
+}
+
+@keyframes tssgSettingPreviewSpin {
+    to { transform: rotate(360deg); }
+}
+
+/* ────────────────────────────────────────────────────────────────────────────
+   UPLOAD QUEUE (MODEL UPLOADS, IN-PROGRESS TILES)
+   Sibling of the previews grid: shares its column rules so a tile and
+   the card it becomes line up, but stays out of the grid so pagination
+   and the collapse clamp never touch in-flight uploads.
+──────────────────────────────────────────────────────────────────────────── */
+
+.tssg-file-upload-queue {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 15px;
+}
+
+.tssg-file-upload-queue:not(:empty) {
+    margin-top: 20px;
+}
+
+.file-upload-tile {
+    --tile-scrim: rgba(0, 0, 0, 0.55);
+    border: 1px solid var(--smoke);
+    border-radius: var(--radius);
+    padding: 10px;
+    background: var(--white);
+}
+
+.file-upload-tile__media {
+    position: relative;
+    height: 120px;
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 8px;
+    background: var(--fog);
+}
+
+.file-upload-tile__thumb {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: none;
+}
+
+.file-upload-tile.is-image .file-upload-tile__thumb {
+    display: block;
+}
+
+.file-upload-tile__icon {
+    width: 100%;
+    height: 100%;
+    align-items: center;
+    justify-content: center;
+    display: none;
+}
+
+.file-upload-tile.is-doc .file-upload-tile__icon {
+    display: flex;
+}
+
+.file-upload-tile__icon .dashicons {
+    font-size: 48px;
+    width: 48px;
+    height: 48px;
+    color: var(--text-faint);
+}
+
+/* Scrim layer over the media. Holds the ring or the error glyph. */
+.file-upload-tile__overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: var(--tile-scrim);
+    transition: background var(--t-slow);
+}
+
+/* Registering --pct as a typed property lets the conic gradient
+   transition between values, so the ring sweeps instead of snapping. */
+@property --pct {
+    syntax: '<number>';
+    inherits: false;
+    initial-value: 0;
+}
+
+/* Circular progress ring. The conic gradient fills clockwise to --pct
+   (0 to 100); a centered disc the colour of the scrim punches the hole
+   so it reads as a ring. Progress is eased in JS and the transition
+   smooths the steps between. */
+.file-upload-tile__ring {
+    --pct: 0;
+    position: relative;
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    display: none;
+    background: conic-gradient(
+        var(--teal) calc(var(--pct) * 1%),
+        rgba(255, 255, 255, 0.3) 0
+    );
+    transition: --pct 500ms ease;
+}
+
+.file-upload-tile.is-uploading .file-upload-tile__ring {
+    display: block;
+}
+
+.file-upload-tile__ring::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--tile-scrim);
+}
+
+.file-upload-tile__err-icon {
+    display: none;
+    font-size: 34px;
+    width: 34px;
+    height: 34px;
+    color: var(--error);
+}
+
+.file-upload-tile.is-error .file-upload-tile__err-icon {
+    display: block;
+}
+
+.file-upload-tile__info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 0 4px;
+}
+
+.file-upload-tile__name {
+    font-size: 12px;
+    color: var(--text-primary);
+    word-break: break-word;
+    line-height: 18px;
+}
+
+.file-upload-tile__status {
+    font-size: 11.5px;
+    color: var(--text-secondary);
+    line-height: 16px;
+}
+
+.file-upload-tile.is-error .file-upload-tile__status {
+    color: var(--error);
+}
+
+.file-upload-tile__actions {
+    display: none;
+    gap: 8px;
+    margin-top: 8px;
+    padding: 0 4px;
+}
+
+.file-upload-tile.is-error .file-upload-tile__actions {
+    display: flex;
+}
+
+.file-upload-tile__retry {
+    display: none;
+}
+
+.file-upload-tile.is-error.can-retry .file-upload-tile__retry {
+    display: inline-flex;
+}
+
+/* ────────────────────────────────────────────────────────────────────────────
+   FILE PREVIEWS GRID (MODEL UPLOADS)
+──────────────────────────────────────────────────────────────────────────── */
+
+.file-previews {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 15px;
+    margin-top: 20px;
+    position: relative;
+}
+
+/* Initial collapsed state - 2 rows with fade gradient */
+.file-previews.has-more {
+    max-height: 310px;
+    overflow: hidden;
+    position: relative;
+}
+
+.file-previews.has-more::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 80px;
+    background: linear-gradient(to bottom, transparent, var(--fog));
+    pointer-events: none;
+}
+
+/* Expanded state */
+.file-previews.has-more.expanded {
+    max-height: none;
+}
+
+.file-previews.has-more.expanded::after {
+    display: none;
+}
+
+/* Hide items beyond the current visible count during pagination */
+.file-previews.has-more.expanded .file-preview-item.hidden {
+    display: none;
+}
+
+/* ────────────────────────────────────────────────────────────────────────────
+   EXPAND/COLLAPSE BUTTON
+──────────────────────────────────────────────────────────────────────────── */
+
+.file-previews-toggle {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    margin: 10px auto 0;
+    padding: 8px 0;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    transition: all var(--t-slow);
+    font-size: 13px;
+    color: var(--navy-mid);
+    font-weight: 500;
+    width: fit-content;
+}
+
+.file-previews-toggle:hover {
+    color: var(--navy);
+}
+
+.file-previews-toggle:hover .dashicons {
+    transform: translateY(2px);
+}
+
+.file-previews-toggle .dashicons {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+    transition: transform var(--t-slow);
+}
+
+.file-previews-toggle.collapse .dashicons {
+    transform: rotate(180deg);
+}
+
+.file-previews-toggle.collapse:hover .dashicons {
+    transform: rotate(180deg) translateY(-2px);
+}
+
+/* ────────────────────────────────────────────────────────────────────────────
+   FILE PREVIEW ITEMS
+──────────────────────────────────────────────────────────────────────────── */
+
+.file-preview-item {
+    border: 1px solid var(--smoke);
+    border-radius: var(--radius);
+    padding: 10px;
+    background: var(--white);
+    transition: box-shadow var(--t-slow);
+}
+
+.file-preview-item:hover {
+    box-shadow: var(--shadow-sm);
+}
+
+.file-preview-item img {
+    width: 100%;
+    height: 120px;
+    object-fit: cover;
+    border-radius: var(--radius);
+    margin-bottom: 8px;
+}
+
+/* File preview image wrapper (both images and documents) */
+.file-preview-image {
+    position: relative;
+    cursor: pointer;
+}
+
+.file-preview-image:hover img {
+    opacity: 0.9;
+}
+
+/* ────────────────────────────────────────────────────────────────────────────
+   DOCUMENT ICON CARD (non-image files)
+──────────────────────────────────────────────────────────────────────────── */
+
+.file-preview-icon {
+    width: 100%;
+    height: 120px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--fog);
+    border-radius: var(--radius);
+    margin-bottom: 8px;
+    transition: background var(--t-slow);
+}
+
+.file-preview-image:hover .file-preview-icon {
+    background: var(--smoke);
+}
+
+.file-preview-icon .dashicons {
+    font-size: 48px;
+    width: 48px;
+    height: 48px;
+    color: var(--text-faint);
+}
+
+/* Type-specific icon colors */
+.file-preview-icon .dashicons-pdf {
+    color: var(--error);
+}
+
+.file-preview-icon .dashicons-media-document {
+    color: var(--navy-mid);
+}
+
+.file-preview-icon .dashicons-media-spreadsheet {
+    color: var(--success);
+}
+
+.file-preview-icon .dashicons-media-interactive {
+    color: var(--warning);
+}
+
+/* ────────────────────────────────────────────────────────────────────────────
+   REMOVE BUTTON (X on thumbnail)
+   Intentionally circular, not subject to --radius
+──────────────────────────────────────────────────────────────────────────── */
+
+.file-preview-remove {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 24px;
+    height: 24px;
+    background: rgba(255, 255, 255, 0.95);
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: all var(--t-slow);
+    padding: 0;
+}
+
+.file-preview-image:hover .file-preview-remove {
+    opacity: 1;
+}
+
+.file-preview-remove:hover {
+    background: var(--white);
+    transform: scale(1.15);
+}
+
+.file-preview-remove .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    color: var(--error);
+}
+
+/* ────────────────────────────────────────────────────────────────────────────
+   DOWNLOAD BUTTON (overlay on thumbnail)
+   Positioned bottom-right, same circular style as remove
+──────────────────────────────────────────────────────────────────────────── */
+
+.file-preview-download {
+    position: absolute;
+    bottom: 12px;
+    right: 4px;
+    width: 24px;
+    height: 24px;
+    background: rgba(255, 255, 255, 0.95);
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: all var(--t-slow);
+    padding: 0;
+    text-decoration: none;
+}
+
+.file-preview-image:hover .file-preview-download {
+    opacity: 1;
+}
+
+.file-preview-download:hover {
+    background: var(--white);
+    transform: scale(1.15);
+}
+
+.file-preview-download .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    color: var(--navy-mid);
+}
+
+/* ────────────────────────────────────────────────────────────────────────────
+   FILE INFO & EDITABLE NAME
+──────────────────────────────────────────────────────────────────────────── */
+
+.file-info {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    position: relative;
+    padding: 8px 4px 4px 4px;
+}
+
+.file-name {
+    font-size: 12px;
+    color: var(--text-primary);
+    word-break: break-word;
+    padding-right: 20px;
+    line-height: 18px;
+    min-height: 18px;
+}
+
+/* Edit icon (pencil) */
+.file-name-edit-icon {
+    position: absolute;
+    top: 8px;
+    right: 4px;
+    color: var(--text-faint);
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity var(--t-slow);
+    font-size: 16px !important;
+    width: 16px !important;
+    height: 16px !important;
+    line-height: 18px;
+}
+
+.file-preview-item:hover .file-name-edit-icon {
+    opacity: 1;
+}
+
+.file-name-edit-icon:hover {
+    color: var(--navy-mid);
+}
+
+/* Edit mode */
+.file-name-edit-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.file-name-input {
+    font-size: 12px;
+    padding: 1px 24px 1px 2px;
+    border: 1px solid var(--navy-mid);
+    border-radius: var(--radius-sm);
+    width: 100%;
+    outline: none;
+    line-height: 18px;
+    height: 22px;
+    box-sizing: border-box;
+}
+
+.file-name-input:focus {
+    box-shadow: var(--shadow-focus);
+}
+
+.file-name-cancel {
+    position: absolute;
+    right: 2px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 18px;
+    height: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--text-secondary);
+    background: transparent;
+    border: none;
+    padding: 0;
+}
+
+.file-name-cancel:hover {
+    color: var(--error);
+}
+
+.file-name-cancel .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+}
+
+/* ────────────────────────────────────────────────────────────────────────────
+   MOBILE STYLES
+──────────────────────────────────────────────────────────────────────────── */
+
+@media (max-width: 768px) {
+    .file-name-edit-icon {
+        opacity: 1;
+    }
+
+    .file-preview-remove {
+        opacity: 1 !important;
+    }
+
+    .file-preview-download {
+        opacity: 1 !important;
+    }
+}
+
+/* ────────────────────────────────────────────────────────────────────────────
+   THUMBNAIL SEARCH (CLIENT-SIDE FILTER OVER PREVIEW CARDS)
+──────────────────────────────────────────────────────────────────────────── */
+
+.file-previews-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 16px;
+    margin-bottom: -4px;
+}
+
+.file-search-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: 1.5px solid var(--smoke);
+    border-radius: 50%;
+    background: var(--white);
+    color: var(--navy-mid);
+    cursor: pointer;
+    flex: 0 0 auto;
+    transition: border-color var(--t-slow), background var(--t-slow);
+}
+
+.file-search-toggle:hover {
+    border-color: var(--navy-mid);
+    background: var(--navy-pale);
+}
+
+.file-search-toggle .dashicons {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+}
+
+.file-search-field {
+    position: relative;
+    flex: 1 1 auto;
+}
+
+.file-search-input {
+    width: 100%;
+    padding: 8px 32px 8px 12px;
+    border: 1.5px solid var(--control-border);
+    border-radius: var(--radius);
+    font-size: 14px;
+    color: var(--text-primary);
+    background: var(--white);
+    outline: none;
+    box-sizing: border-box;
+    transition: border-color var(--t-slow), box-shadow var(--t-slow);
+}
+
+.file-search-input:focus {
+    border-color: var(--navy-mid);
+    box-shadow: var(--shadow-focus);
+}
+
+.file-search-clear {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--text-faint);
+    cursor: pointer;
+    transition: color var(--t-slow);
+}
+
+.file-search-clear:hover {
+    color: var(--error);
+}
+
+.file-search-clear .dashicons {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+}
+
+.file-search-empty {
+    font-size: 12px;
+    color: var(--text-secondary);
+    flex: 0 0 auto;
+}
+
+/* While filtering: drop the collapse clamp + fade so every match shows,
+   hide the non-matches, and hide the More/Less toggle. */
+.file-previews.is-searching {
+    max-height: none;
+    overflow: visible;
+}
+
+.file-previews.is-searching::after {
+    display: none;
+}
+
+.file-previews.is-searching ~ .file-previews-toggle {
+    display: none;
+}
+
+.file-preview-item.search-hidden {
+    display: none;
+}

@@ -1,0 +1,2977 @@
+/* assets/css/admin/calendar.css */
+/* Copyright (c) 2026 The Solo Software Group */
+
+/*
+ * Calendar module sheet.
+ *
+ * Loaded on the Calendar page and the dashboard, after components.css
+ * and segmented-toggle.css. Holds the page (nav, scope pill, Show
+ * menu, agenda, day grid, week, month), the rows every calendar
+ * surface shares, the week strip the widget and the Week view share,
+ * and the detail sheet. The widget lives in dashboard.css, the
+ * switch skin in components.css; this sheet only lays the Show menu
+ * out around the switches.
+ *
+ * Phone first: the base rules are the 390px layout, and the one
+ * breakpoint, 783px, is WordPress's own, where the day turns into a
+ * time grid and the detail sheet into a popover.
+ *
+ * Kinds are told apart by one stripe colour each, set once here:
+ * visit teal, meeting gold, task navy, project purple.
+ */
+
+/* ============================================================================
+   ROOT
+   ============================================================================ */
+
+.tssg-calendar,
+.tssg-calendar-sheet {
+    --cal-visit:   var(--teal);
+    --cal-meeting: var(--gold);
+    --cal-task:    var(--navy);
+    --cal-project: var(--purple);
+    --cal-hour:    48px;
+    --cal-rail:    56px;
+    --cal-chip:    40px;
+}
+
+.tssg-calendar *,
+.tssg-calendar *::before,
+.tssg-calendar *::after,
+.tssg-calendar-sheet *,
+.tssg-calendar-sheet *::before,
+.tssg-calendar-sheet *::after {
+    box-sizing: border-box;
+}
+
+/* On a phone WordPress leaves the wrap 10px from the left edge and
+   12px from the right; the side padding brings both to 16px, as on
+   the dashboard. The foot keeps the time-zone line clear of the
+   assistant's button (48px, 16px off the bottom-left corner). */
+.tssg-calendar--page {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 12px 4px 88px 6px;
+    color: var(--text-primary);
+}
+
+/* The nav and the views in one card, as every other screen's
+   content sits in one: the dashboard widget's card. */
+.tssg-calendar__panel {
+    padding: 4px 12px 16px;
+    background: var(--white);
+    border: var(--border-card);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-xs);
+}
+
+/* The views change the page's height a lot, so the scrollbar comes
+   and goes; reserving its gutter keeps the centred page, and the
+   toolbar in it, from shifting sideways on a view switch. */
+html:has(.tssg-calendar--page) {
+    scrollbar-gutter: stable;
+}
+
+.tssg-calendar ul,
+.tssg-calendar ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.tssg-calendar li {
+    margin: 0;
+}
+
+/* While a range loads, the region dims and stops taking taps; the nav
+   stays live so a second step can queue behind the first. */
+.tssg-calendar__region {
+    transition: opacity var(--t-slow);
+}
+
+.tssg-calendar.is-loading .tssg-calendar__region {
+    opacity: 0.45;
+    pointer-events: none;
+}
+
+.tssg-calendar__footer {
+    margin: 16px 0 0;
+    font-size: 12px;
+    color: var(--text-secondary);
+    text-align: center;
+}
+
+/* ============================================================================
+   NAV
+   Row 1: ‹ label ›. Row 2: Today, view, scope, Show, wrapping to a
+   third line on a phone when the scope pill is there.
+   ============================================================================ */
+
+.tssg-calendar-nav {
+    position: relative;
+    margin: 12px 0 18px;
+}
+
+.tssg-calendar-nav__range {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.tssg-calendar .tssg-calendar-nav__label {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-ui);
+    font-size: 21px;
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--navy);
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tssg-calendar-nav__step {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    border: 1.5px solid var(--smoke);
+    border-radius: 50%;
+    background: var(--white);
+    font-size: 26px;
+    line-height: 1;
+    text-decoration: none;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: manipulation;
+    transition: background var(--t-base), border-color var(--t-base);
+}
+
+.tssg-calendar-nav__step span {
+    margin-top: -3px;
+}
+
+.tssg-wrap a.tssg-calendar-nav__step,
+.tssg-wrap a.tssg-calendar-nav__step:visited,
+.tssg-wrap a.tssg-calendar-nav__step:hover,
+.tssg-wrap a.tssg-calendar-nav__step:focus {
+    color: var(--navy);
+    text-decoration: none;
+}
+
+@media (hover: hover) {
+    .tssg-calendar-nav__step:hover {
+        background: var(--fog);
+        border-color: var(--text-faint);
+    }
+}
+
+.tssg-calendar-nav__tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.tssg-calendar-nav__today,
+.tssg-calendar-nav__show {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex: 0 0 auto;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1.5px solid var(--smoke);
+    border-radius: var(--radius-pill);
+    background: var(--white);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1;
+    text-decoration: none;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: manipulation;
+    cursor: pointer;
+    transition: background var(--t-base), border-color var(--t-base), color var(--t-base);
+}
+
+.tssg-calendar-nav__show {
+    color: var(--navy);
+}
+
+/* A content layer is off ("Show · 1 off"): marked in gold, so a
+   blank calendar has its reason in sight. */
+.tssg-calendar-nav__show.has-hidden {
+    border-color: var(--gold);
+    color: var(--gold-text);
+}
+
+.tssg-wrap a.tssg-calendar-nav__today,
+.tssg-wrap a.tssg-calendar-nav__today:visited,
+.tssg-wrap a.tssg-calendar-nav__today:hover,
+.tssg-wrap a.tssg-calendar-nav__today:focus {
+    color: var(--navy);
+    text-decoration: none;
+}
+
+/* Hover fills only where a pointer hovers: a phone keeps :hover on
+   whatever it last tapped, which left Today and the steps filled
+   after the range they loaded. */
+@media (hover: hover) {
+    .tssg-calendar-nav__today:hover,
+    .tssg-calendar-nav__show:hover {
+        background: var(--fog);
+        border-color: var(--text-faint);
+    }
+}
+
+/* The steps and Today are links, and WordPress core's link focus
+   carries its own radius; their shape is pinned in every state so a
+   tap never squares them. */
+.tssg-wrap a.tssg-calendar-nav__step:focus,
+.tssg-wrap a.tssg-calendar-nav__step:focus-visible,
+.tssg-wrap a.tssg-calendar-nav__step:active {
+    border-radius: 50%;
+}
+
+.tssg-wrap a.tssg-calendar-nav__today:focus,
+.tssg-wrap a.tssg-calendar-nav__today:focus-visible,
+.tssg-wrap a.tssg-calendar-nav__today:active {
+    border-radius: var(--radius-pill);
+}
+
+/* A small chevron that turns over while the menu is open. */
+.tssg-calendar-nav__show::after {
+    content: "";
+    width: 6px;
+    height: 6px;
+    margin-top: -3px;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: rotate(45deg);
+    transition: transform var(--t-base);
+}
+
+.tssg-calendar-nav__show[aria-expanded="true"] {
+    background: var(--navy);
+    border-color: var(--navy);
+    color: var(--white);
+}
+
+.tssg-calendar-nav__show[aria-expanded="true"]::after {
+    margin-top: 3px;
+    transform: rotate(-135deg);
+}
+
+/* The view toggle grows into whatever its line leaves over, and each
+   segment is tall enough to tap. */
+.tssg-calendar-nav__views {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.tssg-calendar-nav__views .segmented-toggle-field {
+    margin: 0;
+}
+
+.tssg-calendar-nav__views .tssg-segmented-toggle {
+    display: flex;
+    width: 100%;
+    margin: 0;
+}
+
+.tssg-calendar-nav__views .tssg-segmented-toggle__option {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 38px;
+    padding: 0 10px;
+    font-size: 13px;
+}
+
+.tssg-calendar-nav :focus-visible {
+    outline: 2px solid var(--navy-mid);
+    outline-offset: 2px;
+}
+
+/* ============================================================================
+   SCOPE PILL
+   A native select in a pill. The label carries the chevron, since
+   WordPress paints its own arrow into every select's background.
+   ============================================================================ */
+
+.tssg-calendar-scope {
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+}
+
+.tssg-calendar-scope::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: 16px;
+    width: 6px;
+    height: 6px;
+    margin-top: -5px;
+    border-right: 1.5px solid var(--navy);
+    border-bottom: 1.5px solid var(--navy);
+    transform: rotate(45deg);
+    pointer-events: none;
+}
+
+.tssg-calendar-scope .tssg-calendar-scope__select {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    max-width: 100%;
+    min-height: 44px;
+    margin: 0;
+    padding: 0 38px 0 16px;
+    border: 1.5px solid var(--smoke);
+    border-radius: var(--radius-pill);
+    background: var(--gold-pale);
+    background-image: none;
+    box-shadow: none;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.2;
+    color: var(--navy);
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+
+.tssg-calendar-scope .tssg-calendar-scope__select:hover {
+    border-color: var(--gold);
+    color: var(--navy);
+}
+
+.tssg-calendar-scope .tssg-calendar-scope__select:focus {
+    border-color: var(--navy-mid);
+    box-shadow: var(--shadow-focus);
+    outline: none;
+    color: var(--navy);
+}
+
+/* ============================================================================
+   SHOW MENU
+   A dropdown under the nav: full width on a phone, a card under its
+   button on a desktop. The switches are components.css's; this only
+   lays out the rows they sit in.
+   ============================================================================ */
+
+.tssg-calendar-menu {
+    position: absolute;
+    z-index: 40;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    padding: 8px 0;
+    background: var(--white);
+    border: 1px solid var(--smoke);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+}
+
+.tssg-calendar-menu[hidden] {
+    display: none;
+}
+
+.tssg-calendar-menu__heading {
+    margin: 4px 16px 4px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.tssg-calendar-menu__item {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 2px 16px;
+}
+
+.tssg-calendar-menu__item + .tssg-calendar-menu__item {
+    border-top: 1px solid var(--fog);
+}
+
+.tssg-calendar-menu__item--bell,
+.tssg-calendar-menu__item + .tssg-calendar-menu__item--bell {
+    margin-top: 6px;
+    padding-top: 8px;
+    border-top: 1px solid var(--smoke);
+}
+
+.tssg-calendar-menu__item--locked {
+    display: block;
+    padding-top: 8px;
+    padding-bottom: 8px;
+}
+
+.tssg-calendar-menu__item--locked .tssg-notice {
+    margin: 0;
+}
+
+/* A Servicer's reason for an empty schedule on a lapsed license, in
+   the Show menu and under the widget's empty day. */
+.tssg-calendar-locked-note {
+    margin: 6px 0 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+}
+
+.tssg-calendar-menu__item--locked .tssg-calendar-locked-note {
+    margin: 0;
+}
+
+.tssg-calendar-menu .tssg-switch-field {
+    flex: 1 1 auto;
+    margin: 0;
+}
+
+.tssg-calendar-menu .tssg-switch {
+    width: 100%;
+    min-height: 44px;
+}
+
+/* ============================================================================
+   ROWS
+   One button per item: a white card lifted off the page by a soft
+   shadow, its kind a dot in the first column. No coloured edge, which
+   is how the page's notices look, and no red: a double booking says
+   so in a grey "Overlaps" tag, a tentative meeting's dot is a ring,
+   and a skipped or done item fades its dot and words. The border is
+   kept, transparent, so a block on the hour grid can colour it
+   without the card changing size.
+   ============================================================================ */
+
+.tssg-calendar-row {
+    --cal-kind: var(--slate);
+    --cal-kind-pale: var(--smoke);
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 48px;
+    margin: 0;
+    padding: 6px 10px 6px 12px;
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+    background: var(--white);
+    box-shadow: var(--shadow-xs), 0 3px 10px rgba(27, 45, 79, 0.06);
+    font: inherit;
+    font-size: 13px;
+    line-height: 1.3;
+    color: var(--text-primary);
+    text-align: left;
+    cursor: pointer;
+    transition: background var(--t-base), box-shadow var(--t-base);
+}
+
+/* The dot is the row's first flex item, so every card's time and
+   title columns start at the same place, the empty day's included. */
+.tssg-calendar-row::before {
+    content: "";
+    flex: 0 0 10px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--cal-kind);
+}
+
+.tssg-calendar-row--visit   { --cal-kind: var(--cal-visit);   --cal-kind-pale: var(--teal-pale); }
+.tssg-calendar-row--meeting { --cal-kind: var(--cal-meeting); --cal-kind-pale: var(--gold-pale); }
+.tssg-calendar-row--task    { --cal-kind: var(--cal-task);    --cal-kind-pale: var(--navy-pale); }
+.tssg-calendar-row--project { --cal-kind: var(--cal-project); --cal-kind-pale: var(--purple-pale); }
+
+@media (hover: hover) {
+    .tssg-calendar-row:hover {
+        background: var(--fog);
+        box-shadow: var(--shadow-sm);
+    }
+}
+
+.tssg-calendar-row:focus-visible {
+    outline: 2px solid var(--navy-mid);
+    outline-offset: 2px;
+}
+
+.tssg-calendar-row__time {
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 60px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.35;
+    color: var(--text-secondary);
+}
+
+.tssg-calendar-row__start {
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+/* Secondary, not muted: the muted token is about 2.4:1 on white,
+   too faint for a time someone has to read outdoors. */
+.tssg-calendar-row__end {
+    color: var(--text-secondary);
+}
+
+.tssg-calendar-row__body,
+.tssg-calendar-row__line {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.tssg-calendar-row__title,
+.tssg-calendar-row__meta,
+.tssg-calendar-row__line {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tssg-calendar-row__title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.tssg-calendar-row__meta {
+    margin-top: 1px;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.tssg-calendar-row__badge {
+    flex: 0 0 auto;
+    padding: 3px 9px;
+    border-radius: var(--radius-pill);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+}
+
+.tssg-calendar-row__badge--log       { background: var(--gold-pale);    color: var(--gold-text); }
+.tssg-calendar-row__badge--open      { background: var(--warning-pale); color: var(--warning-text); }
+.tssg-calendar-row__badge--done      { background: var(--success-pale); color: var(--success); }
+.tssg-calendar-row__badge--muted     { background: var(--smoke);        color: var(--slate); }
+.tssg-calendar-row__badge--tentative {
+    background: transparent;
+    border: 1px dashed var(--gold);
+    color: var(--gold-text);
+}
+
+/* A double booking, said quietly: the servicer is on two things at
+   once, which a manager may well have meant. */
+.tssg-calendar-row__flag {
+    flex: 0 0 auto;
+    padding: 3px 9px;
+    border-radius: var(--radius-pill);
+    background: var(--fog);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    color: var(--text-secondary);
+}
+
+/* Beside a badge, the two share the right edge. */
+.tssg-calendar-row__flag + .tssg-calendar-row__badge {
+    margin-left: -4px;
+}
+
+/* -- Compact: the widget's single line -- */
+
+.tssg-calendar-row--compact {
+    min-height: 44px;
+    gap: 8px;
+}
+
+.tssg-calendar-row--compact .tssg-calendar-row__time {
+    flex: 0 0 auto;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.tssg-calendar-row--compact .tssg-calendar-row__line {
+    display: block;
+    color: var(--text-secondary);
+}
+
+/* Who is on it never gives way; the title and client do. */
+.tssg-calendar-row__initials {
+    flex: 0 0 auto;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    color: var(--navy);
+}
+
+/* -- Ongoing: the pinned span line, the same card a little shorter -- */
+
+.tssg-calendar-row--ongoing {
+    min-height: 44px;
+}
+
+/* Title, span and who on one line. The span keeps its room; the
+   title and the name give way together, each cut with an ellipsis,
+   and the name never takes more than 40% of the line, so a long name
+   cannot squeeze the job title out. On a phone the span shrinks to its short form
+   ("Day 4/10"), so the title keeps a usable width beside it. */
+.tssg-calendar-row--ongoing .tssg-calendar-row__line {
+    flex-direction: row;
+    align-items: baseline;
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+
+.tssg-calendar-row--ongoing .tssg-calendar-row__title,
+.tssg-calendar-row__span {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tssg-calendar-row--ongoing .tssg-calendar-row__title {
+    flex: 0 1 auto;
+    font-size: 13px;
+}
+
+.tssg-calendar-row__span {
+    flex: 0 0 auto;
+}
+
+.tssg-calendar-row__span-short {
+    display: none;
+}
+
+@media (max-width: 782px) {
+    .tssg-calendar-row__span-full {
+        display: none;
+    }
+
+    .tssg-calendar-row__span-short {
+        display: inline;
+    }
+}
+
+.tssg-calendar-row__who {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 40%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tssg-calendar-row__span::before,
+.tssg-calendar-row__who::before {
+    content: "\00B7";
+    margin: 0 6px;
+    color: var(--text-faint);
+}
+
+/* -- States -- */
+
+.tssg-calendar-row.is-tentative::before {
+    background: transparent;
+    box-shadow: inset 0 0 0 2px var(--cal-kind);
+}
+
+.tssg-calendar-row.is-muted::before {
+    background: var(--text-faint);
+}
+
+.tssg-calendar-row.is-muted .tssg-calendar-row__title,
+.tssg-calendar-row.is-muted .tssg-calendar-row__start {
+    font-weight: 500;
+    color: var(--text-secondary);
+}
+
+.tssg-calendar-row.is-muted .tssg-calendar-row__meta,
+.tssg-calendar-row.is-muted .tssg-calendar-row__end {
+    color: var(--text-muted);
+}
+
+.tssg-calendar-row.is-done .tssg-calendar-row__title {
+    color: var(--text-secondary);
+}
+
+.tssg-calendar-row--task.is-done .tssg-calendar-row__title {
+    text-decoration: line-through;
+    text-decoration-color: var(--text-faint);
+}
+
+/* ============================================================================
+   GROUPING (By time / By servicer)
+   ============================================================================ */
+
+.tssg-calendar-group {
+    display: inline-flex;
+    margin: 0 0 14px;
+    padding: 3px;
+    border-radius: var(--radius-pill);
+    background: var(--fog);
+}
+
+.tssg-calendar-group__option {
+    min-height: 38px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: background var(--t-base), color var(--t-base);
+}
+
+.tssg-calendar-group__option:hover {
+    color: var(--text-primary);
+}
+
+.tssg-calendar-group__option[aria-pressed="true"] {
+    background: var(--white);
+    color: var(--navy);
+    box-shadow: var(--shadow-xs);
+}
+
+.tssg-calendar-group__option:focus-visible {
+    outline: 2px solid var(--navy-mid);
+    outline-offset: 2px;
+}
+
+/* ============================================================================
+   ADD TO A DAY
+   The '+' on a day and the menu it opens. The button is the app's add
+   mark (gold, like Add New) drawn at 32px, so it sits in a heading
+   line without making it taller, and reaches 46px through an
+   invisible ring around it. The menu is a panel docked
+   to the foot of a phone's screen, above the detail sheet's scrim and
+   below the modals its options open; from 783px it is a card under
+   its '+', placed by calendar.js.
+   ============================================================================ */
+
+.tssg-calendar-add {
+    position: relative;
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    margin: 0;
+    padding: 0;
+    border: 2px solid var(--gold);
+    border-radius: 50%;
+    background: var(--white);
+    color: var(--gold-text);
+    cursor: pointer;
+    transition: background var(--t-base), color var(--t-base);
+}
+
+.tssg-calendar-add::after {
+    content: "";
+    position: absolute;
+    inset: -7px;
+    border-radius: 50%;
+}
+
+/* The plus is drawn, not a font glyph: a glyph sits wherever its
+   font's metrics put it, which left it off centre in the ring. Two
+   2px bars in a 14px box, centred in the 28px inside the ring, all
+   on whole pixels, so they cross at the exact centre. (The ring is a
+   border, not a shadow: the touch focus rule strips shadows.) */
+.tssg-calendar-add__mark {
+    position: relative;
+    width: 14px;
+    height: 14px;
+}
+
+.tssg-calendar-add__mark::before,
+.tssg-calendar-add__mark::after {
+    content: "";
+    position: absolute;
+    border-radius: 1px;
+    background: currentColor;
+}
+
+.tssg-calendar-add__mark::before {
+    left: 0;
+    right: 0;
+    top: 6px;
+    height: 2px;
+}
+
+.tssg-calendar-add__mark::after {
+    top: 0;
+    bottom: 0;
+    left: 6px;
+    width: 2px;
+}
+
+.tssg-calendar-add[aria-expanded="true"] {
+    background: var(--gold);
+    color: var(--white);
+}
+
+@media (hover: hover) {
+    .tssg-calendar-add:hover {
+        background: var(--gold);
+        color: var(--white);
+    }
+}
+
+.tssg-calendar-add:focus {
+    outline: none;
+}
+
+.tssg-calendar-add:focus-visible {
+    outline: 2px solid var(--navy-mid);
+    outline-offset: 2px;
+}
+
+/* On a phone the widget's '+' opens the head's second line
+   (dashboard.css); beside the 44px steps on desktop, it keeps clear
+   of their edge. */
+@media (min-width: 783px) {
+    .tssg-calendar-widget__head .tssg-calendar-add {
+        margin-left: 4px;
+    }
+}
+
+.tssg-calendar-add-menu {
+    position: fixed;
+    z-index: 99992;
+    left: 16px;
+    right: 16px;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 6px 0 calc(10px + env(safe-area-inset-bottom, 0px));
+    background: var(--white);
+    border: 1px solid var(--smoke);
+    border-bottom: 0;
+    border-radius: 16px 16px 0 0;
+    box-shadow: var(--shadow-modal);
+    animation: tssgCalendarSheetUp 0.2s ease-out;
+}
+
+.tssg-calendar-add-menu[hidden] {
+    display: none;
+}
+
+.tssg-calendar-add-menu__day {
+    margin: 8px 16px 6px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.tssg-calendar-add-menu__item,
+a.tssg-calendar-add-menu__item:visited {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    align-content: center;
+    width: 100%;
+    min-height: 48px;
+    margin: 0;
+    padding: 0 16px;
+    border: 0;
+    border-top: 1px solid var(--fog);
+    background: none;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--navy);
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.tssg-calendar-add-menu__day + .tssg-calendar-add-menu__item {
+    border-top: 0;
+}
+
+/* New service's second line, for someone with no service yet to
+   book a visit on. */
+.tssg-calendar-add-menu__hint {
+    flex: 0 0 100%;
+    margin-top: 1px;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.3;
+    color: var(--text-secondary);
+}
+
+.tssg-calendar-add-menu__item:hover {
+    background: var(--fog);
+    color: var(--navy);
+}
+
+.tssg-calendar-add-menu__item:focus {
+    outline: none;
+    box-shadow: none;
+}
+
+.tssg-calendar-add-menu__item:focus-visible {
+    background: var(--fog);
+    outline: 2px solid var(--gold);
+    outline-offset: -2px;
+    color: var(--navy);
+}
+
+/* ============================================================================
+   AGENDA
+   ============================================================================ */
+
+.tssg-calendar-agenda__day {
+    margin: 0 0 22px;
+}
+
+/* One line, whatever the day: the label gives way (it ellipsizes) so
+   the count and the '+' always end the line at the right, empty day
+   or busy. */
+.tssg-calendar-agenda__head,
+.tssg-calendar-dayview__head {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 8px;
+    min-height: 36px;
+    margin: 0 0 10px;
+    padding: 0 2px 6px;
+    border-bottom: 1px solid var(--smoke);
+}
+
+.tssg-calendar .tssg-calendar-agenda__label,
+.tssg-calendar .tssg-calendar-dayview__label {
+    flex: 0 1 auto;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-ui);
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--navy);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tssg-calendar-agenda__head > .tssg-calendar-add,
+.tssg-calendar-dayview__head > .tssg-calendar-add {
+    margin-left: auto;
+}
+
+.tssg-calendar-agenda__count + .tssg-calendar-add,
+.tssg-calendar-dayview__count + .tssg-calendar-add {
+    margin-left: 0;
+}
+
+.tssg-calendar-agenda__today {
+    flex: 0 0 auto;
+    padding: 2px 9px;
+    border-radius: var(--radius-pill);
+    background: var(--gold);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--white);
+}
+
+.tssg-calendar-agenda__count,
+.tssg-calendar-dayview__count {
+    flex: 0 0 auto;
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+
+.tssg-calendar-agenda__list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.tssg-calendar-agenda__list + .tssg-calendar-agenda__list,
+.tssg-calendar-agenda__list + .tssg-calendar-agenda__hour,
+.tssg-calendar-agenda__list--ongoing + .tssg-calendar-agenda__subhead {
+    margin-top: 6px;
+}
+
+.tssg-calendar-agenda__subhead,
+.tssg-calendar-dayview__subhead {
+    margin: 12px 2px 6px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.tssg-calendar-agenda__subhead {
+    color: var(--text-secondary);
+}
+
+.tssg-calendar-agenda__head + .tssg-calendar-agenda__subhead {
+    margin-top: 4px;
+}
+
+/* An empty day, or a run of them, in place of its cards: the item
+   card's frame, edge for edge, lying flat on fog where the items are
+   lifted, with a hollow dot and quiet words. The words sit in the
+   titles' column (the dot's 10px gap and the 60px time column), so a
+   free day lines up with the busy ones around it. The Day view, the
+   month's day panel and the dashboard widget draw the same card. */
+.tssg-calendar-empty {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    margin: 0;
+    padding: 6px 10px 6px 12px;
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+    background: var(--fog);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--text-muted);
+}
+
+.tssg-calendar-empty::before {
+    content: "";
+    flex: 0 0 10px;
+    width: 10px;
+    height: 10px;
+    margin-right: 70px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1.5px var(--text-faint);
+}
+
+/* The widget's rows have no fixed time column to line up with. */
+.tssg-calendar-widget .tssg-calendar-empty::before {
+    margin-right: 0;
+}
+
+/* -- Dense days fold by the hour, with native <details> -- */
+
+/* Lifted like the cards it folds, so a busy hour reads as one more
+   card in the day until it is opened. */
+.tssg-calendar-agenda__hour {
+    margin-top: 6px;
+    border-radius: var(--radius);
+    background: var(--white);
+    box-shadow: var(--shadow-xs), 0 3px 10px rgba(27, 45, 79, 0.06);
+}
+
+.tssg-calendar-agenda__hour-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+    padding: 0 14px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--navy);
+    cursor: pointer;
+    list-style: none;
+}
+
+.tssg-calendar-agenda__hour-label::-webkit-details-marker {
+    display: none;
+}
+
+.tssg-calendar-agenda__hour-label::after {
+    content: "";
+    width: 7px;
+    height: 7px;
+    margin-top: -4px;
+    border-right: 1.5px solid var(--text-faint);
+    border-bottom: 1.5px solid var(--text-faint);
+    transform: rotate(45deg);
+    transition: transform var(--t-base);
+}
+
+.tssg-calendar-agenda__hour[open] > .tssg-calendar-agenda__hour-label::after {
+    margin-top: 3px;
+    transform: rotate(-135deg);
+}
+
+.tssg-calendar-agenda__hour-label:focus-visible {
+    outline: 2px solid var(--navy-mid);
+    outline-offset: -2px;
+    border-radius: var(--radius);
+}
+
+.tssg-calendar-agenda__hour > .tssg-calendar-agenda__list {
+    padding: 0 6px 6px;
+}
+
+/* -- By servicer -- */
+
+.tssg-calendar-agenda__servicer + .tssg-calendar-agenda__servicer,
+.tssg-calendar-agenda__list + .tssg-calendar-agenda__servicer {
+    margin-top: 14px;
+}
+
+.tssg-calendar .tssg-calendar-agenda__servicer-name {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin: 0 2px 6px;
+    padding: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--navy);
+}
+
+.tssg-calendar-agenda__servicer-count {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--text-muted);
+}
+
+/* -- Layers switched off, under an empty range -- */
+
+.tssg-calendar-agenda__hidden {
+    margin: 0 0 14px;
+    padding: 10px 14px;
+    border-radius: var(--radius);
+    background: var(--fog);
+    font-size: 13px;
+    color: var(--text-secondary);
+    text-align: center;
+}
+
+/* A lapsed license's visits note, where the agenda or the Day view
+   draws the days: set like the hidden-layers note above. */
+.tssg-calendar-agenda .tssg-calendar-locked-note,
+.tssg-calendar-dayview .tssg-calendar-locked-note {
+    margin: 0 0 14px;
+    padding: 10px 14px;
+    border-radius: var(--radius);
+    background: var(--fog);
+    text-align: center;
+}
+
+/* -- Cap and continuation -- */
+
+.tssg-calendar-agenda__truncated {
+    margin: 0 0 14px;
+    padding: 10px 14px;
+    border-radius: var(--radius);
+    background: var(--warning-pale);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--warning-text);
+    text-align: center;
+}
+
+.tssg-calendar-agenda__more {
+    display: block;
+    width: 100%;
+    min-height: 46px;
+    margin: 4px 0 0;
+    border: 1.5px solid var(--smoke);
+    border-radius: var(--radius);
+    background: var(--white);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--navy);
+    cursor: pointer;
+    transition: background var(--t-base), border-color var(--t-base);
+}
+
+.tssg-calendar-agenda__more:hover {
+    background: var(--fog);
+    border-color: var(--text-faint);
+}
+
+.tssg-calendar-agenda__more:focus-visible {
+    outline: 2px solid var(--navy-mid);
+    outline-offset: 2px;
+}
+
+/* ============================================================================
+   DAY
+   Base: the agenda a phone reads. At 783px and up the same markup
+   becomes an hour grid with lanes.
+   ============================================================================ */
+
+.tssg-calendar-dayview {
+    display: flex;
+    flex-direction: column;
+}
+
+.tssg-calendar-dayview > .tssg-calendar-group {
+    align-self: flex-start;
+}
+
+/* The markup keeps the desktop's order, Anytime above the grid; a
+   phone reads the day as the agenda does, with Anytime after the
+   timed rows and the cap note last. */
+.tssg-calendar-dayview__anytime {
+    order: 1;
+}
+
+/* The desktop's "+N ongoing" fold repeats the ongoing rows it hides;
+   a phone lists every ongoing row, so it has no fold. */
+.tssg-calendar-dayview__ongoing-more {
+    display: none;
+}
+
+/* Past eight items Anytime starts folded, as the widget's does, so a
+   day of tasks does not push the timed schedule off the screen. The
+   fold is the only way to its rows, so it reads as a control, in the
+   primary text color, not as a muted label. */
+.tssg-calendar-dayview__anytime > .tssg-calendar-dayview__subhead,
+.tssg-calendar-dayview__ongoing-more > .tssg-calendar-dayview__subhead {
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    margin: 0 2px;
+    list-style: none;
+    cursor: pointer;
+}
+
+.tssg-calendar-dayview__anytime > .tssg-calendar-dayview__subhead::-webkit-details-marker,
+.tssg-calendar-dayview__ongoing-more > .tssg-calendar-dayview__subhead::-webkit-details-marker {
+    display: none;
+}
+
+/* A drawn chevron that turns over while the fold is open. */
+.tssg-calendar-dayview__anytime > .tssg-calendar-dayview__subhead::after,
+.tssg-calendar-dayview__ongoing-more > .tssg-calendar-dayview__subhead::after {
+    content: "";
+    width: 6px;
+    height: 6px;
+    margin-top: -3px;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: rotate(45deg);
+    transition: transform var(--t-base);
+}
+
+.tssg-calendar-dayview__anytime[open] > .tssg-calendar-dayview__subhead::after,
+.tssg-calendar-dayview__ongoing-more[open] > .tssg-calendar-dayview__subhead::after {
+    margin-top: 3px;
+    transform: rotate(-135deg);
+}
+
+.tssg-calendar-dayview > .tssg-calendar-agenda__truncated {
+    order: 2;
+}
+
+.tssg-calendar-dayview__strip {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0 0 6px;
+}
+
+.tssg-calendar-dayview__strip--ongoing {
+    margin-bottom: 10px;
+}
+
+.tssg-calendar-dayview__subhead + .tssg-calendar-dayview__strip {
+    margin-bottom: 12px;
+}
+
+.tssg-calendar-day {
+    position: relative;
+}
+
+/* A dense day is folded by the hour on a phone (the agenda's hour
+   groups, drawn after the grid), so its flat list steps aside. */
+.tssg-calendar-day.is-empty,
+.tssg-calendar-day.is-folded,
+.tssg-calendar-day__rail,
+.tssg-calendar-day__item--chip,
+.tssg-calendar-day__now {
+    display: none;
+}
+
+.tssg-calendar-day__lanes {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.tssg-calendar-dayview__folds > .tssg-calendar-agenda__hour:first-child {
+    margin-top: 0;
+}
+
+/* The grid's "+N": a native <details>, its list a popover beside it. */
+.tssg-calendar-day__more {
+    position: relative;
+    height: 100%;
+}
+
+.tssg-calendar-day__more-label {
+    display: flex;
+    justify-content: center;
+    height: 100%;
+    min-height: 24px;
+    padding: 4px 0 0;
+    border: 1px dashed var(--text-faint);
+    border-radius: var(--radius);
+    background: var(--white);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 16px;
+    color: var(--navy);
+    cursor: pointer;
+    list-style: none;
+    transition: background var(--t-base), color var(--t-base);
+}
+
+.tssg-calendar-day__more-label::-webkit-details-marker {
+    display: none;
+}
+
+.tssg-calendar-day__more-label:hover {
+    background: var(--fog);
+}
+
+.tssg-calendar-day__more[open] > .tssg-calendar-day__more-label {
+    border-style: solid;
+    border-color: var(--navy);
+    background: var(--navy);
+    color: var(--white);
+}
+
+.tssg-calendar-day__more-label:focus-visible {
+    outline: 2px solid var(--navy-mid);
+    outline-offset: 1px;
+}
+
+.tssg-calendar .tssg-calendar-day__more-list {
+    position: absolute;
+    top: 0;
+    right: calc(100% + 6px);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 300px;
+    max-height: min(60vh, 480px);
+    padding: 8px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--smoke);
+    border-radius: var(--radius-lg);
+    background: var(--white);
+    box-shadow: var(--shadow-lg);
+}
+
+/* ============================================================================
+   WEEK STRIP
+   Seven pills, a dot per item: the dashboard widget's day picker, and
+   the Week view's on a phone, where each pill is a link.
+   ============================================================================ */
+
+.tssg-calendar-week {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+    margin: 14px 0 16px;
+}
+
+.tssg-calendar-week__day {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 0;
+    min-height: 68px;
+    margin: 0;
+    padding: 8px 0;
+    border: 1.5px solid transparent;
+    border-radius: var(--radius-pill);
+    background: var(--fog);
+    font: inherit;
+    line-height: 1;
+    text-decoration: none;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: manipulation;
+    cursor: pointer;
+    transition: background var(--t-base), border-color var(--t-base);
+}
+
+.tssg-wrap a.tssg-calendar-week__day,
+.tssg-wrap a.tssg-calendar-week__day:visited,
+.tssg-wrap a.tssg-calendar-week__day:hover,
+.tssg-wrap a.tssg-calendar-week__day:focus {
+    color: var(--navy);
+    text-decoration: none;
+}
+
+.tssg-wrap a.tssg-calendar-week__day:focus,
+.tssg-wrap a.tssg-calendar-week__day:focus-visible,
+.tssg-wrap a.tssg-calendar-week__day:active {
+    border-radius: var(--radius-pill);
+}
+
+@media (hover: hover) {
+    .tssg-calendar-week__day:hover {
+        background: var(--smoke);
+    }
+}
+
+.tssg-calendar-week__day:focus-visible {
+    outline: 2px solid var(--navy-mid);
+    outline-offset: 2px;
+}
+
+.tssg-calendar-week__weekday {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.tssg-calendar-week__number {
+    font-size: 17px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--navy);
+}
+
+/* A fixed height, so a day without dots lines up with one that has. */
+.tssg-calendar-week__dots {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    height: 6px;
+}
+
+.tssg-calendar-week__dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--navy);
+}
+
+.tssg-calendar-week__dot--plus {
+    width: auto;
+    height: auto;
+    border-radius: 0;
+    background: none;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--navy);
+}
+
+.tssg-calendar-week__dot--plus::before {
+    content: "+";
+}
+
+.tssg-calendar-week__day.is-today {
+    border-color: var(--gold);
+    background: var(--white);
+}
+
+.tssg-calendar-week__day.is-today .tssg-calendar-week__weekday {
+    color: var(--gold-text);
+}
+
+.tssg-calendar-week__day.is-selected {
+    border-color: var(--navy);
+    background: var(--navy);
+    box-shadow: var(--shadow-sm);
+}
+
+.tssg-calendar-week__day.is-selected.is-today {
+    border-color: var(--gold);
+}
+
+.tssg-calendar-week__day.is-selected .tssg-calendar-week__weekday {
+    color: rgba(255, 255, 255, 0.7);
+}
+
+.tssg-calendar-week__day.is-selected .tssg-calendar-week__number {
+    color: var(--white);
+}
+
+.tssg-calendar-week__day.is-selected .tssg-calendar-week__dot {
+    background: var(--gold-light);
+}
+
+.tssg-calendar-week__day.is-selected .tssg-calendar-week__dot--plus {
+    background: none;
+    color: var(--gold-light);
+}
+
+/* ============================================================================
+   MONTH
+   ============================================================================ */
+
+.tssg-calendar-month__grid {
+    overflow: hidden;
+    border: 1px solid var(--smoke);
+    border-radius: var(--radius-lg);
+    background: var(--white);
+}
+
+.tssg-calendar-month__weekdays,
+.tssg-calendar-month__week {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.tssg-calendar-month__weekdays {
+    border-bottom: 1px solid var(--smoke);
+    background: var(--fog);
+}
+
+.tssg-calendar-month__weekday {
+    padding: 7px 0;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    text-align: center;
+}
+
+.tssg-calendar-month__week {
+    position: relative;
+}
+
+.tssg-calendar-month__week + .tssg-calendar-month__week {
+    border-top: 1px solid var(--smoke);
+}
+
+/* Each cell leaves room at its foot for the week's bar lanes. */
+.tssg-calendar-month__cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    min-height: 50px;
+    padding: 5px 0 calc(var(--cal-bar-rows, 0) * 16px + 6px);
+    border-left: 1px solid var(--smoke);
+    text-decoration: none;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: manipulation;
+    transition: background var(--t-base);
+}
+
+.tssg-calendar-month__cell:first-child {
+    border-left: 0;
+}
+
+.tssg-wrap a.tssg-calendar-month__cell,
+.tssg-wrap a.tssg-calendar-month__cell:visited,
+.tssg-wrap a.tssg-calendar-month__cell:hover,
+.tssg-wrap a.tssg-calendar-month__cell:focus {
+    color: var(--text-primary);
+    text-decoration: none;
+}
+
+/* Hover takes its own tint, so it never reads as a day of the next
+   month, and only where a pointer hovers: a tap that reloads the grid
+   would otherwise light whichever new cell lands under the finger. */
+@media (hover: hover) {
+    .tssg-calendar-month__cell:hover {
+        background: var(--teal-pale);
+    }
+}
+
+.tssg-wrap a.tssg-calendar-month__cell:focus-visible {
+    outline: 2px solid var(--navy-mid);
+    outline-offset: -2px;
+    box-shadow: none;
+}
+
+.tssg-calendar-month__number {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border: 1.5px solid transparent;
+    border-radius: 50%;
+    font-size: 13px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+}
+
+.tssg-calendar-month__cell.is-outside {
+    background: var(--fog);
+}
+
+.tssg-wrap a.tssg-calendar-month__cell.is-outside {
+    color: var(--text-muted);
+}
+
+.tssg-calendar-month__cell.is-today .tssg-calendar-month__number {
+    border-color: var(--gold);
+    font-weight: 700;
+    color: var(--navy);
+}
+
+.tssg-calendar-month__cell.is-selected .tssg-calendar-month__number {
+    background: var(--navy);
+    border-color: var(--navy);
+    color: var(--white);
+}
+
+/* A fixed height, so a cell with the plus lines up with one without. */
+.tssg-calendar-month__dots {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    height: 6px;
+}
+
+.tssg-calendar-month__dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--teal);
+}
+
+/* Past three, a plus: a busy day reads busier than a light one. */
+.tssg-calendar-month__dot--plus {
+    width: auto;
+    height: auto;
+    border-radius: 0;
+    background: none;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--teal-text);
+}
+
+.tssg-calendar-month__dot--plus::before {
+    content: "+";
+}
+
+.tssg-calendar-month__count {
+    display: none;
+}
+
+/* Bars run along the foot of the week, over the cells' padding. On a
+   phone they are a picture only: a 14px bar is no tap target, so the
+   tap goes through to the day, whose agenda lists the span. */
+.tssg-calendar-month__bars {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 5px;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-auto-rows: 14px;
+    row-gap: 2px;
+    pointer-events: none;
+}
+
+/* A multi-day item across the days it covers, in the month's weeks
+   and the Week view's top strip (PacksSpanBars places them); each
+   view's band sets the row height. */
+.tssg-calendar-bar {
+    --cal-kind: var(--slate);
+    grid-column: var(--cal-from) / span var(--cal-span);
+    grid-row: var(--cal-row);
+    min-width: 0;
+    margin: 0 3px;
+    padding: 0 5px;
+    border: 0;
+    border-radius: 4px;
+    background: var(--cal-kind);
+    font: inherit;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 14px;
+    color: var(--white);
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+
+.tssg-calendar-bar--visit   { --cal-kind: var(--cal-visit); }
+.tssg-calendar-bar--project { --cal-kind: var(--cal-project); }
+.tssg-calendar-bar--meeting { --cal-kind: var(--cal-meeting); }
+.tssg-calendar-bar--task    { --cal-kind: var(--cal-task); }
+
+.tssg-calendar-bar.is-muted {
+    opacity: 0.45;
+}
+
+.tssg-calendar-bar--continues-before {
+    margin-left: 0;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+}
+
+.tssg-calendar-bar--continues-after {
+    margin-right: 0;
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+.tssg-calendar-bar--more {
+    justify-self: start;
+    background: var(--smoke);
+    color: var(--navy);
+}
+
+.tssg-calendar-bar:focus-visible {
+    outline: 2px solid var(--navy-mid);
+    outline-offset: 1px;
+}
+
+.tssg-calendar-month__truncated {
+    margin: 12px 0 0;
+}
+
+.tssg-calendar-month__panel {
+    margin-top: 18px;
+    /* A tapped day scrolls its agenda here (calendar.js); this clears
+       the sticky admin header, which is taller on a phone. */
+    scroll-margin-top: 140px;
+}
+
+@media (min-width: 783px) {
+    .tssg-calendar-month__panel {
+        scroll-margin-top: 110px;
+    }
+}
+
+.tssg-calendar-month__panel .tssg-calendar-agenda__label:focus {
+    outline: none;
+}
+
+.tssg-calendar-month__panel .tssg-calendar-agenda__label:focus-visible {
+    outline: 2px solid var(--navy-mid);
+    outline-offset: 2px;
+}
+
+/* ============================================================================
+   WEEK
+   Seven columns of the day grid on a desktop; on a phone the week
+   strip and the picked day's agenda under it. Both are drawn, and
+   the width picks one.
+   ============================================================================ */
+
+.tssg-calendar-weekview__board {
+    display: none;
+}
+
+.tssg-calendar-weekview__phone .tssg-calendar-week {
+    margin-top: 4px;
+}
+
+/* A tapped pill scrolls its agenda here (calendar.js); this clears
+   the sticky admin header. */
+.tssg-calendar-weekview__panel {
+    scroll-margin-top: 140px;
+}
+
+.tssg-calendar-weekview__panel .tssg-calendar-agenda__label:focus {
+    outline: none;
+}
+
+.tssg-calendar-weekview__panel .tssg-calendar-agenda__label:focus-visible {
+    outline: 2px solid var(--navy-mid);
+    outline-offset: 2px;
+}
+
+/* ============================================================================
+   DETAIL SHEET
+   A bottom sheet on a phone (grip, scrim, slides up, swipes down);
+   a popover card docked right on a desktop. TSSGModalSwipe shows and
+   hides the root and adds .swipe-closing to the panel on a swipe.
+   ============================================================================ */
+
+.tssg-calendar-sheet {
+    position: fixed;
+    inset: 0;
+    z-index: 99991;
+}
+
+.tssg-calendar-sheet__scrim {
+    position: absolute;
+    inset: 0;
+    background: var(--scrim);
+    animation: tssgCalendarFade 0.2s ease-out;
+}
+
+.tssg-calendar-sheet__panel {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    max-height: 85vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding: 10px 18px calc(20px + env(safe-area-inset-bottom, 0px));
+    border-radius: 16px 16px 0 0;
+    background: var(--white);
+    box-shadow: var(--shadow-modal);
+    color: var(--text-primary);
+    animation: tssgCalendarSheetUp 0.25s ease-out;
+
+    /* What the panel scrolls into view, an opened field form or a
+       status line, stops clear of the sticky bar and its close button
+       above and of the actions footer below, at its two-row height
+       (a note over the buttons). */
+    scroll-padding: 56px 0 calc(104px + env(safe-area-inset-bottom, 0px));
+}
+
+.tssg-calendar-sheet__panel.swipe-closing {
+    animation: tssgCalendarSheetDown 0.3s ease-in forwards;
+}
+
+/* The grip and the close button stay at the top while the panel
+   scrolls. The bar spans the panel's padding, so it covers what
+   scrolls under it edge to edge, and sticks past that padding to the
+   panel's very top (sticky offsets count from inside the padding);
+   the button hangs from it into the item's kind row
+   (.tssg-calendar-detail__top), which sticks right under the bar, so
+   the two make one opaque band as tall as the button and nothing
+   scrolls under the button itself. */
+.tssg-calendar-sheet__bar {
+    position: sticky;
+    top: -10px;
+    z-index: 2;
+    height: 20px;
+    margin: -10px -18px 0;
+    padding-top: 10px;
+    background: var(--white);
+}
+
+.tssg-calendar-sheet__grip {
+    display: block;
+    width: 38px;
+    height: 4px;
+    margin: 0 auto 6px;
+    border-radius: var(--radius-pill);
+    background: var(--smoke);
+}
+
+.tssg-calendar-sheet__close {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--white);
+    font-size: 0;
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+
+/* A drawn cross, so the button needs no icon font. */
+.tssg-calendar-sheet__close::before,
+.tssg-calendar-sheet__close::after {
+    content: "";
+    position: absolute;
+    width: 16px;
+    height: 1.5px;
+    background: currentColor;
+    transform: rotate(45deg);
+}
+
+.tssg-calendar-sheet__close::after {
+    transform: rotate(-45deg);
+}
+
+.tssg-calendar-sheet__close:hover {
+    background: var(--fog);
+    color: var(--navy);
+}
+
+.tssg-calendar-sheet__close:focus-visible {
+    outline: 2px solid var(--navy-mid);
+    outline-offset: -2px;
+}
+
+.tssg-calendar-sheet__loading,
+.tssg-calendar-sheet__error {
+    margin: 28px 0;
+    font-size: 14px;
+    text-align: center;
+    color: var(--text-muted);
+}
+
+.tssg-calendar-sheet__error {
+    color: var(--error-text);
+}
+
+@keyframes tssgCalendarFade {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+@keyframes tssgCalendarSheetUp {
+    from { transform: translateY(100%); }
+    to   { transform: translateY(0); }
+}
+
+@keyframes tssgCalendarSheetDown {
+    to { transform: translateY(100%); }
+}
+
+/* ============================================================================
+   DETAIL
+   The sheet's body, one article per item.
+   ============================================================================ */
+
+.tssg-calendar-detail {
+    --cal-kind: var(--slate);
+    --cal-kind-pale: var(--smoke);
+    --cal-kind-text: var(--slate);
+}
+
+.tssg-calendar-detail--visit {
+    --cal-kind: var(--cal-visit);
+    --cal-kind-pale: var(--teal-pale);
+    --cal-kind-text: var(--teal-text);
+}
+
+.tssg-calendar-detail--meeting {
+    --cal-kind: var(--cal-meeting);
+    --cal-kind-pale: var(--gold-pale);
+    --cal-kind-text: var(--gold-text);
+}
+
+.tssg-calendar-detail--task {
+    --cal-kind: var(--cal-task);
+    --cal-kind-pale: var(--navy-pale);
+    --cal-kind-text: var(--navy);
+}
+
+.tssg-calendar-detail--project {
+    --cal-kind: var(--cal-project);
+    --cal-kind-pale: var(--purple-pale);
+    --cal-kind-text: var(--purple-text);
+}
+
+/* The kind pill's row: sticks under the sheet's bar, edge to edge,
+   down to the close button's foot (the bar's 20px and this row's 32px
+   make the button's 52px), with the button's corner kept clear. */
+.tssg-calendar-detail__top {
+    position: sticky;
+    top: 10px;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    height: 32px;
+    margin: 0 -18px;
+    padding: 0 62px 0 18px;
+    background: var(--white);
+}
+
+.tssg-calendar-detail__head {
+    padding: 0 0 14px;
+    border-bottom: 1px solid var(--smoke);
+}
+
+.tssg-calendar-detail__kind {
+    display: inline-block;
+    margin: 0;
+    padding: 2px 9px;
+    border-radius: var(--radius-pill);
+    background: var(--cal-kind-pale);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--cal-kind-text);
+}
+
+.tssg-calendar-sheet .tssg-calendar-detail__title {
+    margin: 0 0 4px;
+    padding: 0;
+    font-family: var(--font-ui);
+    font-size: 19px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--text-primary);
+}
+
+.tssg-calendar-detail__title:focus {
+    outline: none;
+}
+
+/* Underlined at rest: on a phone there is no hover to show it is a
+   link, and for a visit with no action it is the only way to its
+   page. Gold, so it reads apart from the teal links out. */
+.tssg-wrap a.tssg-calendar-detail__title-link,
+.tssg-wrap a.tssg-calendar-detail__title-link:visited {
+    color: var(--navy);
+    text-decoration: underline;
+    text-decoration-color: rgba(192, 154, 69, 0.55);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 4px;
+}
+
+.tssg-wrap a.tssg-calendar-detail__title-link:hover {
+    color: var(--navy-mid);
+    text-decoration-color: var(--gold);
+}
+
+.tssg-calendar-detail__when {
+    margin: 0 0 8px;
+    font-size: 14px;
+    color: var(--text-secondary);
+}
+
+.tssg-calendar-detail__status {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: var(--radius-pill);
+    background: var(--smoke);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--slate);
+}
+
+.tssg-calendar-detail__status--completed,
+.tssg-calendar-detail__status--complete,
+.tssg-calendar-detail__status--accepted {
+    background: var(--success-pale);
+    color: var(--success);
+}
+
+.tssg-calendar-detail__status--scheduled,
+.tssg-calendar-detail__status--active,
+.tssg-calendar-detail__status--open {
+    background: var(--teal-pale);
+    color: var(--teal-text);
+}
+
+.tssg-calendar-detail__status--pending,
+.tssg-calendar-detail__status--rescheduled {
+    background: var(--gold-pale);
+    color: var(--gold-text);
+}
+
+.tssg-calendar-detail__status--cancelled,
+.tssg-calendar-detail__status--rejected {
+    background: var(--error-pale);
+    color: var(--error-text);
+}
+
+.tssg-calendar-detail__facts {
+    margin: 0;
+    padding: 6px 0;
+}
+
+.tssg-calendar-detail__fact {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--fog);
+}
+
+.tssg-calendar-detail__fact dt {
+    margin: 0 0 2px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.tssg-calendar-detail__fact dd {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+}
+
+/* Map and phone links: a full-height tap, teal like every link out.
+   The negative margin gives the tap height back to the fact's own
+   padding, so a link sits as close under its label as plain text. */
+.tssg-calendar-detail__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin: -10px 0;
+    font-weight: 500;
+}
+
+.tssg-wrap a.tssg-calendar-detail__link,
+.tssg-wrap a.tssg-calendar-detail__link:visited {
+    color: var(--teal-text);
+    text-decoration: underline;
+    text-decoration-color: rgba(78, 143, 138, 0.4);
+    text-underline-offset: 3px;
+}
+
+.tssg-wrap a.tssg-calendar-detail__link:hover {
+    color: var(--teal);
+}
+
+.tssg-calendar-detail__text {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--text-primary);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.tssg-calendar-detail__section {
+    padding: 14px 0 4px;
+}
+
+.tssg-calendar-sheet .tssg-calendar-detail__section-title {
+    margin: 0 0 8px;
+    padding: 0;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.tssg-calendar-detail__logs {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.tssg-calendar-detail__log {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: var(--radius);
+    background: var(--white);
+    box-shadow: var(--shadow-xs), 0 3px 10px rgba(27, 45, 79, 0.06);
+}
+
+.tssg-calendar-detail__log + .tssg-calendar-detail__log {
+    margin-top: 8px;
+}
+
+.tssg-calendar-detail__log-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 10px;
+    margin: 0 0 4px;
+    font-size: 12px;
+}
+
+.tssg-calendar-detail__log-date {
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.tssg-calendar-detail__log-author {
+    color: var(--text-secondary);
+}
+
+.tssg-calendar-detail__log-notes {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-primary);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.tssg-calendar-detail__empty {
+    margin: 0;
+    font-size: 13px;
+    font-style: italic;
+    color: var(--text-muted);
+}
+
+/* The actions stay at the foot of the panel while it scrolls, so the
+   log button is in reach however long the sheet. The footer spans
+   the panel's padding and takes over its bottom padding, so it meets
+   the panel's edge and keeps clear of a phone's home bar. */
+.tssg-calendar-detail__actions {
+    position: sticky;
+    bottom: calc(-20px - env(safe-area-inset-bottom, 0px));
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 16px -18px calc(-20px - env(safe-area-inset-bottom, 0px));
+    padding: 12px 18px calc(14px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--smoke);
+    background: var(--white);
+}
+
+.tssg-calendar-detail__actions .tssg-btn {
+    flex: 1 1 auto;
+    min-height: 44px;
+    font-size: 14px;
+}
+
+.tssg-calendar-detail__note {
+    flex: 1 1 100%;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+/* A refused Create log says why inside the footer, under the button. */
+.tssg-calendar-detail__actions .tssg-calendar-sheet__error {
+    flex: 1 1 100%;
+    margin: 0;
+    font-size: 13px;
+    text-align: left;
+}
+
+/* ============================================================================
+   DESKTOP (783px and up)
+   ============================================================================ */
+
+@media (min-width: 783px) {
+
+    .tssg-calendar--page {
+        padding: 8px 0 80px;
+    }
+
+    .tssg-calendar__panel {
+        padding: 4px 22px 22px;
+    }
+
+    /* -- Nav: one line, range on the left, tools on the right -- */
+
+    /* One line where it fits; on a narrow desktop the tools wrap
+       under the range, still flush right. */
+    .tssg-calendar-nav {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px 16px;
+        margin: 16px 0 22px;
+    }
+
+    .tssg-calendar-nav__range {
+        flex: 0 1 auto;
+        min-width: 0;
+    }
+
+    .tssg-calendar .tssg-calendar-nav__label {
+        min-width: 220px;
+        font-size: 24px;
+    }
+
+    .tssg-calendar-nav__step {
+        flex-basis: 40px;
+        width: 40px;
+        height: 40px;
+    }
+
+    .tssg-calendar-nav__tools {
+        flex: 0 0 auto;
+        flex-wrap: nowrap;
+        margin: 0 0 0 auto;
+    }
+
+    .tssg-calendar-nav__today,
+    .tssg-calendar-nav__show {
+        min-height: 40px;
+    }
+
+    .tssg-calendar-nav__views {
+        flex: 0 0 auto;
+    }
+
+    .tssg-calendar-nav__views .tssg-segmented-toggle__option {
+        flex: 0 0 auto;
+        min-width: 76px;
+        min-height: 34px;
+        padding: 0 16px;
+    }
+
+    .tssg-calendar-scope {
+        flex: 0 0 auto;
+    }
+
+    .tssg-calendar-scope .tssg-calendar-scope__select {
+        min-height: 40px;
+        max-width: 220px;
+    }
+
+    .tssg-calendar-menu {
+        left: auto;
+        right: 0;
+        width: 320px;
+    }
+
+    /* -- Add to a day: a card under its '+' -- */
+
+    /* The add menu is placed against the root. */
+    .tssg-calendar {
+        position: relative;
+    }
+
+    .tssg-calendar-add-menu {
+        position: absolute;
+        z-index: 41;
+        top: var(--cal-add-top, 0);
+        left: var(--cal-add-left, 0);
+        right: auto;
+        bottom: auto;
+        width: 220px;
+        padding: 6px 0;
+        border-bottom: 1px solid var(--smoke);
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-lg);
+        animation: tssgCalendarPop 0.15s ease-out;
+    }
+
+    .tssg-calendar-add-menu__day {
+        margin-top: 6px;
+    }
+
+    .tssg-calendar-add-menu__item {
+        min-height: 44px;
+        font-size: 14px;
+    }
+
+    /* -- Rows -- */
+
+    .tssg-calendar-row__time {
+        flex-basis: 66px;
+    }
+
+    /* -- Day: the hour grid -- */
+
+    .tssg-calendar-dayview {
+        display: block;
+    }
+
+    /* Past three ongoing rows the desktop folds the rest under
+       "+N ongoing", so the hour grid stays on the first screen. */
+    .tssg-calendar-dayview__strip--ongoing > li.is-chipped {
+        display: none;
+    }
+
+    .tssg-calendar-dayview__ongoing-more {
+        display: block;
+        margin: -4px 0 6px;
+    }
+
+    /* auto-fit lets a short strip span the row rather than keep empty
+       tracks beside one cut-off card; min() keeps a narrow container
+       from overflowing. */
+    .tssg-calendar-dayview__strip:not(.tssg-calendar-dayview__strip--ongoing) {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+    }
+
+    .tssg-calendar-dayview__folds {
+        display: none;
+    }
+
+    /* The grid is a card; its height is the hours it spans, plus the
+       12px of padding that keeps the first and last labels inside. */
+    .tssg-calendar-day,
+    .tssg-calendar-day.is-empty,
+    .tssg-calendar-day.is-folded {
+        display: grid;
+        grid-template-columns: var(--cal-rail) minmax(0, 1fr);
+        height: calc(var(--cal-minutes) * var(--cal-hour) / 60 + 24px);
+        margin-top: 14px;
+        padding: 12px 0;
+        border: 1px solid var(--smoke);
+        border-radius: var(--radius-lg);
+        background: var(--white);
+    }
+
+    .tssg-calendar-day__rail {
+        display: block;
+        position: relative;
+    }
+
+    .tssg-calendar-day__hour {
+        position: absolute;
+        top: calc(var(--cal-top) * var(--cal-hour) / 60);
+        right: 10px;
+        font-size: 11px;
+        font-variant-numeric: tabular-nums;
+        line-height: 1;
+        color: var(--text-muted);
+        transform: translateY(-50%);
+        white-space: nowrap;
+    }
+
+    /* A line on every hour, a fainter one on the half hour. */
+    .tssg-calendar-day__lanes {
+        display: block;
+        position: relative;
+        height: 100%;
+        border-left: 1px solid var(--smoke);
+        background-image:
+            linear-gradient(to bottom, var(--smoke) 1px, transparent 1px),
+            linear-gradient(to bottom, transparent calc(50% - 1px), var(--fog) calc(50% - 1px), var(--fog) 50%, transparent 50%);
+        background-size: 100% var(--cal-hour);
+        background-repeat: repeat-y;
+    }
+
+    /* Three lanes share the width; a cluster with a chip gives the
+       chip column its room first (--cal-gutter). */
+    .tssg-calendar-day__item {
+        --cal-room: calc(100% - 8px - var(--cal-gutter, 0) * var(--cal-chip));
+        position: absolute;
+        top: calc(var(--cal-top) * var(--cal-hour) / 60);
+        left: calc(4px + var(--cal-lane) * var(--cal-room) / var(--cal-lanes));
+        width: calc(var(--cal-room) / var(--cal-lanes) - 4px);
+        height: calc(var(--cal-span) * var(--cal-hour) / 60);
+        min-height: 24px;
+        padding: 1px 0;
+    }
+
+    .tssg-calendar-day__item.is-chipped {
+        display: none;
+    }
+
+    /* Above the now line, so its open list covers it. */
+    .tssg-calendar-day__item--chip {
+        display: block;
+        z-index: 4;
+        left: auto;
+        right: 4px;
+        width: calc(var(--cal-chip) - 4px);
+    }
+
+    /* A row on the grid keeps its parts but fits its block: the start
+       time only, smaller type, and whatever does not fit is cut. A
+       block is a time on the grid rather than a card in a list, so it
+       takes its kind's pale tint and border in place of the dot. The
+       rows in a chip's list are full rows, so these reach only a
+       block's own. */
+    .tssg-calendar-day__item > .tssg-calendar-row {
+        align-items: flex-start;
+        gap: 6px;
+        height: 100%;
+        min-height: 0;
+        padding: 3px 6px;
+        overflow: hidden;
+        border-color: var(--cal-kind);
+        background: var(--cal-kind-pale);
+        box-shadow: none;
+    }
+
+    .tssg-calendar-day__item > .tssg-calendar-row::before {
+        display: none;
+    }
+
+    .tssg-calendar-day__item > .tssg-calendar-row:hover {
+        background: var(--cal-kind-pale);
+        box-shadow: var(--shadow-sm);
+    }
+
+    .tssg-calendar-day__item > .tssg-calendar-row.is-tentative {
+        border-style: dashed;
+    }
+
+    .tssg-calendar-day__item > .tssg-calendar-row.is-muted {
+        border-color: var(--smoke);
+        background: var(--fog);
+    }
+
+    .tssg-calendar-day__item > .tssg-calendar-row .tssg-calendar-row__time {
+        flex: 0 0 auto;
+        font-size: 11px;
+        line-height: 16px;
+    }
+
+    .tssg-calendar-day__item > .tssg-calendar-row .tssg-calendar-row__end {
+        display: none;
+    }
+
+    .tssg-calendar-day__item > .tssg-calendar-row .tssg-calendar-row__title {
+        font-size: 12px;
+        line-height: 16px;
+    }
+
+    .tssg-calendar-day__item > .tssg-calendar-row .tssg-calendar-row__meta {
+        font-size: 11px;
+        line-height: 15px;
+    }
+
+    .tssg-calendar-day__item > .tssg-calendar-row .tssg-calendar-row__badge,
+    .tssg-calendar-day__item > .tssg-calendar-row .tssg-calendar-row__flag {
+        padding: 0 7px;
+        font-size: 10px;
+        line-height: 16px;
+    }
+
+    /* On a tinted block the tag stands on white, as the badges do. */
+    .tssg-calendar-day__item > .tssg-calendar-row .tssg-calendar-row__flag {
+        background: var(--white);
+    }
+
+    .tssg-calendar-day__now {
+        display: block;
+        position: absolute;
+        z-index: 3;
+        left: var(--cal-rail);
+        right: 0;
+        top: calc(12px + var(--cal-now) * var(--cal-hour) / 60);
+        height: 2px;
+        margin-top: -1px;
+        background: var(--error);
+        pointer-events: none;
+    }
+
+    .tssg-calendar-day__now::before {
+        content: "";
+        position: absolute;
+        left: -5px;
+        top: -4px;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--error);
+    }
+
+    /* -- Week strip: roomier pills -- */
+
+    .tssg-calendar-week {
+        gap: 8px;
+        margin: 18px 0 18px;
+    }
+
+    .tssg-calendar-week__day,
+    .tssg-wrap a.tssg-calendar-week__day:focus,
+    .tssg-wrap a.tssg-calendar-week__day:focus-visible,
+    .tssg-wrap a.tssg-calendar-week__day:active {
+        min-height: 72px;
+        border-radius: var(--radius-lg);
+    }
+
+    .tssg-calendar-week__number {
+        font-size: 19px;
+    }
+
+    /* -- Month: roomier cells, number top left, a count beside the dots -- */
+
+    .tssg-calendar-month__cell {
+        align-items: flex-start;
+        min-height: 96px;
+        padding: 6px 8px calc(var(--cal-bar-rows, 0) * 18px + 8px);
+    }
+
+    .tssg-calendar-month__number {
+        width: 30px;
+        height: 30px;
+        font-size: 14px;
+    }
+
+    .tssg-calendar-month__dots {
+        padding-left: 4px;
+    }
+
+    .tssg-calendar-month__count {
+        display: block;
+        padding-left: 4px;
+        font-size: 12px;
+        color: var(--text-secondary);
+    }
+
+    /* The band stays see-through to taps, so an empty stretch of it
+       still opens the day beneath; only the bars and the marker
+       take them. */
+    .tssg-calendar-month__bars {
+        bottom: 6px;
+        grid-auto-rows: 16px;
+    }
+
+    .tssg-calendar-month__bars .tssg-calendar-bar {
+        font-size: 11px;
+        line-height: 16px;
+        pointer-events: auto;
+    }
+
+    /* -- Week: the board, seven columns under one rail -- */
+
+    .tssg-calendar-weekview__phone {
+        display: none;
+    }
+
+    .tssg-calendar-weekview__board {
+        --cal-chip: 26px;
+        --cal-rail: 64px;
+        display: block;
+        margin-top: 14px;
+        border: 1px solid var(--smoke);
+        border-radius: var(--radius-lg);
+        background: var(--white);
+    }
+
+    .tssg-calendar-weekview__heads,
+    .tssg-calendar-weekview__anytime,
+    .tssg-calendar-weekview__grid {
+        display: grid;
+        grid-template-columns: var(--cal-rail) repeat(7, minmax(0, 1fr));
+    }
+
+    /* The headings stay in sight under the admin header while the
+       hours scroll beneath them (calendar.js publishes its height). */
+    .tssg-calendar-weekview__heads {
+        position: sticky;
+        top: var(--tssg-sticky-top, 0px);
+        z-index: 5;
+        border-bottom: 1px solid var(--smoke);
+        border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+        background: var(--white);
+    }
+
+    .tssg-calendar-weekview__head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px;
+        min-width: 0;
+        padding: 8px 6px 8px 8px;
+        border-left: 1px solid var(--smoke);
+    }
+
+    .tssg-calendar-weekview__date {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+        padding: 2px 6px 2px 2px;
+        border-radius: var(--radius-pill);
+        text-decoration: none;
+        transition: background var(--t-base);
+    }
+
+    .tssg-wrap a.tssg-calendar-weekview__date,
+    .tssg-wrap a.tssg-calendar-weekview__date:visited,
+    .tssg-wrap a.tssg-calendar-weekview__date:hover,
+    .tssg-wrap a.tssg-calendar-weekview__date:focus {
+        color: var(--navy);
+        text-decoration: none;
+    }
+
+    .tssg-wrap a.tssg-calendar-weekview__date:hover {
+        background: var(--fog);
+    }
+
+    .tssg-calendar-weekview__weekday {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+    }
+
+    .tssg-calendar-weekview__number {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 30px;
+        height: 30px;
+        border: 1.5px solid transparent;
+        border-radius: 50%;
+        font-size: 16px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        color: var(--navy);
+    }
+
+    .tssg-calendar-weekview__head.is-today .tssg-calendar-weekview__number {
+        border-color: var(--gold);
+    }
+
+    .tssg-calendar-weekview__head.is-today .tssg-calendar-weekview__weekday {
+        color: var(--gold-text);
+    }
+
+    .tssg-calendar-weekview__head .tssg-calendar-add {
+        width: 28px;
+        height: 28px;
+    }
+
+    .tssg-calendar-weekview__head .tssg-calendar-add__mark {
+        width: 12px;
+        height: 12px;
+    }
+
+    .tssg-calendar-weekview__head .tssg-calendar-add__mark::before {
+        top: 5px;
+    }
+
+    .tssg-calendar-weekview__head .tssg-calendar-add__mark::after {
+        left: 5px;
+    }
+
+    /* Multi-day visits and projects, once each, across the days they
+       cover. */
+    .tssg-calendar-weekview__spans {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        grid-auto-rows: 18px;
+        row-gap: 3px;
+        margin-left: var(--cal-rail);
+        padding: 6px 0;
+        border-bottom: 1px solid var(--smoke);
+    }
+
+    .tssg-calendar-weekview__spans .tssg-calendar-bar {
+        font-size: 11px;
+        line-height: 18px;
+    }
+
+    /* Untimed rows, a short list per day: the title only, the kind
+       stripe saying what it is. */
+    .tssg-calendar-weekview__anytime {
+        border-bottom: 1px solid var(--smoke);
+    }
+
+    .tssg-calendar-weekview__anytime-label {
+        align-self: start;
+        padding: 11px 10px 0 0;
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        text-align: right;
+        color: var(--text-muted);
+    }
+
+    .tssg-calendar-weekview__cell {
+        min-width: 0;
+        padding: 6px 4px;
+        border-left: 1px solid var(--smoke);
+    }
+
+    .tssg-calendar-weekview__list {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .tssg-calendar-weekview__cell .tssg-calendar-row {
+        gap: 6px;
+        min-height: 0;
+        padding: 4px 6px;
+        box-shadow: var(--shadow-xs);
+    }
+
+    .tssg-calendar-weekview__cell .tssg-calendar-row::before {
+        flex-basis: 8px;
+        width: 8px;
+        height: 8px;
+    }
+
+    .tssg-calendar-weekview__cell .tssg-calendar-row__time,
+    .tssg-calendar-weekview__cell .tssg-calendar-row__meta,
+    .tssg-calendar-weekview__cell .tssg-calendar-row__badge,
+    .tssg-calendar-weekview__cell .tssg-calendar-row__flag {
+        display: none;
+    }
+
+    .tssg-calendar-weekview__cell .tssg-calendar-row__title {
+        font-size: 11px;
+        line-height: 15px;
+    }
+
+    .tssg-calendar-weekview__more {
+        margin-top: 4px;
+    }
+
+    .tssg-calendar-weekview__more-label {
+        padding: 2px 4px;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--navy);
+        cursor: pointer;
+        list-style: none;
+    }
+
+    .tssg-calendar-weekview__more-label::-webkit-details-marker {
+        display: none;
+    }
+
+    .tssg-calendar-weekview__more[open] > .tssg-calendar-weekview__more-label {
+        margin-bottom: 4px;
+    }
+
+    /* The hours, one grid for the week, each column its own lanes. */
+    .tssg-calendar-weekview__grid {
+        height: calc(var(--cal-minutes) * var(--cal-hour) / 60 + 24px);
+        padding: 12px 0;
+    }
+
+    .tssg-calendar-weekview__col {
+        position: relative;
+        min-width: 0;
+    }
+
+    .tssg-calendar-weekview__col.is-today > .tssg-calendar-day__lanes {
+        background-color: rgba(192, 154, 69, 0.06);
+    }
+
+    .tssg-calendar-weekview__col > .tssg-calendar-day__now {
+        left: 0;
+        top: calc(var(--cal-now) * var(--cal-hour) / 60);
+    }
+
+    /* A column is narrow: a block stacks its start over its title and
+       drops the rest, which its sheet holds. */
+    .tssg-calendar-weekview__col .tssg-calendar-day__item > .tssg-calendar-row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+        padding: 2px 4px 2px 6px;
+    }
+
+    .tssg-calendar-weekview__col .tssg-calendar-day__item > .tssg-calendar-row .tssg-calendar-row__time {
+        flex: 0 0 auto;
+        font-size: 10px;
+        line-height: 14px;
+    }
+
+    .tssg-calendar-weekview__col .tssg-calendar-day__item > .tssg-calendar-row .tssg-calendar-row__title {
+        font-size: 11px;
+        line-height: 14px;
+    }
+
+    .tssg-calendar-weekview__col .tssg-calendar-day__item > .tssg-calendar-row .tssg-calendar-row__meta,
+    .tssg-calendar-weekview__col .tssg-calendar-day__item > .tssg-calendar-row .tssg-calendar-row__badge,
+    .tssg-calendar-weekview__col .tssg-calendar-day__item > .tssg-calendar-row .tssg-calendar-row__flag {
+        display: none;
+    }
+
+    /* The chip's list opens toward the middle of the week, so the
+       first days' lists never run off the panel's left edge. */
+    .tssg-calendar-weekview__col:nth-child(-n+4) .tssg-calendar-day__more-list {
+        right: auto;
+        left: calc(100% + 6px);
+    }
+
+    /* -- Detail: a popover card docked right under the header -- */
+
+    .tssg-calendar-sheet__scrim {
+        background: rgba(8, 14, 28, 0.18);
+    }
+
+    .tssg-calendar-sheet__panel {
+        top: 128px;
+        right: 24px;
+        bottom: auto;
+        left: auto;
+        width: 400px;
+        max-height: calc(100vh - 152px);
+        padding: 18px 22px 22px;
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-lg);
+        animation: tssgCalendarPop 0.18s ease-out;
+    }
+
+    .tssg-calendar-sheet__panel.swipe-closing {
+        animation: tssgCalendarFadeOut 0.2s ease-in forwards;
+    }
+
+    .tssg-calendar-sheet__bar {
+        top: -18px;
+        height: 18px;
+        margin: -18px -22px 0;
+        padding-top: 0;
+    }
+
+    .tssg-calendar-sheet__grip {
+        display: none;
+    }
+
+    .tssg-calendar-sheet__close {
+        top: 10px;
+        right: 10px;
+    }
+
+    /* Under the 18px bar, to the button's foot at 54px. */
+    .tssg-calendar-detail__top {
+        top: 0;
+        height: 36px;
+        margin: 0 -22px;
+        padding: 0 64px 0 22px;
+    }
+
+    .tssg-calendar-detail__actions {
+        bottom: -22px;
+        margin: 16px -22px -22px;
+        padding: 12px 22px 18px;
+    }
+
+    .tssg-calendar-detail__actions .tssg-btn {
+        flex: 0 0 auto;
+        min-height: 40px;
+    }
+}
+
+@keyframes tssgCalendarPop {
+    from { opacity: 0; transform: translateY(-6px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes tssgCalendarFadeOut {
+    to { opacity: 0; }
+}
+
+/* ============================================================================
+   REDUCED MOTION
+   ============================================================================ */
+
+@media (prefers-reduced-motion: reduce) {
+    .tssg-calendar *,
+    .tssg-calendar *::before,
+    .tssg-calendar *::after,
+    .tssg-calendar-sheet *,
+    .tssg-calendar-sheet *::before,
+    .tssg-calendar-sheet *::after {
+        transition: none !important;
+        animation: none !important;
+    }
+}

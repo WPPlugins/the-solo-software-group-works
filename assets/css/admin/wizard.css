@@ -1,0 +1,545 @@
+/* assets/css/admin/wizard.css */
+/* Copyright (c) 2026 The Solo Software Group */
+
+/*
+ * Install wizard layout: two-tier masthead, stepper progress
+ * rail, step cards, the collapsible disclosures, and the
+ * state classes wizard.js toggles. Everything rides the
+ * token palette in admin.css; field styling rides
+ * settings.css, and this file never restyles the shared
+ * components it composes.
+ *
+ * The masthead bar mirrors the CRM nav header: brand mark
+ * left, Skip setup right. In distraction-free mode
+ * wp-chrome.css insets the brand past the fixed menu handle,
+ * same as it does for the CRM header.
+ *
+ * Audience copy pairs: .w-copy-self shows by default and
+ * .w-copy-other replaces it under .is-audience-other. The
+ * profile and owner panels follow the same switch.
+ */
+
+.tssg-wizard-wrap {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 0 12px 48px;
+}
+
+/* -- Masthead: utility bar, then centered identity */
+
+.tssg-wizard-masthead-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    height: 48px;
+    padding: 0 4px;
+    border-bottom: 1px solid var(--smoke);
+}
+
+.tssg-wizard-brandmark {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.tssg-wizard-brand {
+    display: block;
+    height: 28px;
+    width: auto;
+    flex: 0 0 auto;
+}
+
+.tssg-wizard-skip-all {
+    flex: 0 0 auto;
+    background: none;
+    border: none;
+    padding: 4px;
+    color: var(--text-secondary);
+    font-size: 12px;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+    transition: color var(--t-base);
+}
+
+.tssg-wizard-skip-all:hover {
+    color: var(--gold-text);
+}
+
+.tssg-wizard-skip-all:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus);
+    border-radius: var(--radius-sm);
+}
+
+.tssg-wizard-masthead-text {
+    text-align: center;
+    padding: 16px 12px 0;
+    margin-bottom: 18px;
+}
+
+.tssg-wizard-title {
+    margin: 0 0 4px;
+    padding: 0;
+    font-family: var(--font-display);
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--navy);
+}
+
+.tssg-wizard-subtitle {
+    margin: 0;
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+
+/* -- Progress rail: labeled step chips over a completion
+   track. Phones get a single-row scroll strip with the same
+   right-edge fade as the settings tab strip (wizard.js
+   toggles is-scroll-end and centers the current chip); from
+   783px the chips lay out as a uniform grid. The track fills
+   green to the current position (wizard.js sets the width);
+   chip dots carry per-step state. Chips are buttons except
+   Done, which only completes through the Next path. */
+
+.tssg-wizard-progress {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 10px;
+    padding: 0;
+    list-style: none;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    /* Right-edge fade: signals more chips off-screen */
+    -webkit-mask-image: linear-gradient(to right,
+        #000 0, #000 calc(100% - 28px), transparent 100%);
+    mask-image: linear-gradient(to right,
+        #000 0, #000 calc(100% - 28px), transparent 100%);
+}
+
+.tssg-wizard-progress::-webkit-scrollbar {
+    display: none;
+}
+
+/* At the end of the strip there is nothing left to hint at,
+   so the fade clears; wizard.js toggles the class on scroll. */
+.tssg-wizard-progress.is-scroll-end {
+    -webkit-mask-image: none;
+    mask-image: none;
+}
+
+.tssg-wizard-progress-item {
+    display: flex;
+    flex: 0 0 auto;
+    min-width: 0;
+    margin: 0;
+}
+
+.tssg-wizard-progress-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    padding: 5px 12px;
+    background: none;
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.4;
+    text-align: left;
+    transition: background var(--t-base), color var(--t-base),
+                border-color var(--t-base);
+}
+
+@media (min-width: 783px) {
+    .tssg-wizard-progress {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 4px 10px;
+        overflow-x: visible;
+        -webkit-mask-image: none;
+        mask-image: none;
+    }
+
+    .tssg-wizard-progress-chip {
+        width: 100%;
+    }
+}
+
+button.tssg-wizard-progress-chip {
+    cursor: pointer;
+}
+
+button.tssg-wizard-progress-chip:hover {
+    background: var(--fog);
+    color: var(--navy-mid);
+}
+
+button.tssg-wizard-progress-chip:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus);
+}
+
+.tssg-wizard-progress-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--smoke);
+    box-shadow: inset 0 0 0 1px var(--text-faint);
+    flex: 0 0 auto;
+    transition: background var(--t-base), box-shadow var(--t-base);
+}
+
+.tssg-wizard-progress-label {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tssg-wizard-progress-item.is-complete .tssg-wizard-progress-chip {
+    color: var(--text-secondary);
+}
+
+.tssg-wizard-progress-item.is-complete .tssg-wizard-progress-dot {
+    background: var(--success);
+    box-shadow: none;
+}
+
+.tssg-wizard-progress-item.is-current .tssg-wizard-progress-chip {
+    background: var(--tint-navy);
+    color: var(--navy);
+    font-weight: 600;
+}
+
+.tssg-wizard-progress-item.is-current .tssg-wizard-progress-dot {
+    background: var(--gold);
+    box-shadow: none;
+}
+
+.tssg-wizard-progress-track {
+    height: 3px;
+    background: var(--smoke);
+    border-radius: var(--radius-pill);
+    margin: 0 0 22px;
+    overflow: hidden;
+}
+
+.tssg-wizard-progress-track-fill {
+    display: block;
+    height: 100%;
+    width: 0;
+    background: var(--success);
+    border-radius: var(--radius-pill);
+    transition: width var(--t-base);
+}
+
+/* -- Panels and cards */
+
+.tssg-wizard-step-title {
+    margin: 0 0 4px;
+    font-size: 19px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.tssg-wizard-step-lead {
+    margin: 0 0 16px;
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--text-secondary);
+}
+
+.tssg-wizard-card {
+    background: var(--white);
+    border: var(--border-card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-xs);
+    padding: 16px 18px;
+    margin: 0 0 16px;
+}
+
+.tssg-wizard-card-title {
+    margin: 0 0 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+/* Sits directly under the step title now that the welcome
+   lead is gone. */
+.tssg-wizard-audience {
+    margin: 10px 0 16px;
+}
+
+.tssg-wizard-deliverability {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--smoke);
+}
+
+/* -- Collapsible disclosures (Stripe, Twilio, AI, business
+   details). Chevron matches the section-collapse pattern:
+   points right while closed, rotates down when open. Server
+   renders is-open when values already exist. */
+
+.tssg-wizard-disclosure-toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    position: relative;
+    padding: 11px 40px 11px 14px;
+    background: var(--fog);
+    border: 1.5px solid var(--smoke);
+    border-radius: var(--radius);
+    color: var(--navy-mid);
+    font-size: 13px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    transition: background var(--t-base), border-color var(--t-base),
+                color var(--t-base);
+}
+
+.tssg-wizard-disclosure-toggle:hover {
+    background: var(--white);
+    border-color: var(--navy-mid);
+    color: var(--navy);
+}
+
+.tssg-wizard-disclosure-toggle:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus);
+}
+
+.tssg-wizard-disclosure-toggle::after {
+    content: '\f140';
+    font-family: dashicons;
+    font-size: 18px;
+    line-height: 1;
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%) rotate(-90deg);
+    transition: transform 150ms ease;
+}
+
+.tssg-wizard-disclosure.is-open .tssg-wizard-disclosure-toggle::after {
+    transform: translateY(-50%);
+}
+
+.tssg-wizard-disclosure-body {
+    display: none;
+    padding-top: 4px;
+}
+
+.tssg-wizard-disclosure.is-open .tssg-wizard-disclosure-body {
+    display: block;
+}
+
+/* -- Footer. Equal-height nav; Skip stays visually lighter
+   at the same size. */
+
+.tssg-wizard-footer {
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+    padding: 4px 0 0;
+}
+
+.tssg-wizard-footer-spacer {
+    flex: 1 1 auto;
+}
+
+.tssg-wizard-footer .tssg-btn {
+    min-width: 112px;
+    padding: 10px 18px;
+    font-size: 13px;
+}
+
+.tssg-wizard-footer .tssg-btn-inline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 88px;
+    padding: 10px 16px;
+    font-size: 13px;
+}
+
+@media (max-width: 420px) {
+    .tssg-wizard-footer .tssg-btn {
+        min-width: 96px;
+        padding: 10px 14px;
+    }
+
+    .tssg-wizard-footer .tssg-btn-inline {
+        min-width: 72px;
+    }
+}
+
+/* -- Audience copy and panels */
+
+.w-copy-other { display: none; }
+
+.is-audience-other .w-copy-self  { display: none; }
+.is-audience-other .w-copy-other { display: revert; }
+
+.w-panel-other { display: none; }
+
+.is-audience-other .w-panel-self  { display: none; }
+.is-audience-other .w-panel-other { display: block; }
+
+/* -- Environment check */
+
+.tssg-wizard-env-allpass {
+    display: none;
+    margin: 0;
+    color: var(--success);
+    font-weight: 600;
+}
+
+.tssg-wizard-env.is-all-pass .tssg-wizard-env-allpass { display: block; }
+.tssg-wizard-env.is-all-pass .tssg-wizard-env-rows    { display: none; }
+
+.tssg-wizard-env-rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.tssg-wizard-env-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 8px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--smoke);
+}
+
+.tssg-wizard-env-row:last-child { border-bottom: none; }
+
+.tssg-wizard-env-state {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex: 0 0 auto;
+    align-self: center;
+}
+
+.tssg-wizard-env-row.is-pass .tssg-wizard-env-state { background: var(--success); }
+.tssg-wizard-env-row.is-fail .tssg-wizard-env-state { background: var(--warning); }
+
+.tssg-wizard-env-hint {
+    display: none;
+    flex-basis: 100%;
+    padding-left: 18px;
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+.tssg-wizard-env-row.is-fail .tssg-wizard-env-label { color: var(--warning-text); }
+.tssg-wizard-env-row.is-fail .tssg-wizard-env-hint  { display: block; }
+
+/* Like the hint, the fix button shows only while its check fails. */
+.tssg-wizard-env-fix { margin-left: 18px; }
+.tssg-wizard-env-row.is-pass .tssg-wizard-env-fix { display: none; }
+
+/* A passing row needs no fix. CSS rather than markup, so the repaint
+   after Re-check follows it. */
+.tssg-wizard-env-row.is-pass .tssg-wizard-env-fix { display: none; }
+
+/* Centered column: the branded Re-check with the status
+   flash beneath it. */
+.tssg-wizard-env-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    margin: 14px 0 0;
+}
+
+.tssg-wizard-env-actions .tssg-btn {
+    min-width: 180px;
+    padding: 11px 24px;
+    font-size: 13px;
+}
+
+/* -- Owner step */
+
+.tssg-wizard-owner-role {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--smoke);
+}
+
+.tssg-wizard-owner-hint {
+    margin-top: 12px;
+}
+
+/* -- Done summary */
+
+.tssg-wizard-summary {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.tssg-wizard-summary-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--smoke);
+}
+
+.tssg-wizard-summary-row:last-child { border-bottom: none; }
+
+.tssg-wizard-summary-state {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex: 0 0 auto;
+}
+
+.tssg-wizard-summary-row.is-complete .tssg-wizard-summary-state {
+    background: var(--success);
+}
+
+.tssg-wizard-summary-row.is-skipped .tssg-wizard-summary-state {
+    background: var(--smoke);
+    box-shadow: inset 0 0 0 1px var(--text-faint);
+}
+
+.tssg-wizard-summary-label { flex: 1 1 auto; }
+
+.tssg-wizard-summary-link { font-size: 12px; }
+
+.tssg-wizard-summary-row.is-complete .tssg-wizard-summary-link { display: none; }
+
+.tssg-wizard-handoff {
+    margin-top: 12px;
+}
+
+.tssg-wizard-start-links {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.tssg-wizard-start-links li {
+    padding: 6px 0;
+}
+
+.tssg-wizard-start-links .description {
+    display: block;
+}

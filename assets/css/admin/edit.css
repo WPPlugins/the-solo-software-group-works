@@ -1,0 +1,830 @@
+/* assets/css/admin/edit.css */
+/* Copyright © 2026 The Solo Software Group */
+
+/**
+ * Edit Page Styles
+ *
+ * Shared styles for all edit pages: trash banner, read-only locks.
+ * Trash banner uses a card-footer approach with arrow-split buttons.
+ *
+ */
+
+/* ============================================================================
+   BANNER CARD
+   White top section with left error-stripe. Button strip lives below
+   as an attached footer -- same card, two visual zones.
+   ============================================================================ */
+
+#tssg-trash-banner {
+    display: flex;
+    flex-direction: column;              /* body on top, actions footer on bottom */
+    background: var(--white);
+    border-radius: var(--radius);
+    border: 1px solid var(--smoke);
+    border-left: 4px solid var(--error);
+    margin: 4px 0 24px;
+    box-shadow: var(--shadow-sm);
+    animation: bannerSlideIn 0.25s ease both;
+    overflow: hidden;                   /* keeps action strip corners clipped */
+}
+
+@keyframes bannerSlideIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ============================================================================
+   BODY -- status dot + text
+   ============================================================================ */
+
+.trash-banner-body {
+    padding: 16px 20px 14px;
+}
+
+.trash-banner-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+/* Pulsing dot -- passive signal that this record is inactive */
+.trash-banner-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;                  /* intentional: status indicator stays circular */
+    background: var(--error);
+    flex-shrink: 0;
+    animation: dotPulse 2.4s ease-in-out infinite;
+}
+
+@keyframes dotPulse {
+    0%, 100% { opacity: 1;   transform: scale(1); }
+    50%       { opacity: 0.4; transform: scale(0.85); }
+}
+
+.trash-banner-text {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.trash-banner-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+    letter-spacing: -0.01em;
+}
+
+.trash-banner-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+/* ============================================================================
+   ACTION STRIP -- full-width card footer
+   Two arrow-split buttons connected edge-to-edge.
+   Separated from body by a hairline.
+
+   Structure per button:
+     .trash-banner-btn
+       .btn-icon-panel   -- colored left block, clip-path chevron ::after
+       .btn-label        -- dark navy label, stretches to fill
+   ============================================================================ */
+
+.trash-banner-actions {
+    display: flex;
+    align-items: stretch;
+    border-top: 1px solid var(--smoke);      /* hairline separating body from footer */
+    /* No border-radius -- flush with card bottom, overflow:hidden on parent handles it */
+}
+
+/* Divider between the two connected buttons */
+.trash-banner-actions .trash-banner-btn + .trash-banner-btn {
+    border-left: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.trash-banner-btn {
+    display: inline-flex;
+    align-items: stretch;
+    flex: 1;                             /* each button takes equal share of the strip */
+    cursor: pointer;
+    border: none;
+    padding: 0;
+    background: none;
+    transition: filter var(--t-base);
+    min-height: 44px;
+    text-decoration: none;
+}
+
+.trash-banner-btn:hover {
+    filter: brightness(1.1);
+}
+
+.trash-banner-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    filter: none;
+}
+
+/* -- Icon panel (left colored block) -- */
+.btn-icon-panel {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 0;
+}
+
+/* Chevron arrow -- the signature split shape */
+.btn-icon-panel::after {
+    content: '';
+    position: absolute;
+    right: -13px;
+    top: 0;
+    bottom: 0;
+    width: 26px;
+    clip-path: polygon(0 0, 52% 50%, 0 100%);
+    z-index: 2;
+}
+
+.btn-icon-panel .dashicons {
+    color: var(--white);
+    position: relative;
+    z-index: 3;
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+}
+
+/* -- Label panel (dark navy, fills remaining space) -- */
+.btn-label {
+    background: var(--navy);
+    display: flex;
+    align-items: center;
+    flex: 1;
+    padding: 0 16px 0 20px;             /* left pad clears the chevron overlap */
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--white);
+    white-space: nowrap;
+    position: relative;
+    z-index: 1;
+}
+
+/* -- Restore variant -- gold icon panel -- */
+.trash-banner-btn-restore .btn-icon-panel {
+    background: var(--gold);
+}
+.trash-banner-btn-restore .btn-icon-panel::after {
+    background: var(--gold);
+}
+
+/* -- Danger variant -- error red icon panel -- */
+.trash-banner-btn-danger .btn-icon-panel {
+    background: var(--error);
+}
+.trash-banner-btn-danger .btn-icon-panel::after {
+    background: var(--error);
+}
+
+/* ============================================================================
+   READ-ONLY LOCK (TRASH)
+   CSS handles the visual -- JS adds disabled/readonly as a hard lock
+   so autosave can't fire on a trashed record.
+   ============================================================================ */
+
+#poststuff.is-deleted {
+    opacity: 0.55;
+    pointer-events: none;
+    user-select: none;
+    position: relative;
+}
+
+#poststuff.is-deleted::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    pointer-events: all;
+    cursor: not-allowed;
+}
+
+/* ============================================================================
+   READ-ONLY LOCK (ACCEPTED PROPOSAL)
+   Locks the main content area only. Sidebar stays interactive so
+   Duplicate, Change Order, and Copy Link buttons remain usable.
+   Server-side validateField() is the hard guard; this is the UI guard.
+   ============================================================================ */
+
+#poststuff.is-locked #post-body-content {
+    pointer-events: none;
+    user-select: none;
+    position: relative;
+}
+
+#poststuff.is-locked #post-body-content > *:not(#tssg-version-history):not(.tssg-notice):not([class*="-banner"]) {
+    opacity: 0.55;
+}
+
+#poststuff.is-locked #post-body-content::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    pointer-events: all;
+    cursor: not-allowed;
+}
+
+/* Version history stays interactive on locked proposals */
+/* A credit applied to a settled invoice is still a live liability, so
+   removing it has to stay reachable after the invoice goes terminal.
+   Same escape hatch the version history uses: lift the row out of the
+   locked overlay rather than unlocking the page. */
+#poststuff.is-locked .tssg-totals-row-credit {
+    pointer-events: all;
+    user-select: auto;
+    position: relative;
+    z-index: 11;
+    opacity: 1;
+}
+
+#poststuff.is-locked #tssg-version-history {
+    pointer-events: all;
+    user-select: auto;
+    position: relative;
+    z-index: 11;
+}
+
+/* Notices stay interactive on locked invoices/proposals */
+#poststuff.is-locked .tssg-notice {
+    pointer-events: all;
+    position: relative;
+    z-index: 11;
+}
+
+/* A banner is the page explaining why it is locked, so the lock
+   never dims or blocks it. Matched on the shared -banner suffix so
+   a banner added later inherits this without a rule of its own. */
+#poststuff.is-locked [class*="-banner"] {
+    opacity: 1;
+    pointer-events: all;
+    user-select: text;
+    position: relative;
+    z-index: 11;
+}
+
+/* ============================================================================
+   RESPONSIVE - MOBILE (max-width: 782px)
+   Stack buttons vertically -- each spans full width of the strip.
+   ============================================================================ */
+
+@media (max-width: 782px) {
+    /* Stack buttons vertically instead of side by side */
+    .trash-banner-actions {
+        flex-direction: column;
+    }
+
+    /* Divider between stacked buttons becomes a horizontal line */
+    .trash-banner-actions .trash-banner-btn + .trash-banner-btn {
+        border-left: none;
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .trash-banner-btn {
+        min-height: 48px;
+    }
+
+    /* Label can wrap on very narrow screens */
+    .btn-label {
+        white-space: normal;
+        font-size: 12px;
+    }
+}
+
+/* ============================================================================
+   TRASH BANNER SPINNER
+   Sizing overrides for the .tssg-spin utility inside banner buttons.
+   Base animation is in components.css.
+   ============================================================================ */
+
+.btn-label .tssg-spin {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+    line-height: 1;
+    margin-left: 4px;
+    opacity: 0.85;
+}
+
+/* ============================================================================
+   PREVIEW MODAL (fullscreen overlay)
+   Shared across all edit pages: proposals, invoices, future modules.
+   ============================================================================ */
+
+.tssg-preview-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 100100;
+    display: flex;
+    flex-direction: column;
+}
+
+.tssg-preview-modal-overlay {
+    position: absolute;
+    inset: 0;
+    background: var(--scrim);
+}
+
+.tssg-preview-modal-content {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    max-width: 900px;
+    margin: 0 auto;
+    background: var(--white);
+    z-index: 1;
+}
+
+.tssg-preview-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 20px;
+    background: var(--navy);
+    color: var(--white);
+    flex-shrink: 0;
+}
+
+.tssg-preview-modal-title {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.tssg-preview-modal-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.tssg-preview-modal-send {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    background: var(--gold);
+    color: var(--white);
+    transition: opacity var(--t-base);
+}
+
+.tssg-preview-modal-send:hover {
+    opacity: 0.85;
+}
+
+.tssg-preview-modal-close {
+    background: none;
+    border: none;
+    color: rgba(255, 255, 255, 0.7);
+    cursor: pointer;
+    font-size: 20px;
+    padding: 4px;
+    line-height: 1;
+}
+
+.tssg-preview-modal-close:hover {
+    color: var(--white);
+}
+
+.tssg-preview-modal-body {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.tssg-preview-modal-body .tssg-preview-wrap {
+    background: var(--white);
+}
+
+@media (min-width: 960px) {
+    .tssg-preview-modal-body {
+        background: var(--fog);
+        padding: 24px 0;
+    }
+
+    .tssg-preview-modal-body .tssg-preview-wrap {
+        border-radius: 4px;
+        overflow: hidden;
+        box-shadow: var(--shadow-md);
+    }
+}
+
+.tssg-preview-modal-body .tssg-preview-iframe {
+    width: 100%;
+    border: none;
+    min-height: 100%;
+    display: block;
+}
+
+.tssg-preview-modal-body .tssg-preview-placeholder {
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 13px;
+    padding: 60px 20px;
+}
+
+@media (min-width: 960px) {
+    .tssg-preview-modal-content {
+        margin: 24px auto;
+        height: calc(100% - 48px);
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: var(--shadow-modal);
+    }
+}
+
+/* Swipe close animation (mobile) */
+.tssg-preview-modal-content.swipe-closing {
+    animation: previewSwipeClose 0.3s ease-out forwards;
+}
+
+@keyframes previewSwipeClose {
+    to {
+        transform: translateY(100%);
+        opacity: 0;
+    }
+}
+
+/* ============================================================================
+   PREVIEW MODAL ACTION BAR + IN-PERSON SIGN PANEL
+   Proposal preview only. Pinned below the scrolling document as a
+   footer; mirrors the list bulk-action bar's framing. The invoice
+   preview modal keeps its header buttons and does not use this bar.
+   ============================================================================ */
+
+.tssg-preview-actionbar {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 12px 20px;
+    background: var(--white);
+    border-top: 1px solid var(--smoke);
+    box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.tssg-preview-actionbar-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.tssg-actionbar-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border-radius: 6px;
+    border: 1px solid var(--smoke);
+    background: var(--white);
+    color: var(--navy);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background var(--t-base), opacity var(--t-base);
+}
+
+/* The hidden attribute must win over the inline-flex display above so
+   the Get Signature button can be gated on a linked client -- both at
+   server render and via the live toggle in proposal-sign.js. */
+.tssg-actionbar-btn[hidden] {
+    display: none;
+}
+
+.tssg-actionbar-btn:hover {
+    background: var(--fog);
+}
+
+.tssg-actionbar-btn:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.tssg-actionbar-btn .dashicons {
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+}
+
+.tssg-actionbar-btn-primary {
+    border-color: var(--gold);
+    background: var(--gold);
+    color: var(--white);
+}
+
+.tssg-actionbar-btn-primary:hover {
+    background: var(--gold);
+    opacity: 0.85;
+}
+
+/* Secondary (gold outline) and danger (red outline) tiers for the
+   preview action bar, matching tssg-btn-secondary / tssg-btn-danger.
+   Icons inherit the button color, so they tint to match. */
+.tssg-actionbar-btn-secondary {
+    background: none;
+    color: var(--gold);
+    border-color: var(--gold);
+}
+
+.tssg-actionbar-btn-secondary:hover {
+    background: rgba(192, 154, 69, 0.06);
+}
+
+.tssg-actionbar-btn-danger {
+    background: rgba(184, 64, 64, 0.06);
+    color: var(--error);
+    border-color: rgba(184, 64, 64, 0.2);
+}
+
+.tssg-actionbar-btn-danger:hover {
+    background: rgba(184, 64, 64, 0.12);
+}
+
+.tssg-actionbar-hint {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.tssg-sign-panel {
+    flex-shrink: 0;
+    padding: 16px 20px;
+    background: var(--white);
+    border-top: 1px solid var(--smoke);
+    max-height: 45vh;
+    overflow-y: auto;
+}
+
+.tssg-sign-lingo {
+    margin: 0 0 12px;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.tssg-sign-pad-wrap {
+    margin-bottom: 10px;
+}
+
+.tssg-sign-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.tssg-sign-printed {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.tssg-sign-printed-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--navy);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tssg-sign-name {
+    flex: 0 1 220px;
+    min-width: 140px;
+    padding: 6px 10px;
+    border: 1px solid var(--control-border);
+    border-radius: 6px;
+    font-size: 14px;
+}
+
+.tssg-sign-edit-name {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px;
+    background: none;
+    border: none;
+    color: var(--text-faint);
+    cursor: pointer;
+}
+
+.tssg-sign-edit-name:hover {
+    color: var(--navy);
+}
+
+.tssg-sign-edit-name .dashicons {
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+}
+
+.tssg-sign-date {
+    flex-shrink: 0;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.tssg-sign-mode-toggle {
+    margin-bottom: 4px;
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: 13px;
+    color: var(--navy);
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.tssg-sign-error {
+    margin: 10px 0 0;
+    font-size: 13px;
+    color: var(--error);
+    display: none;
+}
+
+@media (max-width: 782px) {
+    .tssg-preview-actionbar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        padding: 12px;
+    }
+
+    .tssg-preview-actionbar-group {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+    }
+
+    .tssg-actionbar-btn {
+        justify-content: center;
+        padding: 12px 16px;
+    }
+
+    .tssg-actionbar-hint {
+        text-align: center;
+        padding: 4px 0;
+    }
+
+    .tssg-sign-meta {
+        flex-wrap: wrap;
+    }
+}
+
+/* ============================================================================
+   ADJUSTMENT MODE
+   Dims everything except the line items section.
+   Checkboxes and expand/collapse stay interactive.
+   Delete buttons hidden. Sticky bar lives outside poststuff.
+   ============================================================================ */
+
+/* Dim the entire page content */
+#poststuff.is-locked.is-adjusting #post-body-content {
+    pointer-events: none;
+}
+
+#poststuff.is-locked.is-adjusting #post-body-content::after {
+    display: none;
+}
+
+/* Dim non-line-item sections */
+#poststuff.is-adjusting .tssg-section:not(#tssg-line-items-section) {
+    opacity: 0.3;
+    pointer-events: none;
+    transition: opacity var(--t-slow);
+}
+
+/* Keep sidebar dimmed */
+#poststuff.is-adjusting #post-body .postbox-container:last-child {
+    opacity: 0.3;
+    pointer-events: none;
+    transition: opacity var(--t-slow);
+}
+
+/* Line items section stays fully interactive */
+#poststuff.is-locked.is-adjusting #tssg-line-items-section {
+    pointer-events: auto;
+    position: relative;
+    z-index: 12;
+    opacity: 1;
+}
+
+/* Checkboxes interactive */
+#poststuff.is-locked.is-adjusting .tssg-adjust-checkbox {
+    pointer-events: auto;
+    position: relative;
+    z-index: 12;
+}
+
+/* Expand/collapse toggle stays interactive */
+#poststuff.is-locked.is-adjusting .tssg-line-item__toggle {
+    pointer-events: auto;
+    position: relative;
+    z-index: 12;
+}
+
+/* Hide delete buttons during adjustment mode */
+#poststuff.is-adjusting .tssg-line-item__delete {
+    display: none;
+}
+
+/* Hide drag handle during adjustment mode */
+#poststuff.is-adjusting .tssg-line-item__drag {
+    display: none;
+}
+
+/* Hide add line item button during adjustment mode */
+#poststuff.is-adjusting .tssg-line-items-actions {
+    display: none;
+}
+
+/* Inputs inside line items stay read-only visually */
+#poststuff.is-adjusting .tssg-line-item__body input,
+#poststuff.is-adjusting .tssg-line-item__body textarea,
+#poststuff.is-adjusting .tssg-line-item__body select {
+    pointer-events: none;
+    opacity: 0.6;
+}
+
+/* ============================================================================
+   SELECT FIELDS
+   WP admin caps select width at 25em; field selects match their sibling
+   widefat inputs edge to edge.
+   ============================================================================ */
+
+.field.select-field select.widefat {
+    width: 100%;
+    max-width: 100%;
+}
+/* ============================================================================
+   ACTIONS PILL
+
+   Mobile shortcut to the Actions panel, which stacks far below the
+   form once the sidebar drops under the main column.
+
+   Mirrors the AI pill on the opposite corner: same 16px inset, same
+   48px circle. z-index deliberately sits under the toast capsule
+   (99979) and the floating action bar (99985), both of which span
+   the bottom row, so either one covers the pill while it is up
+   instead of the pill blocking them.
+   ============================================================================ */
+
+.tssg-actions-pill {
+    display: none;
+}
+
+@media (max-width: 782px) {
+
+    .tssg-actions-pill {
+        position: fixed;
+        bottom: 16px;
+        right: 16px;
+        z-index: 99978;
+        width: 48px;
+        height: 48px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: none;
+        border-radius: 50%;
+        background: var(--navy);
+        color: var(--gold-light);
+        box-shadow: 0 4px 12px rgba(13, 24, 41, 0.35);
+        cursor: pointer;
+        transition: background var(--t-base), transform var(--t-base);
+    }
+
+    .tssg-actions-pill[hidden] {
+        display: none;
+    }
+
+    .tssg-actions-pill:active {
+        background: var(--navy-mid);
+        transform: scale(0.95);
+    }
+
+    .tssg-actions-pill .tssg-icon {
+        width: 22px;
+        height: 22px;
+    }
+}

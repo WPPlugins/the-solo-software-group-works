@@ -1,0 +1,642 @@
+/* assets/css/public/invoice-view.css */
+/* Copyright (c) 2026 The Solo Software Group */
+
+/*
+ * Styles for the client-facing invoice view page.
+ */
+
+/* -- Wrapper ------------------------------------------------------------ */
+
+.iv-wrapper {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 24px 16px 60px;
+}
+
+/* -- Status bar --------------------------------------------------------- */
+
+.iv-status-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--navy);
+    color: var(--white);
+    padding: 12px 20px;
+    border-radius: 10px 10px 0 0;
+    font-size: 13px;
+}
+
+.iv-status-badge {
+    background: rgba(255, 255, 255, 0.15);
+    padding: 3px 10px;
+    border-radius: 4px;
+    font-weight: 500;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.iv-status-badge.is-overdue {
+    background: rgba(184, 64, 64, 0.3);
+}
+
+.iv-status-badge.is-paid {
+    background: var(--tint-success);
+}
+
+.iv-status-badge.is-partial {
+    background: rgba(192, 154, 69, 0.3);
+}
+
+.iv-status-badge.is-refunded {
+    background: var(--tint-purple);
+}
+
+/* -- Document card ------------------------------------------------------ */
+
+.iv-document {
+    background: var(--white);
+    border: 1px solid var(--smoke);
+    border-top: none;
+    border-radius: 0 0 10px 10px;
+    box-shadow: var(--shadow-soft);
+    overflow: hidden;
+}
+
+/* Reset the embedded document so it flows naturally */
+/* Reset the embedded document so it flows naturally */
+.iv-document .invoice-doc {
+    padding: 32px 28px;
+}
+
+.iv-document .receipt-doc {
+    padding: 32px 28px;
+}
+
+/* The embedded doc has its own border-bottom on the header, remove top border */
+.iv-document .invoice-header {
+    margin-bottom: 24px;
+}
+
+/* -- Payment banner (success / cancelled) ------------------------------- */
+
+.iv-payment-banner {
+    padding: 14px 20px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    margin-bottom: 16px;
+    text-align: center;
+}
+
+.iv-payment-banner.is-success {
+    background: var(--tint-success);
+    color: var(--success);
+    border: 1px solid var(--tint-success);
+}
+
+.iv-payment-banner.is-cancelled {
+    background: rgba(192, 154, 69, 0.08);
+    color: var(--gold-text);
+    border: 1px solid rgba(192, 154, 69, 0.2);
+}
+
+/* -- Payment history ---------------------------------------------------- */
+
+.iv-payment-history {
+    margin-top: 20px;
+    background: var(--white);
+    border: 1px solid var(--smoke);
+    border-radius: 10px;
+    padding: 20px 24px;
+    box-shadow: var(--shadow-sm);
+}
+
+.iv-section-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--navy);
+    margin: 0 0 14px;
+}
+
+.iv-payment-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--fog);
+}
+
+.iv-payment-row:last-child {
+    border-bottom: none;
+}
+
+.iv-payment-row.is-refund {
+    opacity: 0.75;
+}
+
+.iv-payment-row-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.iv-payment-row-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 13px;
+}
+
+.iv-payment-amount {
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--success);
+}
+
+.iv-payment-amount.is-refund-amount {
+    color: var(--error);
+}
+
+.iv-payment-method {
+    font-size: 12px;
+    color: var(--text-secondary);
+    background: var(--fog);
+    padding: 2px 8px;
+    border-radius: 3px;
+}
+
+.iv-payment-date {
+    color: var(--text-secondary);
+}
+
+.iv-receipt-link {
+    color: var(--teal);
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.iv-receipt-link:hover {
+    text-decoration: underline;
+}
+
+/* -- Pay section -------------------------------------------------------- */
+
+.iv-pay-section {
+    margin-top: 20px;
+    background: var(--white);
+    border: 1px solid var(--smoke);
+    border-radius: 10px;
+    padding: 24px;
+    box-shadow: var(--shadow-sm);
+}
+
+.iv-pay-field {
+    margin-bottom: 16px;
+}
+
+.iv-pay-label {
+    display: block;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+}
+
+.iv-pay-amount-wrap {
+    display: flex;
+    align-items: center;
+    border: 1.5px solid var(--control-border);
+    border-radius: 6px;
+    overflow: hidden;
+    max-width: 260px;
+}
+
+.iv-pay-currency {
+    padding: 10px 12px;
+    background: var(--fog);
+    color: var(--text-secondary);
+    font-size: 16px;
+    font-weight: 600;
+    border-right: 1px solid var(--smoke);
+}
+
+.iv-pay-input {
+    flex: 1;
+    border: none;
+    outline: none;
+    padding: 10px 12px;
+    font-size: 16px;
+    color: var(--text-primary);
+}
+
+.iv-pay-input:focus {
+    outline: none;
+}
+
+.iv-pay-amount-wrap:focus-within {
+    border-color: var(--teal);
+}
+
+.iv-pay-hint {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-top: 4px;
+}
+
+.iv-pay-btn {
+    display: block;
+    width: 100%;
+    max-width: 260px;
+    padding: 12px 24px;
+    background: var(--navy);
+    color: var(--white);
+    border: none;
+    border-radius: 6px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background var(--t-base);
+}
+
+.iv-pay-btn:hover {
+    background: var(--navy);
+}
+
+.iv-pay-btn:disabled {
+    background: var(--smoke);
+    cursor: not-allowed;
+}
+
+.iv-pay-feedback {
+    margin-top: 12px;
+    padding: 10px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+}
+
+.iv-pay-feedback.is-error {
+    background: var(--tint-error-08);
+    color: var(--error);
+}
+
+.iv-pay-feedback.is-success {
+    background: var(--tint-success);
+    color: var(--success);
+}
+
+/* -- Print button ------------------------------------------------------- */
+
+.iv-print-btn {
+    display: inline-block;
+    padding: 10px 28px;
+    background: var(--fog);
+    color: var(--text-secondary);
+    border: 1px solid var(--smoke);
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background var(--t-base);
+}
+
+.iv-print-btn:hover {
+    background: var(--smoke);
+    color: var(--navy);
+}
+
+/* -- Contact message (no Stripe) ---------------------------------------- */
+
+.iv-pay-contact {
+    text-align: center;
+}
+
+.iv-pay-contact-msg {
+    font-size: 14px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    margin: 0;
+}
+
+.iv-pay-instructions {
+    font-size: 14px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    margin: 0;
+    white-space: pre-wrap;
+    text-align: left;
+}
+
+/* -- Refund request section ----------------------------------------------- */
+
+.iv-refund-section {
+    margin-top: 20px;
+    background: var(--white);
+    border: 1px solid var(--smoke);
+    border-radius: 10px;
+    padding: 24px;
+    box-shadow: var(--shadow-sm);
+}
+
+.iv-credit-refund-section {
+    border-left: 3px solid var(--teal);
+}
+
+.iv-credit-refund-section .iv-refund-btn,
+.iv-credit-refund-section .iv-refund-btn:hover {
+    background: var(--teal);
+}
+
+.iv-refund-textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1.5px solid var(--control-border);
+    border-radius: 6px;
+    font-size: 14px;
+    color: var(--text-primary);
+    resize: vertical;
+    min-height: 80px;
+}
+
+.iv-refund-textarea:focus {
+    outline: none;
+    border-color: var(--teal);
+}
+
+.iv-refund-btn {
+    display: block;
+    width: 100%;
+    max-width: 260px;
+    padding: 12px 24px;
+    background: var(--purple);
+    color: var(--white);
+    border: none;
+    border-radius: 6px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background var(--t-base);
+}
+
+.iv-refund-btn:hover {
+    background: var(--purple);
+}
+
+.iv-refund-btn:disabled {
+    background: var(--smoke);
+    cursor: not-allowed;
+}
+
+.iv-refund-pending {
+    text-align: center;
+}
+
+.iv-refund-pending-msg {
+    font-size: 14px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    margin: 0;
+}
+
+/* -- Refund request modal ----------------------------------------------- */
+
+.iv-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity var(--t-slow), visibility var(--t-slow);
+}
+
+.iv-modal.is-open {
+    visibility: visible;
+    opacity: 1;
+}
+
+.iv-modal-backdrop {
+    position: absolute;
+    inset: 0;
+    background: var(--scrim);
+}
+
+.iv-modal-card {
+    position: relative;
+    background: var(--white);
+    border-radius: 12px;
+    box-shadow: var(--shadow-modal);
+    width: 100%;
+    max-width: 440px;
+    margin: 16px;
+    overflow: hidden;
+}
+
+.iv-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--smoke);
+}
+
+.iv-modal-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--navy);
+}
+
+.iv-modal-close {
+    background: none;
+    border: none;
+    font-size: 22px;
+    color: var(--text-faint);
+    cursor: pointer;
+    padding: 0 4px;
+    line-height: 1;
+}
+
+.iv-modal-close:hover {
+    color: var(--text-primary);
+}
+
+.iv-modal-body {
+    padding: 20px;
+}
+
+.iv-modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 14px 20px;
+    border-top: 1px solid var(--smoke);
+}
+
+.iv-modal-btn {
+    padding: 10px 20px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: background var(--t-base);
+}
+
+.iv-modal-btn-cancel {
+    background: var(--fog);
+    color: var(--text-secondary);
+    border: 1px solid var(--smoke);
+}
+
+.iv-modal-btn-cancel:hover {
+    background: var(--smoke);
+}
+
+.iv-modal-btn-submit {
+    background: var(--purple);
+    color: var(--white);
+}
+
+.iv-modal-btn-submit:hover {
+    background: var(--purple);
+}
+
+.iv-modal-btn-submit:disabled {
+    background: var(--smoke);
+    cursor: not-allowed;
+}
+
+.iv-modal-feedback {
+    margin-top: 8px;
+    padding: 10px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+}
+
+.iv-modal-feedback.is-error {
+    background: var(--tint-error-08);
+    color: var(--error);
+}
+
+.iv-modal-feedback.is-success {
+    background: var(--tint-success);
+    color: var(--success);
+}
+
+.iv-refund-hint {
+    font-size: 14px;
+    color: var(--text-secondary);
+    margin: 0 0 12px;
+    line-height: 1.5;
+}
+
+/* -- Receipt view actions ----------------------------------------------- */
+
+.iv-receipt-actions {
+    margin-top: 20px;
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+}
+
+.iv-invoice-link-btn {
+    display: inline-block;
+    padding: 10px 28px;
+    background: var(--fog);
+    color: var(--text-secondary);
+    border: 1px solid var(--smoke);
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background var(--t-base);
+}
+
+.iv-invoice-link-btn:hover {
+    background: var(--smoke);
+    color: var(--navy);
+}
+
+/* -- Responsive --------------------------------------------------------- */
+
+@media (max-width: 600px) {
+    .iv-wrapper {
+        padding: 12px 8px 40px;
+    }
+
+    .iv-status-bar {
+        flex-direction: column;
+        gap: 6px;
+        text-align: center;
+        padding: 10px 16px;
+        font-size: 12px;
+    }
+
+    .iv-document .invoice-doc {
+        padding: 20px 16px;
+    }
+
+    .iv-document .receipt-doc {
+        padding: 20px 16px;
+    }
+
+    .iv-payment-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+    }
+
+    .iv-payment-row-right {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .iv-pay-amount-wrap,
+    .iv-pay-btn {
+        max-width: 100%;
+    }
+
+    .iv-payment-history,
+    .iv-pay-section {
+        padding: 16px;
+    }
+
+    .iv-refund-btn {
+        max-width: 100%;
+    }
+
+    .iv-refund-section {
+        padding: 16px;
+    }
+
+    .iv-modal-card {
+        max-width: 95vw;
+        margin: 10px;
+    }
+}
+
+/* -- Print -------------------------------------------------------------- */
+
+@media print {
+    .iv-status-bar,
+    .iv-pay-section,
+    .iv-payment-banner,
+    .iv-refund-section,
+    .iv-modal,
+    .iv-receipt-actions {
+        display: none;
+    }
+
+    .iv-wrapper {
+        padding: 0;
+        max-width: 100%;
+    }
+
+    .iv-document {
+        border: none;
+        box-shadow: none;
+    }
+}

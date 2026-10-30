@@ -1,0 +1,120 @@
+/* assets/css/public/public-result.css */
+/* Copyright (c) 2026 The Solo Software Group */
+
+/*
+ * Centered result-card layout. Loaded on lightweight public
+ * confirmation pages via @section('head'): verify-result,
+ * proposal-accepted, proposal-rejected, proposal-error, and
+ * future confirmation/error pages.
+ */
+
+body.tssg-public-result {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+
+.tssg-result-card {
+    background: var(--white);
+    border: 1.5px solid var(--smoke);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-soft);
+    max-width: 420px;
+    width: 100%;
+    padding: 48px 36px;
+    text-align: center;
+}
+
+.tssg-result-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 20px;
+    font-size: 28px;
+}
+
+.tssg-result-icon--success {
+    background: var(--teal-pale);
+    color: var(--teal-text);
+}
+
+.tssg-result-icon--error {
+    background: var(--error-pale);
+    color: var(--error);
+}
+
+.tssg-result-icon--neutral {
+    background: var(--smoke);
+    color: var(--text-secondary);
+}
+
+.tssg-result-heading {
+    font-size: 22px;
+    font-weight: 600;
+    margin-bottom: 12px;
+    color: var(--text-primary);
+}
+
+.tssg-result-message {
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--text-secondary);
+    margin-bottom: 24px;
+}
+
+.tssg-result-footer {
+    font-size: 11px;
+    color: var(--text-muted);
+    border-top: 1px solid var(--smoke);
+    padding-top: 16px;
+}
+
+/* ==========================================================================
+   Service renewal confirmation
+   ========================================================================== */
+
+.tssg-renew-form {
+    margin: 24px 0 8px;
+}
+
+.tssg-renew-btn,
+.tssg-result-btn {
+    display: inline-block;
+    width: 100%;
+    padding: 14px 24px;
+    border: none;
+    border-radius: 6px;
+    background: #2E7D4F;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.tssg-renew-btn:hover,
+.tssg-result-btn:hover {
+    background: #266841;
+}
+
+.tssg-result-btn {
+    box-sizing: border-box;
+    margin-bottom: 24px;
+    text-align: center;
+    text-decoration: none;
+}
+
+.tssg-result-btn:hover,
+.tssg-result-btn:focus {
+    color: #fff;
+}
+
+.tssg-result-note {
+    margin: 12px 0 0;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #5E6F87;
+}

@@ -1,0 +1,97 @@
+/* assets/css/admin/save-as-preset.css */
+/* Copyright (c) 2026 The Solo Software Group */
+
+/* -- Save as Preset modal ------------------------------------------- */
+
+.tssg-save-preset-card {
+    max-width:       420px;
+    width:           calc(100% - 24px);
+}
+
+/* -- Mode toggle (New / Add to Existing) ---------------------------- */
+
+.tssg-save-mode-toggle {
+    display:         flex;
+    border:          1px solid var(--smoke);
+    border-radius:   var(--radius);
+    overflow:        hidden;
+    margin-bottom:   16px;
+}
+
+.tssg-save-mode-btn {
+    flex:            1;
+    padding:         8px 12px;
+    border:          none;
+    background:      transparent;
+    font-size:       13px;
+    font-weight:     500;
+    color:           var(--text-secondary);
+    cursor:          pointer;
+    transition:      background var(--t-base), color var(--t-base);
+}
+
+.tssg-save-mode-btn + .tssg-save-mode-btn {
+    border-left:     1px solid var(--smoke);
+}
+
+.tssg-save-mode-btn:hover {
+    background:      var(--fog);
+}
+
+.tssg-save-mode-btn.is-active {
+    background:      var(--navy);
+    color:           var(--white);
+}
+
+/* -- Panels --------------------------------------------------------- */
+
+.tssg-save-panel {
+    min-height:      80px;
+}
+
+.tssg-save-no-presets {
+    color:           var(--text-muted);
+    font-size:       13px;
+    text-align:      center;
+    padding:         16px 0;
+}
+
+/* Searchable select within the modal should fill the width */
+.tssg-save-preset-body .searchable-wrap {
+    max-width:       100%;
+}
+
+/* -- Feedback ------------------------------------------------------- */
+
+.tssg-save-preset-body .tssg-payment-feedback {
+    margin-top:      12px;
+    padding:         8px 12px;
+    border-radius:   var(--radius);
+    font-size:       13px;
+}
+
+.tssg-save-preset-body .tssg-feedback-error {
+    background:      var(--error-pale);
+    color:           var(--error);
+    border:          1px solid var(--error-pale);
+}
+
+.tssg-save-preset-body .tssg-feedback-info {
+    background:      var(--navy-pale);
+    color:           var(--navy-mid);
+    border:          1px solid var(--navy-pale);
+}
+
+/* -- Mobile --------------------------------------------------------- */
+
+@media (max-width: 600px) {
+    .tssg-save-preset-card {
+        max-width:   100%;
+        margin:      12px;
+    }
+
+    .tssg-save-mode-btn {
+        font-size:   12px;
+        padding:     7px 8px;
+    }
+}

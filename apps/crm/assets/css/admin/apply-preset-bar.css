@@ -1,0 +1,93 @@
+/* assets/css/admin/apply-preset-bar.css */
+/* Copyright (c) 2026 The Solo Software Group */
+
+/* -- Apply preset bar ------------------------------------------------ */
+
+/* One-shot prefill control. Bare searchable select with no
+   background panel, no label. Hides entirely once a preset
+   has been applied. */
+
+.tssg-apply-preset-bar {
+    margin: 0 0 12px 0;
+}
+
+.tssg-apply-preset-bar .tssg-apply-preset-select,
+.tssg-apply-preset-bar .searchable-wrap {
+    max-width: 100%;
+}
+
+.tssg-apply-preset-select:disabled {
+    opacity:         0.6;
+    cursor:          not-allowed;
+}
+
+/* -- Undo toast ----------------------------------------------------- */
+
+/* Fixed-position snackbar shown after a successful apply.
+   5-second visible window then fades. Click "Undo" to roll
+   back the apply before the window expires. */
+
+.tssg-preset-undo-toast {
+    position:        fixed;
+    bottom:          20px;
+    right:           20px;
+    z-index:         9999;
+    display:         flex;
+    align-items:     center;
+    gap:             12px;
+    padding:         10px 14px;
+    background:      var(--text-primary);
+    color:           var(--white);
+    border-radius:   var(--radius, 6px);
+    box-shadow:      var(--shadow-md);
+    font-size:       13px;
+    opacity:         0;
+    transform:       translateY(10px);
+    transition:      opacity var(--t-slow), transform var(--t-slow);
+    pointer-events:  none;
+}
+
+.tssg-preset-undo-toast.is-visible {
+    opacity:         1;
+    transform:       translateY(0);
+    pointer-events:  auto;
+}
+
+.tssg-preset-undo-toast__message {
+    white-space:     nowrap;
+}
+
+.tssg-preset-undo-toast__btn {
+    background:      none;
+    border:          1px solid rgba(255, 255, 255, 0.3);
+    border-radius:   4px;
+    padding:         4px 10px;
+    color:           var(--white);
+    font-family:     inherit;
+    font-size:       12px;
+    font-weight:     600;
+    cursor:          pointer;
+    transition:      background 0.15s;
+}
+
+.tssg-preset-undo-toast__btn:hover {
+    background:      rgba(255, 255, 255, 0.1);
+}
+
+.tssg-preset-undo-toast__btn:disabled {
+    opacity:         0.5;
+    cursor:          not-allowed;
+}
+
+@media (max-width: 600px) {
+    .tssg-preset-undo-toast {
+        left:        12px;
+        right:       12px;
+        bottom:      12px;
+        justify-content: space-between;
+    }
+
+    .tssg-preset-undo-toast__message {
+        white-space: normal;
+    }
+}

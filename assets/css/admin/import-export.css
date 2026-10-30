@@ -1,0 +1,356 @@
+/* assets/css/admin/import-export.css */
+/* Copyright (c) 2026 The Solo Software Group */
+
+/* -- Header list actions -------------------------------------------------- */
+
+.tssg-list-action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 12px;
+    border: 1px solid var(--tssg-border, #dcdcde);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--tssg-text, #1d2327);
+    font-size: 13px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.tssg-list-action-btn .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+}
+
+.tssg-list-action-btn:hover {
+    border-color: var(--tssg-primary, #1B2D4F);
+    color: var(--tssg-primary, #1B2D4F);
+}
+
+/* Space the action group off the Add New control, either variant. */
+.tssg-list-action-btn + .tssg-add-new-wrap,
+.tssg-list-action-btn + .tssg-add-new-btn {
+    margin-left: 8px;
+}
+
+/* Icon-forward on narrow screens: the label collapses. */
+@media (max-width: 640px) {
+    .tssg-list-action-btn .tssg-list-action-label {
+        display: none;
+    }
+
+    .tssg-list-action-btn {
+        padding: 6px 8px;
+    }
+}
+
+/* -- Shared modal sizing --------------------------------------------------- */
+
+/* Desktop only: below 783px the house bottom-sheet rules own the
+   card (full width, fixed bottom); a cap here would fight them. */
+@media (min-width: 783px) {
+    .tssg-import-card,
+    .tssg-export-card {
+        max-width: 560px;
+    }
+}
+
+.tssg-import-card .tssg-modal-body,
+.tssg-export-card .tssg-modal-body {
+    max-height: min(64vh, 560px);
+    overflow-y: auto;
+}
+
+/* -- Field controls ---------------------------------------------------------
+   These modals sit outside the autosave system, so the house input
+   treatment is mirrored here instead of borrowing .autosave-field
+   and its JS bindings. */
+
+.tssg-import-card select,
+.tssg-import-card input[type="text"],
+.tssg-export-card select,
+.tssg-export-card input[type="text"],
+.tssg-export-card input[type="date"] {
+    border: 1.5px solid var(--control-border, #8090A7);
+    padding: 8px 12px;
+    font-size: 14px;
+    line-height: 1.5;
+    border-radius: var(--radius, 6px);
+    color: var(--text-primary, #1d2327);
+    background: var(--white, #fff);
+    transition: border-color var(--t-base, 0.15s), box-shadow var(--t-base, 0.15s);
+}
+
+.tssg-import-card select:focus,
+.tssg-import-card input[type="text"]:focus,
+.tssg-export-card select:focus,
+.tssg-export-card input[type="text"]:focus,
+.tssg-export-card input[type="date"]:focus {
+    border-color: var(--navy-mid, #2f4a7c);
+    box-shadow: var(--shadow-focus, 0 0 0 3px rgba(47, 74, 124, 0.15));
+    outline: none;
+}
+
+/* File input: the native control text stays, the button matches
+   the ghost modal button. */
+#tssg-import-file {
+    width: 100%;
+    font-size: 13px;
+    color: var(--text-secondary, #50575e);
+}
+
+#tssg-import-file::file-selector-button {
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 8px 16px;
+    margin-right: 10px;
+    border: 1.5px solid var(--smoke, #e2e4e7);
+    border-radius: var(--radius, 6px);
+    background: var(--white, #fff);
+    color: var(--text-secondary, #50575e);
+    cursor: pointer;
+    transition: all var(--t-base, 0.15s);
+}
+
+#tssg-import-file::file-selector-button:hover {
+    background: var(--fog, #f6f7f7);
+    color: var(--text-primary, #1d2327);
+    border-color: var(--text-faint, #8c8f94);
+}
+
+/* Header icon actions ride the brand gold, no chrome at rest
+   (the base context button never resets the UA background). */
+#tssg-header-fill-contact-btn,
+#tssg-header-vcard-btn {
+    background: none;
+}
+
+#tssg-header-fill-contact-btn .dashicons,
+#tssg-header-vcard-btn .dashicons {
+    color: var(--gold, #C9A227);
+}
+
+#tssg-header-fill-contact-btn:hover,
+#tssg-header-vcard-btn:hover {
+    background: var(--tint-gold, rgba(201, 162, 39, 0.12));
+}
+
+/* -- Export modal ----------------------------------------------------------- */
+
+.tssg-export-radio {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 0;
+    font-size: 13px;
+}
+
+.tssg-export-date-inputs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.tssg-export-preset-options {
+    border-top: 1px solid var(--tssg-border, #dcdcde);
+    padding-top: 12px;
+    margin-top: 4px;
+}
+
+.tssg-export-preflight {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--tssg-border, #dcdcde);
+    border-left: 3px solid var(--tssg-primary, #1B2D4F);
+    border-radius: 6px;
+    background: #f6f7f7;
+    font-size: 13px;
+}
+
+.tssg-export-preflight-counts {
+    margin: 0 0 6px;
+    font-weight: 600;
+}
+
+.tssg-export-preflight-warning {
+    margin: 0 0 6px;
+    color: #996800;
+}
+
+.tssg-export-preflight-excluded-line {
+    margin: 0;
+    color: var(--tssg-text-soft, #50575e);
+    overflow-wrap: anywhere;
+}
+
+/* -- Import wizard ----------------------------------------------------------- */
+
+.tssg-import-intro {
+    margin-top: 0;
+}
+
+.tssg-import-picker-wrap {
+    margin-top: 12px;
+}
+
+.tssg-import-count {
+    margin: 0 0 8px;
+    font-weight: 600;
+}
+
+.tssg-import-map-head {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--tssg-border, #dcdcde);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--tssg-text-soft, #50575e);
+}
+
+.tssg-import-map-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--tssg-border-soft, #f0f0f1);
+}
+
+.tssg-import-map-source {
+    min-width: 0;
+}
+
+.tssg-import-map-header {
+    display: block;
+    font-weight: 600;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.tssg-import-map-sample {
+    display: block;
+    font-size: 12px;
+    color: var(--tssg-text-soft, #50575e);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tssg-import-map-select {
+    width: 100%;
+}
+
+.tssg-import-options {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--tssg-border, #dcdcde);
+}
+
+.tssg-import-welcome-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 0 2px;
+    font-size: 13px;
+}
+
+/* -- Progress and summary --------------------------------------------------- */
+
+.tssg-import-progress {
+    height: 10px;
+    border-radius: 5px;
+    background: var(--tssg-border-soft, #f0f0f1);
+    overflow: hidden;
+}
+
+.tssg-import-progress-fill {
+    height: 100%;
+    width: 0;
+    border-radius: 5px;
+    background: var(--tssg-primary, #1B2D4F);
+    transition: width 0.4s ease;
+}
+
+.tssg-import-progress-text {
+    margin: 8px 0 0;
+    font-size: 13px;
+    color: var(--tssg-text-soft, #50575e);
+}
+
+/* Completion state: the run is over, not merely at 100%. */
+.tssg-import-progress.is-complete .tssg-import-progress-fill {
+    background: var(--success, #1a7f37);
+}
+
+.tssg-import-progress-text.is-complete {
+    color: var(--success, #1a7f37);
+    font-weight: 600;
+}
+
+.tssg-import-summary {
+    margin-top: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    align-items: flex-start;
+}
+
+.tssg-import-summary-line {
+    margin: 0;
+    font-weight: 600;
+}
+
+/* -- Fill from File feedback (client edit sidebar) --------------------------- */
+
+.tssg-fill-feedback {
+    margin-top: 8px;
+    font-size: 12px;
+}
+
+/* -- Duplicate banner (client edit fill) -------------------------------------
+   Pill-anchored capsule, shared geometry with the undo toast:
+   the AI pill (48px circle, z 99980, left offset from
+   --tssg-fab-left) overlays the left cap, so content clears it
+   with left padding and the z-index rides just underneath. The
+   right inset mirrors the pill's screen-edge inset. Red marks it
+   a warning; fixed height keeps the capsule, so the message
+   ellipsizes instead of wrapping. */
+
+.tssg-fill-dup-banner {
+    position: fixed;
+    bottom: 16px;
+    left: var(--tssg-fab-left, 16px);
+    right: 16px;
+    z-index: 99979;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 16px 0 60px;
+    background: var(--error-text, #8C2F2F);
+    color: var(--white, #fff);
+    border-radius: 24px;
+    box-shadow: var(--shadow-lg, 0 8px 24px rgba(0, 0, 0, 0.25));
+    font-size: 13px;
+}
+
+.tssg-fill-dup-banner-msg {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tssg-fill-dup-banner-close {
+    background: none;
+    border: none;
+    color: var(--white, #fff);
+    cursor: pointer;
+    padding: 0;
+    line-height: 1;
+}

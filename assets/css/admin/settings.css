@@ -1,0 +1,1073 @@
+/* assets/css/admin/settings.css */
+/* Copyright (c) 2026 The Solo Software Group */
+
+/*
+ * Settings page styles. Loaded by SettingsAssets on
+ * settings/setup pages only, not globally.
+ *
+ * Covers the reveal toggle (password/secret inputs), the
+ * shared inline utility button, the shared status pill, the
+ * dual-presentation checkbox rows, settings amount fields,
+ * the Twilio inbound webhook copy panel, the background
+ * tasks panel, the Team tab table, and the My Profile
+ * calendar feed panel.
+ */
+
+/* ==================== INLINE UTILITY BUTTON ==================== */
+/* Small input-adjacent utility buttons (Show/Hide, Copy). */
+
+.tssg-btn-inline {
+    padding: 6px 12px;
+    background: var(--white);
+    border: 1px solid var(--smoke);
+    border-radius: var(--radius);
+    color: var(--navy-mid);
+    font-size: 12px;
+    line-height: 1;
+    cursor: pointer;
+    transition: background var(--t-base), border-color var(--t-base),
+                color var(--t-base);
+}
+
+.tssg-btn-inline:hover {
+    background: var(--fog);
+    border-color: var(--navy-mid);
+    color: var(--navy);
+}
+
+.tssg-btn-inline:focus-visible {
+    outline: 2px solid var(--navy-mid);
+    outline-offset: 2px;
+}
+
+/* Inline action feedback next to a button (e.g. "Done."). */
+.tssg-action-flash {
+    color: var(--success);
+    font-size: 12px;
+}
+
+/* A panel's own action, standing apart from the fields above it: the
+   button centred on its own line with its caveat beneath. For standing
+   warnings, unlike .tssg-action-flash, which is transient feedback. */
+.tssg-panel-action {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    margin-top: 16px;
+}
+
+/* The busy label is shorter than the idle one and .tssg-btn sizes
+   to its content, so the button shrank mid-send. A floor wide
+   enough for the longest label holds it still. */
+.tssg-staff-optin-action {
+    margin-bottom: 8px;
+}
+
+.tssg-staff-optin-action .tssg-btn {
+    min-width: 190px;
+    padding:   10px 20px;
+}
+
+.tssg-panel-action .description {
+    margin: 0;
+    text-align: center;
+}
+
+/* ==================== REVEAL TOGGLE ==================== */
+/* Show/hide for password and secret setting inputs. */
+
+.tssg-revealable {
+    display: inline-flex;
+    align-items: stretch;
+    gap: 6px;
+    max-width: 100%;
+}
+
+.tssg-revealable input {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.tssg-reveal-toggle {
+    flex: 0 0 auto;
+    min-width: 64px;
+}
+
+/* ==================== SHARED STATUS PILL ==================== */
+/* Live connection/health pill: dot plus message. State tints
+   stay literal -- per-state semantic hues outside the core
+   token palette. Consumers: the Twilio, AI, and License
+   status pills. */
+
+.tssg-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: var(--radius-pill);
+    background: var(--fog);
+    color: var(--text-primary);
+    font-size: 13px;
+    line-height: 1.2;
+    border: var(--border-card);
+    transition: background var(--t-base), border-color var(--t-base),
+                color var(--t-base);
+}
+
+.tssg-status-pill-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--text-faint);
+    flex: 0 0 auto;
+}
+
+.tssg-status-pill[data-state="ok"] {
+    background: var(--success-pale);
+    border-color: var(--tint-success);
+    color: var(--teal-text);
+}
+.tssg-status-pill[data-state="ok"] .tssg-status-pill-dot {
+    background: var(--success);
+}
+
+.tssg-status-pill[data-state="warning"] {
+    background: var(--gold-pale);
+    border-color: var(--gold-pale);
+    color: var(--gold-text);
+}
+.tssg-status-pill[data-state="warning"] .tssg-status-pill-dot {
+    background: var(--warning);
+}
+
+.tssg-status-pill[data-state="error"] {
+    background: var(--error-pale);
+    border-color: var(--tint-error);
+    color: var(--error-text);
+}
+.tssg-status-pill[data-state="error"] .tssg-status-pill-dot {
+    background: var(--error);
+}
+
+/* ==================== TWILIO INBOUND WEBHOOK PANEL ==================== */
+
+.tssg-twilio-webhook {
+    max-width: 640px;
+}
+
+.tssg-twilio-webhook-intro {
+    margin-bottom: 8px;
+}
+
+.tssg-twilio-webhook .tssg-mms-link-row {
+    text-align: center;
+}
+
+.tssg-copy-row {
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
+    margin-bottom: 8px;
+}
+
+.tssg-copy-row input.code {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    background: var(--fog);
+}
+
+.tssg-copy-btn {
+    flex: 0 0 auto;
+    min-width: 72px;
+    font-size: 12px;
+    line-height: 1;
+}
+
+/* -- Background tasks panel (System tab) -- */
+
+.tssg-cron-panel .tssg-cron-status {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 12px 0;
+}
+
+/* ==================== ABOUT PANEL ==================== */
+/* Version row: the number and its status pill on one line, the
+   update actions on the next, the checked line under those. The
+   vendor link is its own form-table row, so nothing here has to
+   make room for it. */
+
+.tssg-about-panel .tssg-about-version {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 4px 0 0;
+}
+
+.tssg-about-panel .tssg-about-version > strong {
+    font-family: var(--font-ui);
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--navy);
+    letter-spacing: 0.01em;
+}
+
+.tssg-about-panel .tssg-about-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 14px 0 8px;
+}
+
+/* withBusy swaps "Check for updates" for the shorter "Checking..."
+   and .tssg-btn sizes to its content, so the button shrank on
+   click. A floor wide enough for the idle label holds it still,
+   the same fix the staff opt-in button carries. */
+.tssg-about-panel .tssg-about-actions .tssg-btn {
+    min-width: 160px;
+    text-align: center;
+}
+
+.tssg-about-panel #tssg-about-checked {
+    margin: 0;
+}
+
+.tssg-about-vendor {
+    margin: 6px 0 4px;
+    font-size: 14px;
+}
+
+.tssg-cron-regenerate {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+/* ==================== SETTINGS AMOUNT FIELDS ==================== */
+/* Bounded width for the in-field $ / % amount inputs
+   (tax rate, deposit default, late fee amount). */
+
+.tssg-setting-amount-field .tssg-amount-input-wrap {
+    max-width: 160px;
+}
+
+/* ==================== REQUIRED MARKER ==================== */
+/* Subdued note under a setting label (SettingInput's
+   required prop). */
+
+.tssg-setting-required {
+    display: block;
+    margin-top: 2px;
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--text-muted);
+    letter-spacing: 0.02em;
+}
+
+/* ==================== MOBILE FIELD WIDTHS ==================== */
+/* Panel padding leaves less room than regular-text's fixed 25em,
+   so setting fields and upload previews go fluid on mobile. */
+
+@media screen and (max-width: 782px) {
+    .setting-field input.regular-text,
+    .setting-field select.regular-text {
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    .setting-field .file-preview img {
+        max-width: 100%;
+    }
+}
+
+/* ==================== CHECKBOX ROWS ==================== */
+/* Desktop: classic form-table row, description inline after the
+   box. Mobile: the th/td cells promote their children with
+   display:contents and the row lays out as a grid -- checkbox,
+   tap label, then the description as a subdued hint line. */
+
+.tssg-checkbox-row .tssg-checkbox-desc {
+    margin-left: 4px;
+}
+
+@media screen and (max-width: 782px) {
+    .form-table tr.tssg-checkbox-row {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        column-gap: 10px;
+        row-gap: 4px;
+        align-items: start;
+        padding: 12px 0;
+    }
+
+    .form-table tr.tssg-checkbox-row th,
+    .form-table tr.tssg-checkbox-row td.setting-field {
+        display: contents;
+    }
+
+    tr.tssg-checkbox-row input[type="checkbox"] {
+        grid-column: 1;
+        grid-row: 1;
+        margin: 2px 0 0;
+    }
+
+    tr.tssg-checkbox-row th label {
+        grid-column: 2;
+        grid-row: 1;
+        font-weight: 600;
+    }
+
+    tr.tssg-checkbox-row .tssg-checkbox-desc {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        margin-left: 0;
+        font-size: 12px;
+        color: var(--text-secondary);
+        line-height: 1.5;
+    }
+
+    tr.tssg-checkbox-row .field-message {
+        grid-column: 1 / -1;
+    }
+}
+
+/* Collapsible "Add X-specific terms" disclosures (Settings > Documents) */
+.tssg-setting-disclosure {
+    margin: 0 0 8px;
+}
+
+.tssg-setting-disclosure-summary {
+    cursor: pointer;
+    display: inline-block;
+    padding: 6px 0;
+    color: #1B2D4F;
+    font-weight: 600;
+    user-select: none;
+}
+
+.tssg-setting-disclosure-summary:hover {
+    text-decoration: underline;
+}
+
+.tssg-setting-disclosure[open] > .tssg-setting-disclosure-summary {
+    margin-bottom: 4px;
+}
+
+/* Type-specific terms disclosures (Settings > Documents). Collapsed to a
+   "+ Add" toggle; opening reveals the field and a trash control. */
+.tssg-terms-disclosure {
+    margin: 0 0 10px;
+}
+
+.tssg-terms-disclosure-body {
+    display: none;
+    position: relative;
+}
+
+.tssg-terms-disclosure.is-open > .tssg-terms-disclosure-toggle {
+    display: none;
+}
+
+.tssg-terms-disclosure.is-open .tssg-terms-disclosure-body {
+    display: block;
+}
+
+.tssg-terms-disclosure-remove {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    background: transparent;
+    border: none;
+    color: var(--error);
+    cursor: pointer;
+}
+
+.tssg-terms-disclosure-remove:hover {
+    color: var(--error-text);
+}
+
+.tssg-terms-disclosure-remove .dashicons {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+    line-height: 18px;
+}
+
+/* Desktop: the label sits in the left column, so the body gets a
+   band above the field for the trash control to occupy; right
+   offset matches the td padding so it aligns over the textarea. */
+@media screen and (min-width: 783px) {
+    .tssg-terms-disclosure-body {
+        padding-top: 14px;
+    }
+
+    .tssg-terms-disclosure-remove {
+        right: 10px;
+    }
+}
+
+/* -- Team tab --------------------------------------------- */
+
+.tssg-team-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 16px;
+}
+
+.tssg-team-table th {
+    text-align: left;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--smoke);
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.tssg-team-table td {
+    padding: 12px;
+    border-bottom: 1px solid var(--smoke);
+    vertical-align: top;
+}
+
+.tssg-team-name {
+    display: block;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.tssg-team-email {
+    display: block;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.tssg-role-assignment {
+    max-width: 360px;
+}
+
+.tssg-role-fixed {
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.tssg-role-description {
+    margin: 6px 0 0;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+/* Field grant switches under a Servicer or CRM User's level. */
+.tssg-role-grants {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.tssg-role-grants[hidden] {
+    display: none;
+}
+
+.tssg-role-grants__title {
+    margin: 0;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+}
+
+.tssg-role-grants .tssg-switch-field {
+    margin: 0;
+}
+
+/* The hint sits under the label, past the 44px track and its gap. */
+.tssg-role-grants .field-hint {
+    margin-top: 0;
+    padding-left: 54px;
+}
+
+/* "Calendar feed on · Turn off", only while a member's feed is on.
+   The button is the row's compact pill (Make owner), a little taller
+   so it is an easy tap on a phone. */
+.tssg-role-feed {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin: 8px 0 0;
+    font-size: 12px;
+    color: var(--text-primary);
+}
+
+.tssg-role-feed__sep {
+    color: var(--text-secondary);
+}
+
+.tssg-team-feed-off {
+    padding: 7px 14px;
+    border-radius: var(--radius-pill);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.tssg-team-feed-off:hover {
+    border-color: var(--error-text);
+    color: var(--error-text);
+}
+
+.tssg-team-feed-off:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.tssg-team-status {
+    display: inline-block;
+    margin-left: 8px;
+    font-size: 12px;
+}
+
+.tssg-team-status.is-saving  { color: var(--text-secondary); }
+.tssg-team-status.is-success { color: var(--teal); }
+.tssg-team-status.is-error   { color: var(--error-text); }
+
+@media (max-width: 782px) {
+    .tssg-team-table thead {
+        display: none;
+    }
+
+    .tssg-team-table,
+    .tssg-team-table tbody,
+    .tssg-team-table tr,
+    .tssg-team-table td {
+        display: block;
+        width: 100%;
+    }
+
+    .tssg-team-table tr {
+        box-sizing: border-box;
+        border: 1px solid var(--smoke);
+        border-radius: 8px;
+        padding: 12px;
+        margin-bottom: 12px;
+    }
+
+    .tssg-team-table td {
+        border-bottom: 0;
+        padding: 0 0 10px;
+    }
+
+    .tssg-team-table td:last-child {
+        padding-bottom: 0;
+    }
+
+    .tssg-team-table td.tssg-team-col-wp {
+        font-size: 12px;
+        color: var(--text-secondary);
+    }
+
+    .tssg-team-table td.tssg-team-col-wp::before {
+        content: 'WordPress role: ';
+    }
+
+    .tssg-role-assignment {
+        max-width: none;
+    }
+}
+
+/* -- AI tab ------------------------------------------------ */
+/* Connection pills use the shared .tssg-status-pill above;
+   .tssg-ai-status remains on the markup as a JS hook only. */
+
+.tssg-ai-mode-block .form-table {
+    margin-top: 0;
+}
+
+/* -- Provider mode toggle inside a settings row: equal segments.
+   The shared pill sizes segments to their labels, which reads
+   lopsided with three different-length options; here the group
+   goes block-level and bounded, and segments split the width
+   evenly, wrapping to two lines when narrow. -- */
+
+.setting-field .tssg-segmented-toggle {
+    display: flex;
+    max-width: 520px;
+}
+
+.setting-field .tssg-segmented-toggle__option {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 8px 12px;
+}
+
+/* -- Team ownership. The badge and Make owner control are
+   gated by the row's is-owner class, so team-roles.js only
+   re-classes rows after a designation change. -- */
+
+.tssg-owner-badge {
+    display: none;
+    margin-left: 6px;
+    padding: 1px 8px;
+    border-radius: 10px;
+    background: var(--navy-mid);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    vertical-align: middle;
+}
+
+tr.is-owner .tssg-owner-badge {
+    display: inline-block;
+}
+
+.tssg-team-owner-control {
+    display: block;
+    margin-top: 2px;
+}
+
+tr.is-owner .tssg-make-owner {
+    display: none;
+}
+
+.tssg-owner-status {
+    margin-left: 6px;
+    font-size: 12px;
+}
+
+/* Compact pill for the set-owner row control. Overrides the
+   inline-button base it shares; declared after it on purpose. */
+.tssg-make-owner {
+    padding: 3px 12px;
+    border-radius: var(--radius-pill);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+/* License panel actions read as a matched set. */
+#tssg-license-panel .tssg-btn {
+    min-width: 118px;
+}
+
+/* -- Usage meters ------------------------------------------------------ */
+
+.tssg-usage-meter {
+    margin: 0 0 18px;
+}
+
+.tssg-usage-meter:last-child {
+    margin-bottom: 0;
+}
+
+.tssg-usage-meter-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 6px;
+}
+
+.tssg-usage-meter-label {
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.tssg-usage-meter-value {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    color: var(--navy);
+}
+
+/* Native progress needs the appearance reset before either engine
+   will take a background, and the fill is addressed through two
+   separate pseudo-elements that cannot be combined in one rule. */
+.tssg-usage-meter-bar {
+    appearance: none;
+    -webkit-appearance: none;
+    display: block;
+    width: 100%;
+    height: 8px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background-color: var(--smoke);
+    overflow: hidden;
+}
+
+.tssg-usage-meter-bar::-webkit-progress-bar {
+    background-color: var(--smoke);
+    border-radius: var(--radius-pill);
+}
+
+.tssg-usage-meter-bar::-webkit-progress-value {
+    background-color: var(--teal);
+    border-radius: var(--radius-pill);
+}
+
+.tssg-usage-meter-bar::-moz-progress-bar {
+    background-color: var(--teal);
+    border-radius: var(--radius-pill);
+}
+
+.tssg-usage-meter.is-warning .tssg-usage-meter-bar::-webkit-progress-value {
+    background-color: var(--gold);
+}
+
+.tssg-usage-meter.is-warning .tssg-usage-meter-bar::-moz-progress-bar {
+    background-color: var(--gold);
+}
+
+.tssg-usage-meter.is-warning .tssg-usage-meter-value {
+    color: var(--gold-text);
+}
+
+.tssg-usage-meter.is-critical .tssg-usage-meter-bar::-webkit-progress-value {
+    background-color: var(--error);
+}
+
+.tssg-usage-meter.is-critical .tssg-usage-meter-bar::-moz-progress-bar {
+    background-color: var(--error);
+}
+
+.tssg-usage-meter.is-critical .tssg-usage-meter-value {
+    color: var(--error-text);
+}
+
+.tssg-usage-meter.is-muted .tssg-usage-meter-value {
+    color: var(--text-muted);
+}
+
+.tssg-usage-meter-detail,
+.tssg-usage-meter-hint {
+    margin: 6px 0 0;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.tssg-usage-meter-hint {
+    color: var(--text-muted);
+}
+
+/* ==================== UPDATE FAILURE (System) ==================== */
+
+/* The raw step and error: a Class::method, a server path or a
+   table.key token has no break point, so it wraps anywhere rather
+   than run past the notice on a phone. word-break is WebKit's
+   fallback for overflow-wrap: anywhere. */
+.tssg-upgrade-details,
+.tssg-upgrade-details code {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.tssg-upgrade-details code {
+    white-space: normal;
+}
+
+/* ==================== CALENDAR FEED (My Profile) ==================== */
+/* calendar-feed.js moves the root's data-feed-state between off, on
+   and link; each [data-feed-show] block lists the states it shows
+   in. "on link" is the actions row, there for an on feed whether or
+   not its link is on the page. */
+
+.tssg-calendar-feed [data-feed-show] {
+    display: none;
+}
+
+.tssg-calendar-feed[data-feed-state="off"] [data-feed-show~="off"],
+.tssg-calendar-feed[data-feed-state="on"] [data-feed-show~="on"],
+.tssg-calendar-feed[data-feed-state="link"] [data-feed-show~="link"] {
+    display: block;
+}
+
+.tssg-calendar-feed[data-feed-state="on"] .tssg-calendar-feed-actions,
+.tssg-calendar-feed[data-feed-state="link"] .tssg-calendar-feed-actions {
+    display: flex;
+}
+
+.tssg-calendar-feed-actions {
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 12px 0;
+}
+
+.tssg-calendar-feed-steps {
+    margin: 12px 0 12px 1.5em;
+}
+
+.tssg-calendar-feed-steps li {
+    margin-bottom: 8px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+}
+
+.tssg-calendar-feed-steps strong {
+    color: var(--text-primary);
+}
+
+.tssg-calendar-feed-status:empty {
+    margin: 0;
+}
+
+/* WordPress caps a select at 25rem, wider than a phone's panel. */
+.tssg-calendar-feed select {
+    max-width: 100%;
+}
+
+@media screen and (max-width: 782px) {
+    .tssg-calendar-feed .tssg-copy-row input.code {
+        width: auto;
+        min-width: 0;
+    }
+}
+
+/* ==========================================================================
+   AI App Connections (Settings > AI Assistant) and Connected Apps
+   (My Profile). The copy row, the status pill and the buttons are
+   the shared rules above; this adds the status line, the site
+   check's rows, the per-app steps and the connections table.
+   ========================================================================== */
+
+.tssg-ai-connector-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 16px;
+    font-size: 14px;
+    color: var(--text-primary);
+}
+
+.tssg-ai-connector-warning {
+    color: var(--warning-text);
+}
+
+.tssg-ai-connector-subhead {
+    margin: 24px 0 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.tssg-ai-connector-check {
+    margin: 20px 0;
+}
+
+.tssg-ai-connector-results {
+    margin: 12px 0 8px;
+    padding: 0;
+    list-style: none;
+    border: var(--border-card);
+    border-radius: var(--radius);
+    background: var(--white);
+}
+
+.tssg-ai-connector-result {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    gap: 4px 16px;
+    padding: 10px 14px;
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.tssg-ai-connector-result + .tssg-ai-connector-result {
+    border-top: 1px solid var(--smoke);
+}
+
+.tssg-ai-connector-result-detail {
+    color: var(--text-primary);
+}
+
+.tssg-ai-connector-result-fix {
+    grid-column: 2;
+    color: var(--text-secondary);
+}
+
+.tssg-ai-connector-result-fix:empty {
+    display: none;
+}
+
+.tssg-ai-connector-result[data-state="fail"] .tssg-ai-connector-result-fix {
+    color: var(--error-text);
+}
+
+.tssg-ai-connector-steps {
+    margin: 20px 0;
+}
+
+.tssg-ai-connector-steps details {
+    border: var(--border-card);
+    border-radius: var(--radius);
+    background: var(--white);
+    padding: 10px 14px;
+    margin-bottom: 8px;
+}
+
+.tssg-ai-connector-steps summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.tssg-ai-connector-steps ol {
+    margin: 10px 0 4px 20px;
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+.tssg-ai-connector-beta {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 7px;
+    border-radius: var(--radius-pill);
+    background: var(--gold-pale);
+    color: var(--gold-text);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    vertical-align: middle;
+}
+
+.tssg-ai-connector-paste textarea.code {
+    width: 100%;
+    max-width: 640px;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.tssg-ai-connector-paste-where {
+    margin: 6px 0 4px;
+}
+
+.tssg-ai-connector-paste-field {
+    max-width: 640px;
+}
+
+.tssg-ai-connector-paste-label {
+    display: block;
+    margin: 6px 0 3px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.tssg-ai-connector-key-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+/* The key's copy row and the check's rows are hidden until they
+   have something to show; the attribute has to beat the flex
+   rule above. */
+.tssg-ai-connector-key .tssg-copy-row[hidden],
+.tssg-ai-connector-results[hidden] {
+    display: none;
+}
+
+.tssg-ai-connector-footnote {
+    margin-top: 16px;
+}
+
+.tssg-connected-apps-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    background: var(--white);
+    border: var(--border-card);
+    border-radius: var(--radius);
+}
+
+.tssg-connected-apps-table th,
+.tssg-connected-apps-table td {
+    padding: 10px 12px;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--smoke);
+}
+
+.tssg-connected-apps-table th {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.tssg-connected-apps-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.tssg-connected-apps-tier,
+.tssg-connected-apps-host,
+.tssg-connected-apps-note {
+    display: block;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.tssg-connected-apps-note-warn {
+    color: var(--warning-text);
+}
+
+.tssg-connected-apps-actions {
+    text-align: right;
+    white-space: nowrap;
+}
+
+@media screen and (max-width: 782px) {
+    .tssg-ai-connector-result {
+        grid-template-columns: 1fr;
+    }
+
+    .tssg-ai-connector-result-fix {
+        grid-column: 1;
+    }
+
+    .tssg-connected-apps-table thead {
+        display: none;
+    }
+
+    .tssg-connected-apps-table tr {
+        display: block;
+        padding: 8px 0;
+        border-bottom: 1px solid var(--smoke);
+    }
+
+    .tssg-connected-apps-table td {
+        display: block;
+        padding: 4px 12px;
+        border-bottom: none;
+    }
+
+    .tssg-connected-apps-table td[data-label]::before {
+        content: attr(data-label) ": ";
+        color: var(--text-muted);
+    }
+
+    .tssg-connected-apps-actions {
+        text-align: left;
+    }
+}

@@ -1,0 +1,134 @@
+/* assets/css/admin/segmented-toggle.css */
+/* Copyright (c) 2026 The Solo Software Group */
+
+/*
+ * Pill-shaped segmented toggle.
+ *
+ * Inline-flex group of buttons with an active state.
+ * Suited for 2-4 mutually exclusive options (e.g.
+ * Project / Service, $ / %). Pill shape is intentional
+ * and used sparingly per the design system.
+ *
+ * The --money modifier gives the active segment the green
+ * money tone, used by the discount control to signal a
+ * money-affecting choice.
+ */
+
+.tssg-segmented-toggle {
+    display: inline-flex;
+    background: var(--fog);
+    border-radius: var(--radius-pill);
+    padding: 3px;
+    align-items: stretch;
+    margin: 4px 0;
+}
+
+.tssg-segmented-toggle__option {
+    appearance: none;
+    background: transparent;
+    border: 0;
+    color: var(--text-secondary);
+    cursor: pointer;
+    font: inherit;
+    font-weight: 500;
+    padding: 6px 16px;
+    border-radius: var(--radius-pill);
+    line-height: 1.2;
+    transition: background-color var(--t-base), color var(--t-base),
+                transform 80ms ease;
+    min-width: 80px;
+    text-align: center;
+}
+
+.tssg-segmented-toggle__option:hover:not(.is-active) {
+    color: var(--text-primary);
+    background: var(--smoke);
+}
+
+.tssg-segmented-toggle__option:active {
+    transform: scale(0.97);
+}
+
+.tssg-segmented-toggle__option.is-active {
+    background: var(--navy);
+    color: var(--white);
+    box-shadow: var(--shadow-xs);
+}
+
+/* Narrow screens: the fixed 80px option floor is what pushed three
+   segments past the edge, so it is lifted and the padding tightened.
+   The group keeps its pill shape and hugs its content. */
+@media (max-width: 782px) {
+    .tssg-segmented-toggle__option {
+        min-width: 0;
+        padding: 6px 11px;
+    }
+}
+
+.tssg-segmented-toggle__option:focus-visible {
+    outline: 2px solid var(--navy-mid);
+    outline-offset: 2px;
+}
+
+/* -- Money variant: green active segment -- */
+
+.tssg-segmented-toggle--money .tssg-segmented-toggle__option.is-active {
+    background: var(--money);
+    color: var(--white);
+}
+
+.tssg-segmented-toggle--money .tssg-segmented-toggle__option:focus-visible {
+    outline-color: var(--money);
+}
+
+/* -- Full-width variant: the pill spans its container and the
+   segments share the width evenly, shrinking below the base
+   min-width so three fit on a phone. -- */
+
+.tssg-segmented-toggle--full {
+    display: flex;
+    width: 100%;
+}
+
+.tssg-segmented-toggle--full .tssg-segmented-toggle__option {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-left: 8px;
+    padding-right: 8px;
+}
+
+/* -- Radio-driven variant ------------------------------------
+   Label segments wrapping a visually hidden radio input; the
+   :checked state drives the active look instead of .is-active,
+   so segmented-toggle.js is not involved. Used by the
+   Communication tab channel toggles (channels-toggle.js owns
+   the save; native radios keep keyboard behavior). -- */
+
+.tssg-segmented-toggle label.tssg-segmented-toggle__option {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+}
+
+.tssg-segmented-toggle .tssg-segmented-toggle__option input[type="radio"] {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.tssg-segmented-toggle label.tssg-segmented-toggle__option:has(input:checked) {
+    background: var(--navy);
+    color: var(--white);
+    box-shadow: var(--shadow-xs);
+}
+
+.tssg-segmented-toggle label.tssg-segmented-toggle__option:hover:not(:has(input:checked)) {
+    color: var(--text-primary);
+    background: var(--smoke);
+}
+
+.tssg-segmented-toggle label.tssg-segmented-toggle__option:has(input:focus-visible) {
+    outline: 2px solid var(--navy-mid);
+    outline-offset: 2px;
+}

@@ -1,0 +1,310 @@
+/* assets/css/admin/meeting.css */
+/* Copyright (c) 2026 The Solo Software Group */
+
+/*
+ * Meeting modal form styles.
+ *
+ * Shared across job, proposal, and client edit pages.
+ * Overlay/backdrop/card/header/footer use the global
+ * tssg-modal-* classes from header.css. This file
+ * scopes form-specific layout under .tssg-meeting-modal.
+ */
+
+/* ============================================================================
+   CARD SIZE
+   ============================================================================ */
+
+.tssg-meeting-card {
+    max-width: 480px;
+}
+
+/* Cap the card to the viewport and let the body scroll. Without this the
+   shared .tssg-modal-card (overflow: hidden, no max-height) can push its
+   buttons off-screen on mobile when the on-screen keyboard or an autofill
+   bar shrinks the visible area. The header and footer stay put; only the
+   body scrolls. */
+.tssg-meeting-modal .tssg-modal-card,
+#tssg-meeting-cancel-modal .tssg-modal-card {
+    display: flex;
+    flex-direction: column;
+    max-height: 92vh;
+}
+
+.tssg-meeting-modal .tssg-meeting-body,
+#tssg-meeting-cancel-modal .tssg-modal-body {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* ============================================================================
+   FORM BODY
+   ============================================================================ */
+
+.tssg-meeting-body {
+    padding: 20px 22px;
+}
+
+.tssg-meeting-field {
+    margin-bottom: 14px;
+}
+
+.tssg-meeting-field label {
+    display: block;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    margin-bottom: 4px;
+}
+
+.tssg-meeting-field input,
+.tssg-meeting-field select,
+.tssg-meeting-field textarea {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1.5px solid var(--control-border);
+    border-radius: 6px;
+    font-size: 14px;
+    color: var(--text-primary);
+}
+
+.tssg-meeting-field input:focus,
+.tssg-meeting-field select:focus,
+.tssg-meeting-field textarea:focus {
+    outline: none;
+    border-color: var(--teal);
+}
+
+/* ============================================================================
+   CLIENT PICKER AND OPEN-MEETING OFFER
+   Opened from the calendar with no client, the picker leads the form.
+   A client who already has an open meeting gets the offer instead of
+   a second request: the sentence, with Review it to its right, stacked
+   on a phone.
+   ============================================================================ */
+
+.tssg-meeting-modal .tssg-meeting-client-picker {
+    margin-bottom: 18px;
+}
+
+/* The field rule above sets every input's padding; the combobox needs
+   its right side back for the chevron. */
+.tssg-meeting-modal .tssg-meeting-client-picker .searchable-input {
+    padding-right: 36px;
+}
+
+.tssg-meeting-modal .tssg-meeting-active {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+    padding: 12px 14px;
+    border-left: 3px solid var(--gold);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    background: var(--tint-gold);
+}
+
+.tssg-meeting-modal .tssg-meeting-active-text {
+    flex: 1;
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--gold-text);
+    overflow-wrap: anywhere;
+}
+
+.tssg-meeting-modal .tssg-meeting-active-open {
+    flex-shrink: 0;
+    padding: 10px 16px;
+    white-space: nowrap;
+}
+
+/* ============================================================================
+   CLIENT PROPOSED TIME (respond mode): read-only card + actions
+   ============================================================================ */
+
+.tssg-meeting-review-card {
+    background: var(--tint-teal);
+    border-radius: 10px;
+    padding: 18px 16px;
+    text-align: center;
+    margin-bottom: 16px;
+}
+
+.tssg-meeting-review-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--teal-text);
+    margin-bottom: 6px;
+}
+
+.tssg-meeting-review-value {
+    display: block;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.tssg-meeting-review-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+/* Wide stacked action buttons mirroring the public meeting view. */
+.tssg-meeting-review-accept,
+.tssg-meeting-review-reschedule {
+    display: block;
+    width: 100%;
+    padding: 12px 20px;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--white);
+}
+
+.tssg-meeting-review-accept {
+    background: var(--success);
+}
+.tssg-meeting-review-accept:hover {
+    background: var(--teal-text);
+}
+
+.tssg-meeting-review-reschedule {
+    background: var(--navy);
+}
+.tssg-meeting-review-reschedule:hover {
+    background: var(--navy-mid);
+}
+
+.tssg-meeting-review-accept:disabled,
+.tssg-meeting-review-reschedule:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+/* ============================================================================
+   ROW LAYOUT (date + time side by side)
+   ============================================================================ */
+
+.tssg-meeting-row {
+    display: flex;
+    gap: 12px;
+}
+
+.tssg-meeting-half {
+    flex: 1;
+}
+
+/* ============================================================================
+   FEEDBACK
+   ============================================================================ */
+
+.tssg-meeting-feedback {
+    margin-top: 8px;
+}
+
+.tssg-meeting-feedback-msg.is-success {
+    color: var(--success);
+    background: rgba(58, 142, 110, 0.08);
+    border-radius: 6px;
+    padding: 8px 12px;
+}
+
+.tssg-meeting-feedback-msg.is-error {
+    color: var(--error);
+    background: var(--tint-error-08);
+    border-radius: 6px;
+    padding: 8px 12px;
+}
+
+/* ============================================================================
+   MODAL FOOTERS
+   The shared .tssg-modal-footer right-aligns auto-width buttons. The
+   meeting modals want full-width buttons instead:
+     - schedule/reschedule: one button spanning the row
+     - cancel confirm: two equal buttons splitting the row
+   width: 100% on the single case and flex: 1 on the pair guarantee the
+   fill without depending on justify-content stretch behavior.
+   ============================================================================ */
+
+/* Single-action footer (schedule / reschedule). */
+.tssg-meeting-footer-single .tssg-modal-btn {
+    width: 100%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    min-height: 48px;
+    line-height: 1.2;
+}
+
+/* Two-action footer (cancel confirm: Reschedule + Cancel Meeting). */
+#tssg-meeting-cancel-modal .tssg-modal-footer {
+    justify-content: stretch;
+}
+
+#tssg-meeting-cancel-modal .tssg-modal-footer .tssg-modal-btn {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    min-height: 48px;
+    line-height: 1.2;
+}
+
+/* ============================================================================
+   SIDEBAR MEETING ACTION BUTTON
+   Schedule Meeting is the plain silver .tssg-send-btn (tier 3); the
+   navy/default state needs no override. Cancel states stay silver but
+   read destructive. Long labels wrap instead of overflowing.
+   ============================================================================ */
+
+.tssg-meeting-action-btn {
+    white-space: normal;
+    height: auto;
+    min-height: 44px;
+}
+
+.tssg-meeting-action-btn .tssg-meeting-action-label {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+    line-height: 1.25;
+}
+
+.tssg-meeting-action-btn--danger {
+    color: var(--error-text);
+}
+
+.tssg-meeting-action-btn--danger .dashicons {
+    color: var(--error);
+}
+
+.tssg-meeting-action-btn--danger:hover {
+    border-color: var(--error);
+    background: var(--error-pale);
+}
+
+/* ============================================================================
+   MOBILE
+   ============================================================================ */
+
+@media (max-width: 480px) {
+    .tssg-meeting-row {
+        flex-direction: column;
+        gap: 0;
+    }
+
+    .tssg-meeting-modal .tssg-meeting-active {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .tssg-meeting-modal .tssg-meeting-active-open {
+        min-height: 44px;
+    }
+}

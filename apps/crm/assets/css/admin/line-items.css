@@ -1,0 +1,373 @@
+/**
+ * assets/css/admin/line-items.css
+ * Copyright (c) 2026 The Solo Software Group
+ *
+ * Shared line item, task row, and totals styles used across
+ * proposals, invoices, presets, and preset tasks. All
+ * ordered-child sections use the tssg-line-item class family.
+ */
+
+/* ============================================================================
+   LINE ITEMS
+   ============================================================================ */
+
+.tssg-line-items-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+
+.tssg-line-item {
+    border: 1.5px solid var(--smoke);
+    border-radius: 6px;
+    margin-bottom: 8px;
+    background: var(--white);
+    transition: box-shadow var(--t-base);
+}
+
+.tssg-line-item:hover {
+    box-shadow: var(--shadow-sm);
+}
+
+.tssg-line-item__header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.tssg-line-item__drag {
+    cursor: grab;
+    color: var(--text-faint);
+    font-size: 16px;
+    flex-shrink: 0;
+}
+
+.tssg-line-item__drag:active {
+    cursor: grabbing;
+}
+
+.tssg-line-item__title-preview {
+    flex: 1;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+}
+
+.tssg-line-item__amount-preview {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--navy);
+    white-space: nowrap;
+    margin-left: auto;
+}
+
+.tssg-line-item__toggle,
+.tssg-line-item__delete {
+    background: none;
+    border: none;
+    padding: 2px;
+    cursor: pointer;
+    color: var(--text-faint);
+    flex-shrink: 0;
+}
+
+.tssg-line-item__toggle:hover {
+    color: var(--navy-mid);
+}
+
+.tssg-line-item__delete:hover {
+    color: var(--error);
+}
+
+.tssg-line-item__body {
+    padding: 0 12px 12px;
+}
+
+.tssg-line-item__body.is-collapsed {
+    display: none;
+}
+
+.tssg-line-item__options {
+    margin-top: 8px;
+}
+
+/* Qty x Rate expand link */
+
+.tssg-qty-rate-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin: 4px 0 10px;
+    padding: 5px 10px;
+    background: rgba(192, 154, 69, 0.06);
+    border: 1px solid rgba(192, 154, 69, 0.18);
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--gold);
+    cursor: pointer;
+    transition: background var(--t-base), border-color var(--t-base);
+}
+
+.tssg-qty-rate-link:hover {
+    background: rgba(192, 154, 69, 0.12);
+    border-color: rgba(192, 154, 69, 0.3);
+}
+
+.tssg-qty-rate-link .dashicons {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+    line-height: 14px;
+}
+
+.tssg-qty-rate-fields {
+    max-height: 0;
+    overflow: hidden;
+    opacity: 0;
+    transition: max-height 0.25s ease, opacity var(--t-slow);
+}
+
+.tssg-qty-rate-fields.is-expanded {
+    max-height: 200px;
+    opacity: 1;
+    overflow: visible;
+    margin-top: 8px;
+    margin-bottom: 8px;
+}
+
+/* Rate basis toggle (service plan rows). Carried change-order lines
+   are read-only: the toggle stays visible so the answer is stated,
+   but stops taking clicks and dims, like the metered timing lock. */
+
+.tssg-li-rate-basis.is-locked .tssg-segmented-toggle {
+    opacity: 0.55;
+    pointer-events: none;
+}
+
+/* Add button */
+
+.tssg-line-items-actions {
+    margin-top: 8px;
+}
+
+/* Full width, like the file upload trigger: an add affordance should be as
+   wide as the thing it adds to, and a wide target is easier on a phone. */
+.tssg-btn-add-line-item {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    background: none;
+    border: 1.5px dashed var(--gold);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--gold);
+    cursor: pointer;
+    transition: background var(--t-base), color var(--t-base),
+                border-color var(--t-base);
+}
+
+.tssg-btn-add-line-item:hover {
+    background: var(--tint-gold);
+    border-color: var(--gold-light);
+    color: var(--gold-text);
+}
+
+.tssg-btn-add-line-item:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.tssg-empty-state {
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 13px;
+    padding: 20px 0;
+}
+
+/* ============================================================================
+   TOTALS
+   ============================================================================ */
+
+.tssg-totals-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    max-width: 400px;
+    margin-left: auto;
+}
+
+/* Edit-mode totals panel spans the full panel width; the document
+   view keeps the narrow right-aligned grid above. */
+#tssg-totals-section .tssg-totals-grid {
+    max-width: none;
+    margin-left: 0;
+}
+
+.tssg-totals-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--smoke);
+}
+
+.tssg-totals-row:last-child {
+    border-bottom: none;
+}
+
+.tssg-totals-row-total {
+    border-top: 2px solid var(--navy);
+    margin-top: 4px;
+    padding-top: 12px;
+}
+
+.tssg-totals-label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-secondary);
+}
+
+.tssg-totals-label-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.tssg-totals-value {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+/* Accounting-style parens on rows that move money against the total
+   (paid, deposit, credits, refunded). Painted by CSS so scripted
+   repaints and currency parsing see the bare value. */
+.tssg-totals-value.is-deduction:not(:empty)::before { content: "("; }
+.tssg-totals-value.is-deduction:not(:empty)::after  { content: ")"; }
+
+.tssg-totals-total {
+    font-size: 16px;
+    color: var(--navy);
+}
+
+.tssg-totals-input-wrap {
+    max-width: 120px;
+}
+
+.tssg-totals-input {
+    text-align: right;
+    font-size: 13px;
+    padding: 4px 8px;
+}
+
+.tssg-totals-inline-check {
+    margin-bottom: 0;
+}
+
+.tssg-totals-inline-check label {
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+.tssg-totals-tax-fields {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.tssg-totals-tax-fields .field {
+    margin-bottom: 0;
+    max-width: 100px;
+}
+
+.tssg-totals-row-tax {
+    gap: 12px;
+}
+
+/* ============================================================================
+   TAX ROW
+   ============================================================================ */
+
+.tssg-tax-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.tssg-tax-checkbox {
+    width: 14px;
+    height: 14px;
+    accent-color: var(--gold);
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.tssg-tax-fields {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.tssg-tax-rate-input {
+    max-width: 100px;
+    text-align: right;
+    font-size: 13px;
+    padding: 4px 8px;
+}
+
+.tssg-tax-computed {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+    white-space: nowrap;
+}
+
+/* ============================================================================
+   DRAG REORDER (shared for mouse + touch)
+   ============================================================================ */
+
+.tssg-line-item--dragging {
+    border-color: var(--gold);
+    box-shadow: var(--shadow-md);
+    border-radius: 6px;
+}
+
+.tssg-line-item--drop-target {
+    border-color: var(--gold);
+    background: rgba(192, 154, 69, 0.04);
+}
+
+/* The source row while a mouse drag is in flight. */
+.tssg-line-item--mouse-source {
+    opacity: 0.4;
+}
+
+/* The source row while a touch drag is in flight. */
+.tssg-line-item--touch-source {
+    opacity: 0.3;
+}
+
+/*
+ * Touch-drag clone: visually a copy of the source row that
+ * follows the finger. JS sets top/left/width/transform inline
+ * because they are per-touch runtime values; the static
+ * presentation rules live here.
+ */
+.tssg-drag-clone {
+    position: fixed;
+    z-index: 10000;
+    opacity: 0.85;
+    pointer-events: none;
+}

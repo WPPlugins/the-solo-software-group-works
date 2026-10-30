@@ -1,0 +1,217 @@
+// assets/js/public/proposal-view.js
+// Copyright (c) 2026 The Solo Software Group
+
+/**
+ * Client-facing proposal view page interactions.
+ *
+ * Reads config from window.tssgPageConfig via TSSGPublic.cfg().
+ *
+ * Handles:
+ *   1. Document rendering in a sandboxed iframe: the config carries
+ *      the document fragment and the URLs of the two stylesheets the
+ *      frame links (sizing via JS, styling via CSS class)
+ *   2. Reject form toggle
+ *   3. Optional items live total recalculation
+ *   4. Terms scroll tracking (enables accept button)
+ *   5. Signature soft validation (name mismatch warning)
+ *
+ * Requires: TSSGPublic (public-core.js)
+ */
+
+(function () {
+    'use strict';
+
+    var cfg = window.TSSGPublic ? TSSGPublic.cfg() : {};
+
+    // -- 1. Render document in inline iframe
+    //
+    // cfg.documentHtml is the document fragment (the .proposal-doc
+    // block), not a page, so it is written inside a wrapper document
+    // that links the bundled fonts and assets/css/public/document.css
+    // from the URLs the config carries. A missing URL skips its link.
+    //
+    // Width / min-height come from .pv-document-iframe in public.css.
+    // The height is set dynamically here because it depends on the
+    // rendered content; that's a legitimate carve-out for inline style.
+
+    var docContainer = document.getElementById('pv-document');
+
+    function attr(value) {
+        return String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+    }
+
+    function wrapDocument(fragment) {
+        var links = '';
+
+        if (cfg.fontsCssUrl) {
+            links += '<link rel="stylesheet" href="' + attr(cfg.fontsCssUrl) + '">';
+        }
+        if (cfg.documentCssUrl) {
+            links += '<link rel="stylesheet" href="' + attr(cfg.documentCssUrl) + '">';
+        }
+
+        return '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
+            + '<meta name="viewport" content="width=device-width, initial-scale=1">'
+            + links
+            + '</head><body class="tssg-document">' + fragment + '</body></html>';
+    }
+
+    if (docContainer && cfg.documentHtml) {
+        var iframe = document.createElement('iframe');
+        iframe.setAttribute('sandbox',     'allow-same-origin');
+        iframe.setAttribute('frameborder', '0');
+        iframe.className = 'pv-document-iframe';
+        docContainer.appendChild(iframe);
+
+        var doc = iframe.contentDocument || iframe.contentWindow.document;
+        doc.open();
+        doc.write(wrapDocument(cfg.documentHtml));
+        doc.close();
+
+        function resizeIframe() {
+            try {
+                var body = iframe.contentDocument.body;
+                if (body) {
+                    iframe.style.height = Math.min(
+                        Math.max(body.scrollHeight + 40, 400),
+                        2000
+                    ) + 'px';
+                }
+            } catch (e) {
+                iframe.style.height = '600px';
+            }
+        }
+
+        iframe.onload = resizeIframe;
+        setTimeout(resizeIframe, 300);
+
+        // The linked fonts arrive after load and reflow the height.
+        if (doc.fonts && doc.fonts.ready) {
+            doc.fonts.ready.then(resizeIframe);
+        }
+    }
+
+    // -- 2. Toggle reject form
+
+    var showRejectBtn = document.getElementById('pv-show-reject');
+    var rejectForm    = document.getElementById('pv-reject-form');
+
+    if (showRejectBtn && rejectForm) {
+        showRejectBtn.addEventListener('click', function () {
+            rejectForm.classList.toggle('is-open');
+        });
+    }
+
+    // -- 3. Optional items live total
+
+    var optionalsContainer = document.getElementById('pv-optionals');
+    var liveTotal          = document.getElementById('pv-live-total');
+    var selectedInputs     = document.getElementById('pv-selected-items-inputs');
+
+    if (optionalsContainer && liveTotal) {
+        var currSym        = cfg.currencySymbol     || '$';
+        var requiredTotal  = cfg.requiredTotal      || 0;
+        var discountAmount = cfg.discountAmount     || 0;
+        var discountPct    = cfg.discountIsPercent  || false;
+        var taxRate        = cfg.taxRate            || 0;
+        var checkboxes     = optionalsContainer.querySelectorAll('.pv-optional-check');
+
+        function recalc() {
+            var total       = requiredTotal;
+            var selectedIds = [];
+
+            checkboxes.forEach(function (cb) {
+                if (cb.checked) {
+                    total += parseFloat(cb.dataset.amount) || 0;
+                    selectedIds.push(cb.dataset.itemId);
+                }
+            });
+
+            if (discountAmount > 0) {
+                if (discountPct) {
+                    total -= total * (discountAmount / 100);
+                } else {
+                    total -= discountAmount;
+                }
+            }
+
+            if (taxRate > 0) {
+                total += total * (taxRate / 100);
+            }
+
+            liveTotal.textContent = currSym + Math.max(total, 0).toFixed(2);
+
+            if (selectedInputs) {
+                selectedInputs.innerHTML = '';
+                selectedIds.forEach(function (id) {
+                    var input = document.createElement('input');
+                    input.type  = 'hidden';
+                    input.name  = 'selected_items[]';
+                    input.value = id;
+                    selectedInputs.appendChild(input);
+                });
+            }
+        }
+
+        checkboxes.forEach(function (cb) { cb.addEventListener('change', recalc); });
+        recalc();
+    }
+
+    // -- 4. Terms scroll tracking
+
+    var termsBox  = document.getElementById('pv-terms-scroll');
+    var termsHint = document.getElementById('pv-terms-hint');
+    var acceptBtn = document.getElementById('pv-accept-btn');
+
+    if (termsBox && acceptBtn) {
+        if (termsHint) termsHint.classList.add('is-visible');
+
+        function enableAccept() {
+            acceptBtn.disabled = false;
+            if (termsHint) termsHint.classList.remove('is-visible');
+        }
+
+        // If terms fit without scrolling, enable immediately.
+        if (termsBox.scrollHeight <= termsBox.clientHeight + 5) {
+            enableAccept();
+        }
+
+        termsBox.addEventListener('scroll', function () {
+            var atEnd = termsBox.scrollTop + termsBox.clientHeight
+                        >= termsBox.scrollHeight - 10;
+            if (atEnd) enableAccept();
+        });
+    }
+
+    // -- 5. Signature soft validation
+
+    var sigInput = document.getElementById('pv-signature');
+    var sigWarn  = document.getElementById('pv-sig-warning');
+
+    if (sigInput && sigWarn) {
+        sigInput.addEventListener('blur', function () {
+            var typed      = (sigInput.value || '').trim().toLowerCase();
+            var clientName = (sigInput.dataset.clientName || '').trim().toLowerCase();
+
+            if (!typed || !clientName) {
+                sigWarn.hidden = true;
+                return;
+            }
+
+            var typedWords  = typed.split(/\s+/);
+            var clientWords = clientName.split(/\s+/);
+            var hasMatch    = typedWords.some(function (w) {
+                return w.length > 1 && clientWords.some(function (cw) {
+                    return cw.indexOf(w) !== -1 || w.indexOf(cw) !== -1;
+                });
+            });
+
+            sigWarn.hidden = hasMatch;
+        });
+
+        sigInput.addEventListener('focus', function () {
+            sigWarn.hidden = true;
+        });
+    }
+
+})();

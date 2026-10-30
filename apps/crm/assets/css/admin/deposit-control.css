@@ -1,0 +1,35 @@
+/* assets/css/admin/deposit-control.css */
+/* Copyright (c) 2026 The Solo Software Group */
+
+/* ============================================================================
+   DEPOSIT CONTROL
+   Mode toggle (No deposit / Flat / Percent) above a body holding the amount,
+   its percent preview, and the due term. The body collapses under No deposit,
+   so the section reads as one decision. Sizing follows the discount control's
+   toggle so the two money controls match across proposals and invoices.
+   ============================================================================ */
+
+/* Sizing comes from the shared --full toggle variant; only the
+   spacing under the label is this control's own. */
+.tssg-deposit-modes {
+    margin-top: 4px;
+}
+
+.tssg-deposit-hint {
+    margin-top: 6px;
+}
+
+.tssg-deposit-body .tssg-amount-input-wrap {
+    max-width: 180px;
+}
+
+.tssg-deposit-computed {
+    margin: -4px 0 12px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--gold);
+}
+
+.tssg-deposit-computed:empty {
+    display: none;
+}
