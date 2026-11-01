@@ -122,10 +122,20 @@
             @endif
         @endif
 
-        {{-- Create Job (dropdown: Project / Service). Not offered
-             on service plans: acceptance provisions the service,
-             and a second one from here would duplicate it. --}}
-        @if($model->id && $model->type !== 'service_plan')
+        {{-- Create Job (dropdown: Project / Service; one button when
+             the build has no services to offer). Not offered on
+             service plans: acceptance provisions the service, and a
+             second one from here would duplicate it. --}}
+        @if($model->id && $model->type !== 'service_plan' && !($servicesAvailable ?? false) && !($servicesLocked ?? false))
+            <div class="tssg-create-job-wrap">
+                <button type="button"
+                        class="tssg-send-btn tssg-create-job-btn tssg-create-job-option"
+                        data-job-type="project">
+                    <span class="dashicons dashicons-clipboard"></span>
+                    <span class="tssg-create-job-label">Create Job</span>
+                </button>
+            </div>
+        @elseif($model->id && $model->type !== 'service_plan')
             <div class="tssg-create-job-wrap">
                 <button type="button"
                         class="tssg-send-btn tssg-create-job-btn"

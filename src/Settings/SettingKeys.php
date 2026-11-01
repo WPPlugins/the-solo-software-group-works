@@ -28,6 +28,7 @@ final class SettingKeys
     // =============================================
     const SETUP_COMPLETED = 'setup_completed';
     const WIZARD_PROGRESS = 'wizard_progress';
+    const NOTIFIERS_REVIEWED = 'notifiers_reviewed';
 
     // =============================================
     // COMPANY DETAILS

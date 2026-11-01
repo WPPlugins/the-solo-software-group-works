@@ -51,7 +51,7 @@
         @if($client)
             <div style="margin-bottom: 16px; padding: 14px 16px; background: #F5F7FA; border-radius: 6px;">
                 <div style="font-size: 12px; color: #5E6F87; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px;">Billed To</div>
-                <div style="font-weight: 600;">{{ $client->title }}</div>
+                <div style="font-weight: 600;">{{ $client->partyName() }}</div>
                 @if($client->email ?? null)
                     <div style="font-size: 13px; color: #5E6F87;">{{ $client->email }}</div>
                 @endif

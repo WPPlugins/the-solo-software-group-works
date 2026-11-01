@@ -952,4 +952,25 @@ abstract class AbstractProposal extends AbstractModel implements HasScheduledMes
     {
         return AbstractProposalRepository::class;
     }
+
+    /**
+     * The title as someone typed it, or null when it is blank or the
+     * default a new proposal receives ('Quote for <client>'), so a
+     * record made from the proposal takes its own default instead.
+     */
+    public function carriedTitle(): ?string
+    {
+        $title = trim((string) ($this->title ?? ''));
+        if ($title === '') {
+            return null;
+        }
+
+        foreach (['Quote for', 'Estimate for', 'Custom Proposal for'] as $prefix) {
+            if (stripos($title, $prefix) === 0) {
+                return null;
+            }
+        }
+
+        return $title;
+    }
 }

@@ -156,6 +156,19 @@ class SetupChecklist extends Component
             ],
         ]);
 
+        // The sends that reach a client with no send step are worth
+        // one look. Opening the Notifiers list writes the flag
+        // (MessageListController); the row is composed only where an
+        // installed app names such a send.
+        if (Apps::merged('automaticSends') !== []) {
+            $rows[] = [
+                'key'      => 'notifiers',
+                'label'    => __('Automatic messages reviewed', 'the-solo-software-group-works'),
+                'complete' => Settings::bool(SettingKeys::NOTIFIERS_REVIEWED),
+                'url'      => admin_url('admin.php?page=tssg-messaging-list'),
+            ];
+        }
+
         // Each app's rows (the CRM's Stripe connection) sit with the
         // connections, ahead of the channels and the cron row.
         foreach (Apps::all() as $app) {

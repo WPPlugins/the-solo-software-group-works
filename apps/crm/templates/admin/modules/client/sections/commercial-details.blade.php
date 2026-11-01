@@ -38,7 +38,7 @@
 
     {{-- Company-level Email + verification + marketing pills --}}
     <div class="field-with-status" data-status-type="email">
-        <x-tssg.field :model="$model" name="email" type="email" label="Company Email" placeholder="info@company.com" hint="Used when no verified primary contact email" />
+        <x-tssg.field :model="$model" name="email" type="email" label="Company Email" placeholder="info@company.com" hint="Used when no verified primary contact email. A new client receives the welcome email once a way to reach them is saved (Auto Welcome, Settings > Communication)." />
         <x-tssg.contact-status channel="email"
             :record="$model"
             :is-draft="$model->isDraft()" />

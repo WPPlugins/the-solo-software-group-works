@@ -112,7 +112,7 @@
                 {{ $proposal->type === 'estimate' ? 'Estimated For' : 'Prepared For' }}
             </div>
             @if($client)
-                <div class="proposal-party-name">{{ $client->title ?: 'Client' }}</div>
+                <div class="proposal-party-name">{{ $client->partyName() ?: 'Client' }}</div>
                 @if($contact)
                     <div class="proposal-party-detail">Attn: {{ $contact->fullName() }}</div>
                 @endif

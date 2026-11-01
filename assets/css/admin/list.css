@@ -5,9 +5,7 @@
  * List Page Styles
  */
 
-/* ============================================================================
-   TABLE STRUCTURE
-   ============================================================================ */
+/* -- Table structure */
 
 .tssg-list-table-wrapper {
     overflow-x: auto;
@@ -28,9 +26,7 @@
     box-shadow: var(--shadow-sm);
 }
 
-/* ============================================================================
-   TABLE HEADERS
-   ============================================================================ */
+/* -- Table headers */
 
 .tssg-list-table thead th {
     background: var(--fog);
@@ -56,9 +52,7 @@
     color: var(--text-faint);
 }
 
-/* ============================================================================
-   TABLE ROWS & CELLS
-   ============================================================================ */
+/* -- Table rows & cells */
 
 .tssg-list-table tbody tr {
     cursor: pointer;
@@ -122,9 +116,13 @@
     font-style: italic;
 }
 
-/* ============================================================================
-   ROW ACTIONS
-   ============================================================================ */
+.tssg-list-table .no-items .tssg-empty-add {
+    display: block;
+    margin: 12px auto 0;
+    font-style: normal;
+}
+
+/* -- Row actions */
 
 /* Intentionally circular — small icon action, not a standard CTA button */
 .row-delete-btn {
@@ -151,9 +149,7 @@
     transform: scale(1.1);
 }
 
-/* ============================================================================
-   INFINITE SCROLL
-   ============================================================================ */
+/* -- Infinite scroll */
 
 #infinite-scroll-sentinel {
     height: 1px;
@@ -162,9 +158,7 @@
     pointer-events: none;
 }
 
-/* ============================================================================
-   SEARCH
-   ============================================================================ */
+/* -- Search */
 
 .tssg-search-container {
     margin-bottom: 16px;
@@ -220,9 +214,7 @@
     color: var(--error);
 }
 
-/* ============================================================================
-   FILTERS - LEGACY COMPONENT STYLES
-   ============================================================================ */
+/* -- Filters - legacy component styles */
 
 .filter-bar {
     display: flex;
@@ -268,11 +260,9 @@
     box-shadow: var(--shadow-focus);
 }
 
-/* ============================================================================
-   FILTERS - MODERN INTERFACE
+/* -- Filters - modern interface
    Desktop: plain text toggle, no background.
-   Mobile: becomes fixed FAB — see @media block below.
-   ============================================================================ */
+   Mobile: becomes fixed FAB — see @media block below. */
 
 .tssg-filter-toggle-container {
     display: flex;
@@ -394,9 +384,7 @@
     gap: 16px;
 }
 
-/* ============================================================================
-   RESULTS INFO & META ROW
-   ============================================================================ */
+/* -- Results info & meta row */
 
 .tssg-results-info {
     margin-bottom: 12px;
@@ -424,9 +412,7 @@
     margin-left: 4px;
 }
 
-/* ============================================================================
-   VIEW MODE TABS  (All | Drafts | Trash)
-   ============================================================================ */
+/* -- View mode tabs  (all | drafts | trash) */
 
 /* Two stacked tiers: view modes, then log pills. Column at every
    breakpoint so the meta row's own direction decides where the
@@ -545,8 +531,7 @@
     color: var(--error);
 }
 
-/* ============================================================================
-   BULK ACTIONS BAR
+/* -- Bulk actions bar
    Floating card, sidebar-aware centering. Buttons render as an
    equal-width grid sized to the widest label. On mobile the bar
    stacks two tiers: count row on top, button grid below.
@@ -563,8 +548,7 @@
        .bulk-actions-buttons  ← connected arrow-split group, flush top/bottom
          .bulk-btn .bulk-btn-[delete|restore|danger]
            .bulk-btn-icon
-           .bulk-btn-label
-   ============================================================================ */
+           .bulk-btn-label */
 
 /* ── Circle X badge ──
    Inline element to the right of the count text — sits where the thumb
@@ -617,10 +601,8 @@
     color: var(--text-secondary);
 }
 
-/* ============================================================================
-   BULK BUTTON GROUP — arrow-split connected
-   All buttons share one connected container; outer radius only.
-   ============================================================================ */
+/* -- Bulk button group — arrow-split connected
+   All buttons share one connected container; outer radius only. */
 
 .bulk-actions-buttons {
     display: grid;
@@ -740,9 +722,7 @@
     background: var(--error);
 }
 
-/* ============================================================================
-   DASHICONS (filter panel controls)
-   ============================================================================ */
+/* -- Dashicons (filter panel controls) */
 
 .tssg-filter-close-btn .dashicons {
     font-size: 16px;
@@ -751,9 +731,7 @@
     line-height: 1;
 }
 
-/* ============================================================================
-   RESPONSIVE - MOBILE (max-width: 782px)
-   ============================================================================ */
+/* -- Responsive - mobile (max-width: 782px) */
 
 @media (max-width: 782px) {
 
@@ -1174,9 +1152,7 @@
     }
 }
 
-/* ============================================================================
-   RESPONSIVE - DESKTOP (min-width: 783px)
-   ============================================================================ */
+/* -- Responsive - desktop (min-width: 783px) */
 
 @media (min-width: 783px) {
 
@@ -1203,9 +1179,7 @@
     }
 }
 
-/* ============================================================================
-   LOG PILL TAB (module list -> log list link)
-   ============================================================================ */
+/* -- Log pill tab (module list -> log list link) */
 
 .tssg-log-pill {
     display: inline-flex;
@@ -1239,7 +1213,7 @@
     text-align: center;
 }
 
-/* -- List nav ----------------------------------------------------------
+/* -- List nav
    One row carrying both kinds of list navigation: tabs that switch
    which model the page lists, then pills that link out to a related
    list elsewhere. Held on a single line at every width and scrolled
@@ -1365,14 +1339,12 @@
     color: var(--gold-text);
 }
 
-/* ============================================================================
-   TAB AND PILL FOCUS / TAP FEEDBACK
+/* -- Tab and pill focus / tap feedback
    Mirrors the header recipe (header.css): every interactive tab
    control drops the browser focus ring and the touch tap highlight
    in all states. Press feedback comes from each element's own
    :active fill; WP admin's blue focus/active link color is locked
-   back to each element's palette.
-   ============================================================================ */
+   back to each element's palette. */
 
 .tssg-view-tab,
 .tssg-view-tab:focus,
@@ -1429,7 +1401,7 @@
     border-radius: var(--radius-pill) !important;
 }
 
-/* -- Omni results page ------------------------------------- */
+/* -- Omni results page */
 
 .tssg-omni-empty {
     max-width: 480px;
@@ -1484,12 +1456,10 @@
     font-weight: 600;
 }
 
-/* ============================================================================
-   BULK BAR TIERS ON A SPANNING SHELL
+/* -- Bulk bar tiers on a spanning shell
    .tssg-action-bar spans the content width on desktop. The bulk bar's own
    tiers predate the shared shell and carry id specificity, so they take
-   their flex behaviour here rather than from the shell's class rules.
-   ============================================================================ */
+   their flex behaviour here rather than from the shell's class rules. */
 
 @media (min-width: 783px) {
 

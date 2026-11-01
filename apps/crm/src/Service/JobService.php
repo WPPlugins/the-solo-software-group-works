@@ -70,7 +70,9 @@ final class JobService
         $job->client_id   = $proposal->client_id;
         $job->contact_id  = $proposal->contact_id;
         $job->proposal_id = $proposal->id;
-        $job->title       = $proposal->title;
+        // A typed title carries over; the default "Quote for ..." does
+        // not, so the job takes its own default (Project for ...).
+        $job->title       = $proposal->carriedTitle();
         $job->description = $proposal->description;
         $job->start_date  = $proposal->start_date;
         $job->assigned_to = AbstractJob::leadFromPreparer((int) ($proposal->prepared_by ?? 0));
@@ -78,7 +80,9 @@ final class JobService
         if ($jobType === self::TYPE_SERVICE && $proposal->end_date) {
             $job->contract_end = $proposal->end_date;
         }
-        if ($jobType === self::TYPE_PROJECT && $proposal->end_date) {
+        // A new proposal seeds both dates to the day it was made, so an
+        // end date equal to the start is no due date.
+        if ($jobType === self::TYPE_PROJECT && $proposal->end_date && $proposal->end_date !== $proposal->start_date) {
             $job->due_date = $proposal->end_date;
         }
 

@@ -97,9 +97,11 @@
             </div>
         </div>
 
-        {{-- Create proposal (navigates with client preselected) --}}
-        @if($model->id && !$model->isDraft() && !empty($proposalTypeOptions))
-            <div class="tssg-send-wrap">
+        {{-- Create proposal (navigates with client preselected).
+             Behind the draft gate, so a client promoted on this page
+             gets the button without a reload (model-save.js). --}}
+        @if($model->id && !empty($proposalTypeOptions))
+            <div class="tssg-send-wrap tssg-draft-gate" @if($model->isDraft()) hidden @endif>
                 <button type="button"
                         class="tssg-send-btn"
                         id="tssg-create-proposal-btn"

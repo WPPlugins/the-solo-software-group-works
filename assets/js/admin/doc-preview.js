@@ -133,6 +133,14 @@ jQuery(function ($) {
             + '</head><body class="tssg-document">' + fragment + '</body></html>';
     }
 
+    // The wrapper goes in as srcdoc rather than through
+    // document.write(): a frame written that way has no URL of its
+    // own, and WordPress Playground's service worker answered its
+    // stylesheet requests with 404, which showed the document unstyled
+    // there. An srcdoc frame is served like the page itself, as the
+    // stored-message preview (HtmlPreview) already is. The frame's
+    // document exists once it has loaded, so the scaling, the swipe
+    // binding and the font reflow wait for load.
     function renderInIframe(html) {
         var $wrap = $('<div class="tssg-preview-wrap"></div>');
         var $iframe = $(
@@ -143,27 +151,22 @@ jQuery(function ($) {
         $wrap.append($iframe);
         $body.append($wrap);
 
-        var doc = $iframe[0].contentDocument
-               || $iframe[0].contentWindow.document;
-        doc.open();
-        doc.write(wrapDocument(html));
-        doc.close();
-
         $iframe.on('load', function () {
-            scaleToFit($iframe[0], $wrap);
+            var frame = $iframe[0];
+            var doc   = frame.contentDocument;
+
+            scaleToFit(frame, $wrap);
+            swipe.bindIframeTouch(frame);
+
+            // The linked fonts arrive after load and reflow the height.
+            if (doc && doc.fonts && doc.fonts.ready) {
+                doc.fonts.ready.then(function () {
+                    scaleToFit(frame, $wrap);
+                });
+            }
         });
 
-        setTimeout(function () {
-            scaleToFit($iframe[0], $wrap);
-            swipe.bindIframeTouch($iframe[0]);
-        }, 300);
-
-        // The linked fonts arrive after load and reflow the height.
-        if (doc.fonts && doc.fonts.ready) {
-            doc.fonts.ready.then(function () {
-                scaleToFit($iframe[0], $wrap);
-            });
-        }
+        $iframe[0].srcdoc = wrapDocument(html);
     }
 
     /**

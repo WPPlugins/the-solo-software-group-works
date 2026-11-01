@@ -37,7 +37,7 @@ use TSSG\Works\Repository\MessageQueueRepository;
  *
  * Revival: a desired entry whose key matches a cancelled row the
  * schedule itself retired revives that row (pending, attempts
- * reset) instead of inserting. uq_dedup omits status, so the
+ * reset) instead of inserting. uq_message omits status, so the
  * cancelled row still holds the key and a fresh insert would
  * collide and be dropped, so skipping a visit and then restoring it
  * would lose the visit's reminders. The cancel pass stamps its rows
@@ -46,7 +46,7 @@ use TSSG\Works\Repository\MessageQueueRepository;
  * tab, the assistant's cancel tool) or by a worker gate carries no
  * stamp, so the cancel holds: the row is still read back, and its
  * key counts as taken, so nothing is inserted beside it (the insert
- * would only collide on uq_dedup and leave a database error in the
+ * would only collide on uq_message and leave a database error in the
  * log). Rows cancelled before the stamp existed carry none either.
  * The one exception is a skipped visit put back on: its restore
  * first stamps every cancelled row of the visit still ahead
@@ -183,7 +183,7 @@ final class ScheduleReconciler
             $sentByKey[self::rowKey($row)] = true;
         }
 
-        // uq_dedup makes a repeated key impossible; should one
+        // uq_message makes a repeated key impossible; should one
         // appear anyway, the first row is the one revived.
         $cancelled = $rows['cancelled'] ?? [];
         $cancelledByKey = [];

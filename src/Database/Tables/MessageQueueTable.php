@@ -40,7 +40,7 @@ final class MessageQueueTable extends AbstractTable
     protected static function tableSuffix(): string { return 'message_queue'; }
 
     /*
-     * uq_dedup deliberately excludes status.
+     * uq_message deliberately excludes status.
      *
      * One message to one recipient about one subject at one time
      * is a single fact, and it stays that fact while the row moves
@@ -50,6 +50,15 @@ final class MessageQueueTable extends AbstractTable
      * and any transition into a status a sibling already occupied
      * threw a duplicate-key error. The queue could jam on its own
      * backlog, which it did.
+     *
+     * The key was uq_dedup until 2.0.1. status left its column list
+     * on 10 August 2026, but dbDelta never drops or alters an index,
+     * so a table created before then kept the seven-column key and
+     * every pass tried to add the six-column one under the same
+     * name, which the server refused. Declared under a new name,
+     * the six-column key is added beside the old one, and
+     * UpgradeRunner::dropQueueDedupIndex() removes uq_dedup once it
+     * is there.
      */
     protected function schema(): string
     {
@@ -93,6 +102,6 @@ final class MessageQueueTable extends AbstractTable
             INDEX idx_subject          (subject_model, subject_id, status),
             INDEX idx_batch            (batch_key, status),
             INDEX idx_created          (created_at),
-            UNIQUE INDEX uq_dedup      (subject_model, subject_id, message_slug, recipient_model, recipient_id, scheduled_for)";
+            UNIQUE INDEX uq_message    (subject_model, subject_id, message_slug, recipient_model, recipient_id, scheduled_for)";
     }
 }

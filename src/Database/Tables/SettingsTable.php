@@ -107,6 +107,15 @@ final class SettingsTable extends AbstractTable
                 'category' => 'billing',
                 'is_essential' => 1,
             ],
+            // Include Tax defaults on (TOTALS.md, Tax gating). Seeded so
+            // the row the screens and the totals both read exists from
+            // the first request; an owner who turns it off keeps the 0.
+            'tax_enabled' => [
+                'value' => '1',
+                'type' => 'boolean',
+                'category' => 'billing',
+                'is_essential' => 1,
+            ],
         ];
 
         foreach ($essential as $key => $data) {

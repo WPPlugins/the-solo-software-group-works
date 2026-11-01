@@ -16,6 +16,7 @@ use TSSG\Works\Crm\Database\CampaignSeeder;
 use TSSG\Works\Crm\Database\PromoCodeSeeder;
 use TSSG\Works\Crm\Database\SurveySeeder;
 use TSSG\Works\Crm\Database\Tables as T;
+use TSSG\Works\Settings\SettingKeys;
 use TSSG\Works\Settings\Settings as CoreSettings;
 
 /**
@@ -35,7 +36,7 @@ final class CrmApp extends AbstractApp
     public const LABEL        = 'CRM';
     public const ICON         = 'client';
     public const PITCH        = 'Clients, proposals, jobs and invoices, with the messages between them.';
-    public const VERSION      = '2.0.0';
+    public const VERSION      = '2.0.1';
     public const TABLE_MODULE = 'crm';
     public const REQUIRES     = [];
     public const GRANT        = 'tssg_works_app_crm';
@@ -337,6 +338,34 @@ final class CrmApp extends AbstractApp
     public static function settingKeys(): array
     {
         return Settings\CrmSettings::keys();
+    }
+
+    /**
+     * The sends that reach a client with no send step, for the
+     * wizard's Automatic messages card: the welcome on a new client,
+     * switched by Auto Welcome as well as its notifier, and the
+     * acceptance confirmation and the payment receipt, switched on
+     * their notifiers.
+     */
+    public static function automaticSends(): array
+    {
+        return [
+            [
+                'label'   => __('Welcome email', 'the-solo-software-group-works'),
+                'when'    => __('Goes out when a new client is saved with an email address or a phone number.', 'the-solo-software-group-works'),
+                'setting' => SettingKeys::ENABLE_AUTO_WELCOME,
+            ],
+            [
+                'label'   => __('Acceptance confirmation', 'the-solo-software-group-works'),
+                'when'    => __('Goes out when a quote or estimate is accepted, on the client\'s link or signed in person, with the deposit invoice\'s pay link when there is one.', 'the-solo-software-group-works'),
+                'setting' => '',
+            ],
+            [
+                'label'   => __('Payment receipt', 'the-solo-software-group-works'),
+                'when'    => __('Goes out when a payment is recorded, by card or by hand.', 'the-solo-software-group-works'),
+                'setting' => '',
+            ],
+        ];
     }
 
     // -- Pages and navigation

@@ -73,7 +73,7 @@ class InvoiceCreationService
         // Carry the proposal title unless it's a default type label
         // ("Quote for John"); in that case setAutoFields generates
         // "Invoice for [Client]" instead.
-        $carriedTitle = self::proposalCarriedTitle($proposal);
+        $carriedTitle = $proposal->carriedTitle();
         if ($carriedTitle !== null) {
             $invoice->title = $carriedTitle;
         }
@@ -183,9 +183,11 @@ class InvoiceCreationService
      * Create a deposit invoice linked to a parent invoice.
      *
      * Single line item with the deposit amount computed from
-     * the proposal's deposit config (flat or percentage of
-     * parent total). Auto-sends so the client can pay via
-     * the public link.
+     * the proposal's deposit config (flat or percentage of the
+     * parent's total). Sent with its own email when $notify is
+     * true; on acceptance it is marked sent quietly instead, since
+     * the acceptance confirmation carries its pay link
+     * (CHANGE_ORDERS.md, Design Decisions).
      *
      * @return Invoice The deposit invoice
      */
@@ -458,26 +460,6 @@ class InvoiceCreationService
     // -- Helpers
 
     /**
-     * Title carried from the proposal, or null when it's blank or a
-     * default type label.
-     */
-    private static function proposalCarriedTitle(AbstractProposal $proposal): ?string
-    {
-        $title = trim($proposal->title ?? '');
-        if ($title === '') {
-            return null;
-        }
-
-        foreach (['Quote for', 'Estimate for', 'Custom Proposal for'] as $prefix) {
-            if (stripos($title, $prefix) === 0) {
-                return null;
-            }
-        }
-
-        return $title;
-    }
-
-    /**
      * Recurring source: rebuild the template to the new agreement so
      * children inherit the change and a removal drops the real line
      * instead of repeating a negative. A paid source keeps its
@@ -681,7 +663,7 @@ class InvoiceCreationService
             lineItems:         $rows,
             discountAmount:    (float) ($invoice->discount_amount ?? 0),
             discountIsPercent: (bool) ($invoice->discount_is_percent ?? false),
-            taxRate:           Settings::bool(SettingKeys::TAX_ENABLED)
+            taxRate:           Settings::bool(SettingKeys::TAX_ENABLED, true)
                                    ? (float) ($invoice->tax_rate ?? 0)
                                    : 0
         );

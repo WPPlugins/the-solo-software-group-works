@@ -107,16 +107,21 @@ class ClientListController extends AbstractListController
         ];
     }
 
+    /**
+     * Type and status print their labels as badges and the dates
+     * format, as the other module lists do (LISTS.md); sorting stays
+     * on the stored columns.
+     */
     protected function getColumns(): array
     {
         return [
             ['key' => 'title',      'label' => 'Name'],
-            ['key' => 'type',       'label' => 'Type'],
+            ['key' => 'type',       'label' => 'Type',    'callback' => 'typeLabel',   'render' => 'badge'],
             ['key' => 'email',      'label' => 'Email'],
-            ['key' => 'phone',      'label' => 'Phone'],
-            ['key' => 'status',     'label' => 'Status'],
-            ['key' => 'created_at', 'label' => 'Created'],
-            ['key' => 'updated_at', 'label' => 'Updated'],
+            ['key' => 'phone',      'label' => 'Phone',   'format'   => 'phone'],
+            ['key' => 'status',     'label' => 'Status',  'callback' => 'statusLabel', 'render' => 'badge'],
+            ['key' => 'created_at', 'label' => 'Created', 'format'   => 'date'],
+            ['key' => 'updated_at', 'label' => 'Updated', 'format'   => 'date'],
         ];
     }
 

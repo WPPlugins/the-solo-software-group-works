@@ -657,7 +657,7 @@ class InvoiceService
             lineItems:         $items,
             discountAmount:    (float) ($invoice->discount_amount ?? 0),
             discountIsPercent: (bool) ($invoice->discount_is_percent ?? false),
-            taxRate:           Settings::bool(SettingKeys::TAX_ENABLED) ? (float) ($invoice->tax_rate ?? 0) : 0,
+            taxRate:           Settings::bool(SettingKeys::TAX_ENABLED, true) ? (float) ($invoice->tax_rate ?? 0) : 0,
             amountPaid:        (float) ($invoice->amount_paid ?? 0),
             depositApplied:    (float) ($invoice->deposit_applied ?? 0),
             creditsApplied:    (float) ($invoice->credits_applied ?? 0),

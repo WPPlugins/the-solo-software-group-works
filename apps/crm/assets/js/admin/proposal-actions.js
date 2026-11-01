@@ -224,7 +224,7 @@ jQuery(function ($) {
         TSSGAjax.confirmThen({
             title:        'Create ' + label,
             message:      'Create a new ' + label.toLowerCase()
-                          + ' from this proposal? The job will start as a draft with pre-filled details.',
+                          + ' from this proposal? It opens with the client, dates and description filled in.',
             confirmLabel: 'Create ' + label,
             confirmClass: 'tssg-modal-btn-primary',
         }, function () {

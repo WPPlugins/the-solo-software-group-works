@@ -193,7 +193,7 @@ class ServicePlan extends Quote
      */
     public function chargesTax(): bool
     {
-        return Settings::bool(SettingKeys::TAX_ENABLED)
+        return Settings::bool(SettingKeys::TAX_ENABLED, true)
             && (float) ($this->tax_rate ?? 0) > 0;
     }
 

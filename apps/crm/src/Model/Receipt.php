@@ -52,7 +52,9 @@ class Receipt extends AbstractModel
             'stripe' => $this->method_detail
                 ? 'Stripe (' . $this->method_detail . ')'
                 : 'Stripe',
-            default  => ucfirst($this->method ?? 'Other'),
+            // A manual payment's reference note (Check #1234, Venmo)
+            // is the method the receipt names, as the email does.
+            default  => $this->method_detail ?: ucfirst($this->method ?? 'Other'),
         };
     }
 

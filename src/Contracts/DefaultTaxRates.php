@@ -24,7 +24,7 @@ final class DefaultTaxRates implements TaxRates
 
     public function rates(): array
     {
-        if (!Settings::bool(SettingKeys::TAX_ENABLED)) {
+        if (!Settings::bool(SettingKeys::TAX_ENABLED, true)) {
             return [];
         }
 
@@ -38,7 +38,7 @@ final class DefaultTaxRates implements TaxRates
 
     public function defaultRateId(): ?int
     {
-        return Settings::bool(SettingKeys::TAX_ENABLED) ? self::RATE_ID : null;
+        return Settings::bool(SettingKeys::TAX_ENABLED, true) ? self::RATE_ID : null;
     }
 
     public function rateForClient(int $clientId): ?int

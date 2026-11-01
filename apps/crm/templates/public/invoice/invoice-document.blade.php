@@ -96,7 +96,7 @@
         <div class="invoice-party">
             <div class="invoice-party-label">Billed To</div>
             @if($client)
-                <div class="invoice-party-name">{{ $client->title ?: 'Client' }}</div>
+                <div class="invoice-party-name">{{ $client->partyName() ?: 'Client' }}</div>
                 @if($contact)
                     <div class="invoice-party-detail">Attn: {{ $contact->fullName() }}</div>
                 @endif

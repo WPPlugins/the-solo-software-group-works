@@ -8,6 +8,7 @@ defined('ABSPATH') || exit;
 
 use Throwable;
 use TSSG\Works\Apps\Apps;
+use TSSG\Works\Database\Tables\MessageQueueTable;
 use TSSG\Works\Service\CalendarReconciler;
 use TSSG\Works\Service\IcsService;
 use TSSG\Works\Settings\Settings;
@@ -169,6 +170,7 @@ final class UpgradeRunner
         '1.0.7' => ['dropEditionSwitchOption'],
         '1.1.0' => ['queueCalendarRebuild', 'markPrivateAttachments'],
         '2.0.0' => ['relabelRoles', 'seedActiveApp'],
+        '2.0.1' => ['dropQueueDedupIndex'],
     ];
 
     // -- Entry points
@@ -730,6 +732,28 @@ final class UpgradeRunner
                 UserSettings::set(UserSettingKeys::ACTIVE_APP, $slug, $userId);
             }
         }
+    }
+
+    /**
+     * 2.0.1: the queue's unique key is declared as uq_message now.
+     * status left uq_dedup's column list on 10 August 2026, but
+     * dbDelta never drops or alters an index, so a table created
+     * before then kept the seven-column key and every pass tried to
+     * add the six-column one under the same name, which the server
+     * refused. dbDelta adds uq_message beside the old key; the old
+     * key goes here, once the new one is in place. A pass that finds
+     * it missing (the add failed, as it does when the table already
+     * holds rows the tighter key refuses) leaves uq_dedup for the
+     * next pass rather than leave the queue with no unique key.
+     */
+    private static function dropQueueDedupIndex(): void
+    {
+        if (!MessageQueueTable::hasIndex('uq_message')) {
+            Log::debug('[UpgradeRunner] uq_message is not on the message queue yet; uq_dedup stays until it is');
+            return;
+        }
+
+        MessageQueueTable::dropIndexIfExists('uq_dedup');
     }
 
     /**

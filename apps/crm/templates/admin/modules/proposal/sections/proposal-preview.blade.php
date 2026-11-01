@@ -40,7 +40,9 @@
         <div class="tssg-sign-panel" id="tssg-sign-panel" style="display: none;">
             <p class="tssg-sign-lingo">
                 By signing below, the client agrees to the terms and conditions
-                shown in this {{ $typeLabelLower }}.
+                shown in this {{ $typeLabelLower }}. Once it is signed, the client
+                receives the acceptance confirmation by email, with the deposit
+                invoice's pay link when there is one.
             </p>
 
             {{-- Drawn signature (default) --}}

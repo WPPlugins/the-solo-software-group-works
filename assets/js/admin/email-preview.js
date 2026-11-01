@@ -58,8 +58,6 @@
             return;
         }
 
-        var iframeDoc = wrapInDocument(html);
-
         var $iframe = $(
             '<iframe class="tssg-preview-iframe" '
             + 'sandbox="allow-same-origin" frameborder="0"></iframe>'
@@ -67,13 +65,12 @@
 
         $preview.empty().append($iframe);
 
-        var doc = $iframe[0].contentDocument || $iframe[0].contentWindow.document;
-        doc.open();
-        doc.write(iframeDoc);
-        doc.close();
-
+        // srcdoc rather than document.write(), as doc-preview.js and
+        // HtmlPreview do: a written frame has no URL of its own, and
+        // WordPress Playground's service worker refused its stylesheet
+        // request, which showed the preview unstyled there.
         $iframe.on('load', function () { autoResize(this); });
-        setTimeout(function () { autoResize($iframe[0]); }, 100);
+        $iframe[0].srcdoc = wrapInDocument(html);
     }
 
     /**

@@ -4,7 +4,7 @@ Tags: crm, invoicing, estimates, contractors, freelancers
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.3
-Stable tag: 2.0.0
+Stable tag: 2.0.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -255,6 +255,33 @@ site when the delete option is on.
    opens Stripe Checkout.
 
 == Changelog ==
+
+= 2.0.1 =
+* Tax now reaches every stored total on a site where the Include Tax
+  switch was never touched: the quote and invoice documents show the
+  tax line, a percent deposit is taken from the taxed total, and the
+  client's invoice page matches the editor. A record saved before
+  this update recomputes when it is next edited.
+* The proposal and invoice previews, the client's proposal page and
+  the message editor's preview load their stylesheets in every
+  environment, WordPress Playground included.
+* The client list prints Individual or Business, the status as a
+  label and the dates formatted, and the type reads Individual or
+  Business on every screen.
+* Quotes, invoices and receipts address a person as First Last.
+* An empty list offers Add New, and Create Proposal appears on a new
+  client's page as soon as the client is saved.
+* Create Job says what it does, a job made from a default-titled
+  quote takes its own title, and its due date stays empty unless the
+  quote's end date differs from its start.
+* The receipt names a payment recorded by hand by its reference note.
+* The welcome email, the acceptance confirmation and the receipt,
+  which go to the client on their own, are named where they happen,
+  on the setup wizard and on the dashboard checklist, each with its
+  switch.
+* The installer no longer logs a duplicate-key error on a site
+  created before August 2026: the message queue's unique key is
+  rebuilt under a new name.
 
 = 2.0.0 =
 * Works is now a suite of apps, and the CRM is its first app. The

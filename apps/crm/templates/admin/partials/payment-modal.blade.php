@@ -84,6 +84,8 @@
                            id="tssg-payment-date"
                            class="widefat">
                 </div>
+
+                <p class="field-hint">The client receives a receipt by email once the payment is recorded.</p>
             </div>
 
             {{-- Card mode note --}}

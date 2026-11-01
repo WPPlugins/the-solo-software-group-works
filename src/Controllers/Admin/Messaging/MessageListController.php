@@ -10,6 +10,8 @@ use TSSG\Works\Bootstrap\Access;
 use TSSG\Works\Controllers\Admin\Abstract\AbstractListController;
 use TSSG\Works\Model\EmailMessage;
 use TSSG\Works\Model\MessageLog;
+use TSSG\Works\Settings\SettingKeys;
+use TSSG\Works\Settings\Settings;
 use TSSG\Works\Utils\Pagination\PaginatedResult;
 
 /**
@@ -111,6 +113,13 @@ class MessageListController extends AbstractListController
         PaginatedResult $result,
         array $viewData
     ): array {
+        // Opening this list is the review the dashboard checklist
+        // asks for once (SetupChecklist); the flag is written on the
+        // first visit and only read by the row after that.
+        if (!Settings::bool(SettingKeys::NOTIFIERS_REVIEWED)) {
+            Settings::set(SettingKeys::NOTIFIERS_REVIEWED, '1');
+        }
+
         $repo = EmailMessage::repo();
         $systemIds = [];
 

@@ -25,7 +25,7 @@
 
     {{-- Email + verification + marketing pills --}}
     <div class="field-with-status" data-status-type="email">
-        <x-tssg.field :model="$model" name="email" type="email" label="Email Address" placeholder="john@example.com" />
+        <x-tssg.field :model="$model" name="email" type="email" label="Email Address" placeholder="john@example.com" hint="A new client receives the welcome email once an address or a phone number is saved (Auto Welcome, Settings > Communication)." />
         <x-tssg.contact-status channel="email"
             :record="$model"
             :is-draft="$model->isDraft()" />

@@ -263,6 +263,19 @@ abstract class AbstractApp
         return '';
     }
 
+    /**
+     * The messages the app sends to a client on its own, for the
+     * wizard's Automatic messages card (INSTALL_WIZARD.md): the
+     * label, when it goes out, and the setting that switches it off,
+     * '' when only the notifier's own switch does.
+     *
+     * @return list<array{label: string, when: string, setting: string}>
+     */
+    public static function automaticSends(): array
+    {
+        return [];
+    }
+
     /** @return list<class-string<\TSSG\Works\Reports\AbstractReport>> */
     public static function reports(): array
     {

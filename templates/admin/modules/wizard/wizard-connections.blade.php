@@ -46,6 +46,10 @@
       $proxySettings      (array)   proxy_mode / proxy_trusted
       $proxyDetected      (bool)    whether the value below was
                                     filled in from this request
+      $automaticSends     (array)   label / when / setting / checked,
+                                    the installed apps' sends that go
+                                    out on their own
+      $notifiersUrl       (string)
 --}}
 
 <div class="tssg-wizard-panel">
@@ -178,8 +182,47 @@
 
     @includeIf('admin.modules.wizard.wizard-connections-ai-apps')
 
+    {{-- The sends that reach a client with no send step: named here
+         so nobody meets one by surprise. A send with a setting gets
+         its switch; the rest switch off on their notifier. --}}
+    @if(!empty($automaticSends))
+        <div class="tssg-wizard-card">
+            <h3 class="tssg-wizard-card-title">{{ __('Automatic messages', 'the-solo-software-group-works') }}</h3>
+            <p class="description">
+                {{ __('These go to a client on their own, from the stock notifiers, so the work does not wait on a send button. Every notifier has a switch of its own under Notifiers; the ones below also have a switch here.', 'the-solo-software-group-works') }}
+            </p>
+
+            <table class="form-table" role="presentation">
+                <tbody>
+                    @foreach($automaticSends as $send)
+                        @if($send['setting'] !== '')
+                            <x-tssg.setting-checkbox
+                                :name="'settings[' . $send['setting'] . ']'"
+                                :label="$send['label']"
+                                :checked="$send['checked']"
+                                :autosaveKey="$send['setting']"
+                                :description="$send['when']"
+                            />
+                        @else
+                            <tr>
+                                <th scope="row">{{ $send['label'] }}</th>
+                                <td>
+                                    <p class="description">{{ $send['when'] }} {{ __('Its switch is on the notifier.', 'the-solo-software-group-works') }}</p>
+                                </td>
+                            </tr>
+                        @endif
+                    @endforeach
+                </tbody>
+            </table>
+
+            <p class="description">
+                <a href="{!! esc_url($notifiersUrl) !!}">{{ __('Open Notifiers', 'the-solo-software-group-works') }}</a>
+            </p>
+        </div>
+    @endif
+
     <div class="tssg-wizard-card">
-        <h3 class="tssg-wizard-card-title">{{ __('Visitor addresses', 'the-solo-software-group-works') }}</h3>
+        <h3 class="tssg-wizard-card-title">{{ __('Visitor IP Source', 'the-solo-software-group-works') }}</h3>
         <p class="description">
             @if($proxyDetected)
                 {{ __('We had a look at how this page reached us and filled this in. Change it if it looks wrong. Consent records and activity logs save the address a visit came from, and if a CDN or load balancer sits in front of this site, the address your server sees is that service rather than the visitor.', 'the-solo-software-group-works') }}

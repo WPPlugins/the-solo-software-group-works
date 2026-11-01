@@ -26,7 +26,7 @@
     // -- 1. Render document in inline iframe
     //
     // cfg.documentHtml is the document fragment (the .proposal-doc
-    // block), not a page, so it is written inside a wrapper document
+    // block), not a page, so it is shown inside a wrapper document
     // that links the bundled fonts and assets/css/public/document.css
     // from the URLs the config carries. A missing URL skips its link.
     //
@@ -56,17 +56,18 @@
             + '</head><body class="tssg-document">' + fragment + '</body></html>';
     }
 
+    // The wrapper goes in as srcdoc rather than through
+    // document.write(), as the admin preview does: a written frame
+    // has no URL of its own, and WordPress Playground's service
+    // worker answered its stylesheet requests with 404, which showed
+    // the document unstyled there. The frame's document exists once
+    // it has loaded, so the font reflow is bound then.
     if (docContainer && cfg.documentHtml) {
         var iframe = document.createElement('iframe');
         iframe.setAttribute('sandbox',     'allow-same-origin');
         iframe.setAttribute('frameborder', '0');
         iframe.className = 'pv-document-iframe';
         docContainer.appendChild(iframe);
-
-        var doc = iframe.contentDocument || iframe.contentWindow.document;
-        doc.open();
-        doc.write(wrapDocument(cfg.documentHtml));
-        doc.close();
 
         function resizeIframe() {
             try {
@@ -82,13 +83,17 @@
             }
         }
 
-        iframe.onload = resizeIframe;
-        setTimeout(resizeIframe, 300);
+        iframe.onload = function () {
+            resizeIframe();
 
-        // The linked fonts arrive after load and reflow the height.
-        if (doc.fonts && doc.fonts.ready) {
-            doc.fonts.ready.then(resizeIframe);
-        }
+            // The linked fonts arrive after load and reflow the height.
+            var doc = iframe.contentDocument;
+            if (doc && doc.fonts && doc.fonts.ready) {
+                doc.fonts.ready.then(resizeIframe);
+            }
+        };
+
+        iframe.srcdoc = wrapDocument(cfg.documentHtml);
     }
 
     // -- 2. Toggle reject form

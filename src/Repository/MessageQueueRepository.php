@@ -256,7 +256,7 @@ final class MessageQueueRepository extends AbstractRepository
 
     /**
      * Cancelled rows for a subject, reconciler-owned only, whatever
-     * cancelled them. Each still holds its key in uq_dedup, so the
+     * cancelled them. Each still holds its key in uq_message, so the
      * reconciler counts every one as present and never inserts
      * beside it (the insert would collide). It revives only a row
      * the schedule itself retired, stamped CANCEL_SUPERSEDED; one
@@ -280,7 +280,7 @@ final class MessageQueueRepository extends AbstractRepository
      * Rows for a subject the worker still holds, reconciler-owned
      * only: one leased mid-send (processing) and one that failed
      * (status failed, in or past its retry ceiling). Each holds its
-     * key in uq_dedup, so the reconciler counts them as present
+     * key in uq_message, so the reconciler counts them as present
      * rather than inserting a row that would collide.
      *
      * @return MessageQueue[]
@@ -386,7 +386,7 @@ final class MessageQueueRepository extends AbstractRepository
      * and gate_method are taken). Returns true when this call
      * flipped it.
      *
-     * Reviving beats inserting because uq_dedup leaves status out
+     * Reviving beats inserting because uq_message leaves status out
      * of the key: a cancelled row still holds its key, so a fresh
      * insert for the same message collides and is dropped.
      *

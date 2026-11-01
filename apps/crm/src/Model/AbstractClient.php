@@ -389,12 +389,25 @@ abstract class AbstractClient extends AbstractModel implements HasSmsConsent
         ];
     }
 
+    /**
+     * type value => the word the screens use. The stored values and
+     * the class names stay residential and commercial; the Add New
+     * menu, the Type column, the filter and the badge say Individual
+     * and Business (CLIENTS.md).
+     */
     public static function types(): array
     {
         return [
-            'residential' => 'Residential',
-            'commercial'  => 'Commercial',
+            'residential' => 'Individual',
+            'commercial'  => 'Business',
         ];
+    }
+
+    public function typeLabel(): string
+    {
+        $type = (string) ($this->type ?? 'residential');
+
+        return self::types()[$type] ?? ucfirst($type);
     }
 
     /**
@@ -547,6 +560,21 @@ abstract class AbstractClient extends AbstractModel implements HasSmsConsent
         );
 
         return $name !== '' ? $name : trim((string) ($this->title ?? ''));
+    }
+
+    /**
+     * The name a document addresses (Prepared For, Billed To): a
+     * person as First Last, a business by its title. Lists, record
+     * titles and the calendar keep the title, Last, First for a
+     * person (CALENDAR.md).
+     */
+    public function partyName(): string
+    {
+        if (($this->type ?? '') === 'commercial') {
+            return trim((string) ($this->title ?? ''));
+        }
+
+        return $this->recipientName();
     }
 
     public function recipientFirstName(): string

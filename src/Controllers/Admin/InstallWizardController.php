@@ -226,6 +226,16 @@ class InstallWizardController
             ],
             'proxyDetected'    => ClientIp::wasDetected(),
 
+            // The installed apps' automatic sends, each with the state
+            // of its switch where it has one (automaticSends()).
+            'automaticSends'   => array_map(
+                static fn (array $send): array => $send + [
+                    'checked' => $send['setting'] !== '' && Settings::bool($send['setting'], true),
+                ],
+                Apps::merged('automaticSends')
+            ),
+            'notifiersUrl'     => admin_url('admin.php?page=tssg-messaging-list'),
+
             // Step 6: background tasks (shared partial contract)
             'cron' => $this->cronStatus(),
 

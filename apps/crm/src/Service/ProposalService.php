@@ -566,7 +566,7 @@ class ProposalService
             lineItems:         $items,
             discountAmount:    (float) ($proposal->discount_amount ?? 0),
             discountIsPercent: (bool) ($proposal->discount_is_percent ?? false),
-            taxRate:           Settings::bool(SettingKeys::TAX_ENABLED) ? (float) ($proposal->tax_rate ?? 0) : 0
+            taxRate:           Settings::bool(SettingKeys::TAX_ENABLED, true) ? (float) ($proposal->tax_rate ?? 0) : 0
         );
 
         $proposal->subtotal   = $totals['subtotal'];
@@ -2175,7 +2175,7 @@ class ProposalService
      */
     private static function changeOrderBeforeNet(AbstractProposal $proposal, array $items): array
     {
-        $taxRate = Settings::bool(SettingKeys::TAX_ENABLED)
+        $taxRate = Settings::bool(SettingKeys::TAX_ENABLED, true)
             ? (float) ($proposal->tax_rate ?? 0)
             : 0;
 

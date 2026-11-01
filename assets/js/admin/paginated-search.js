@@ -207,6 +207,7 @@ jQuery(document).ready(function ($) {
         $tbody.html($newContent.html());
         const displayCount = Math.min(data.perPage, data.totalItems);
         updateResultsCount(displayCount, data.totalItems);
+        revealEmptyAdd();
     }
 
     /**
@@ -967,10 +968,51 @@ jQuery(document).ready(function ($) {
         }, 150);
     });
 
+    // -- Empty list
+
+    // The empty row's Add New shows only when the list itself is
+    // empty: the All view (mode default), nothing searched or filtered, and a header
+    // with an Add New to open. A list narrowed to nothing keeps the
+    // plain "No results found."
+    function revealEmptyAdd() {
+        const $button = $tbody.find('.tssg-empty-add');
+        if (!$button.length) return;
+
+        const $direct = $('.tssg-add-new-btn--direct');
+        const $menu   = $('#tssg-add-new-btn');
+        const term    = String($searchInput.val() || '').trim();
+
+        if (currentViewMode !== 'default' || hasNarrowingParams() || term !== ''
+            || (!$direct.length && !$menu.length)) {
+            return;
+        }
+
+        $tbody.find('.tssg-no-results-text').text('Nothing here yet.');
+        $button.prop('hidden', false);
+    }
+
+    // A direct Add New is followed; a picker is opened and focused.
+    // The click stops here so the header's outside-click dismissal
+    // does not close the picker on the same event.
+    $tbody.on('click', '.tssg-empty-add', function (e) {
+        e.stopPropagation();
+
+        const $direct = $('.tssg-add-new-btn--direct');
+        if ($direct.length) {
+            window.location.href = $direct.attr('href');
+            return;
+        }
+
+        const $menu = $('#tssg-add-new-btn');
+        $menu[0].scrollIntoView({ block: 'center' });
+        $menu.trigger('click').trigger('focus');
+    });
+
     // -- Init
 
     bindStripFades();
     updateBulkBarButtons(currentViewMode);
+    revealEmptyAdd();
 
     // Deep links can land with ?s= or filters already applied. The
     // server renders the plain count, so re-render once with context.
