@@ -4,7 +4,7 @@ Tags: crm, invoicing, estimates, contractors, freelancers
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.3
-Stable tag: 2.0.1
+Stable tag: 2.0.2
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -255,6 +255,10 @@ site when the delete option is on.
    opens Stripe Checkout.
 
 == Changelog ==
+
+= 2.0.2 =
+* The acceptance email's View your signed quote link now opens the
+  signed copy for a quote signed in person before it was sent.
 
 = 2.0.1 =
 * Tax now reaches every stored total on a site where the Include Tax

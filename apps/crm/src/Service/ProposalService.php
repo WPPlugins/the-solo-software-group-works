@@ -623,6 +623,14 @@ class ProposalService
         self::recomputeTotals($proposal);
 
         $proposal = AbstractProposal::resolveById($proposal->id) ?? $proposal;
+
+        // The admin preview signs drafts the send never reached. The
+        // confirmation's signed copy is the public page, so the token
+        // the send would have minted is minted here instead.
+        if (empty($proposal->public_token)) {
+            $proposal->public_token = $proposal->generatePublicToken();
+        }
+
         $proposal->status      = AbstractProposal::STATUS_ACCEPTED;
         $proposal->accepted_at = current_time('mysql');
         $proposal->save();

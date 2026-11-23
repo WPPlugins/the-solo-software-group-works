@@ -36,7 +36,7 @@ final class CrmApp extends AbstractApp
     public const LABEL        = 'CRM';
     public const ICON         = 'client';
     public const PITCH        = 'Clients, proposals, jobs and invoices, with the messages between them.';
-    public const VERSION      = '2.0.1';
+    public const VERSION      = '2.0.2';
     public const TABLE_MODULE = 'crm';
     public const REQUIRES     = [];
     public const GRANT        = 'tssg_works_app_crm';
