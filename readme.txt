@@ -1,26 +1,44 @@
 === The Solo Software Group Works ===
 Contributors: leifingson
-Tags: crm, invoicing, estimates, contractors, freelancers
+Tags: crm, invoicing, bookkeeping, accounting, contractors
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.3
-Stable tag: 2.0.2
+Stable tag: 3.0.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-A self-hosted CRM for freelancers and contractors. Clients, quotes with e-signature, invoices with card payment, and jobs, all on your own site.
+A self-hosted CRM and bookkeeping app for contractors and freelancers: quotes with e-signature, invoices, jobs, and the books, on your own site.
 
 == Description ==
 
-Works, from The Solo Software Group, is a CRM that runs entirely on
-your own WordPress install. Your client records live in your
-database on your host. Nothing is uploaded to us, there is no
-account to create, and no usage data is sent anywhere.
+[youtube https://www.youtube.com/watch?v=483ckn_-7Ak]
+
+Works, from The Solo Software Group, is a CRM and a bookkeeping app
+that run entirely on your own WordPress install. Your client records
+and your books live in your database on your host. Nothing is
+uploaded to us, there is no account to create, and no usage data is
+sent anywhere.
 
 It is built for the person who runs a small service business and
-does their own paperwork: the client calls, you send a quote, they
-sign it on their phone, you do the work, you send the invoice, they
-pay it by card, and the whole trail stays in one place.
+does their own paperwork. It comes as two apps on one set of records,
+and you switch between them from the header:
+
+* **Works CRM** runs the work: clients, quotes your client signs on
+  their phone, jobs, invoices they pay by card, reminders, and a
+  calendar.
+* **Works Books** keeps the books from those same records: every
+  invoice and payment posts to the ledger on its own, and expenses,
+  mileage, bills, sales tax, and 1099s sit beside them, with the
+  reports an accountant asks for. If your books are in QuickBooks
+  now, your customers, vendors, open invoices and bills, and opening
+  balances come over from its exports.
+
+The client calls, you send a quote, they sign it, you do the work,
+you send the invoice, they pay it by card, the payment posts to your
+books, and the whole trail stays in one place.
+
+= Works CRM =
 
 **Clients**
 
@@ -37,8 +55,8 @@ pay it by card, and the whole trail stays in one place.
 * E-signature on the page, or signed in person on your own device
 * Change orders against an accepted quote, with a redline showing
   what moved
-* Presets: save any quote, job, or invoice and apply it to the next
-  one in one tap
+* The Library: the products and services you sell, and presets of
+  any quote, job, or invoice, applied to the next one in one tap
 
 **Invoices**
 
@@ -55,8 +73,9 @@ pay it by card, and the whole trail stays in one place.
 
 **Calendar**
 
-* Your meetings, project dates, and task due dates in one calendar,
-  as an agenda, a day, a week, or a month
+* Your meetings, project dates, task due dates, bills due, and sales
+  tax filing dates in one calendar, as an agenda, a day, a week, or a
+  month
 * Today and the week ahead on the dashboard
 * A private feed you can subscribe to in Google, Apple, or Outlook
   calendar, and an .ics download
@@ -76,10 +95,56 @@ pay it by card, and the whole trail stays in one place.
 * All on your site's own schedule; nothing is sent to an outside
   service
 
-**Everything else**
+= Works Books =
 
-* A dashboard that opens every module, with a setup checklist that
-  tracks what is left to configure
+**The ledger**
+
+* A chart of accounts made for the way the business files its taxes,
+  with journal entries, and months you close and lock
+* Invoices and payments post to the ledger on their own, so nothing
+  is entered twice
+* A month-end checklist that says what is left before the month is
+  locked
+* A setup wizard that needs two answers and one press to start: how
+  the business files its taxes, when the books start, and Create
+  chart
+
+**Expenses, mileage, and bills**
+
+* Expenses, each with its category and the account it was paid
+  from
+* Trips logged by the mile, at the mileage rate for the year
+* Vendors and their bills, paid by hand, with due dates from each
+  vendor's terms
+* Bills due on the calendar, with a reminder before each
+
+**Sales tax and 1099s**
+
+* Sales tax rates by agency, filing periods, and what each period
+  owes, with the due date on the calendar and a reminder before it
+* 1099 tracking for contractors, with an export to file from
+
+**Reports**
+
+* Profit and loss, the balance sheet, cash flow, the trial balance,
+  the general ledger, the agings, and a Schedule C summary, on a cash
+  or an accrual basis where it applies, to print or download
+* The accountant package: a period's reports in one download for
+  whoever does your taxes
+
+**Move from QuickBooks**
+
+* Customers, products and services, unpaid invoices, the chart of
+  accounts, vendors, unpaid bills, and opening balances, imported
+  from QuickBooks exports
+* Each section shows what a file holds before you import it, and a
+  later trial balance can be set beside the books to see that they
+  agree
+
+= Everything else =
+
+* A dashboard for each app, with the panels in the order each person
+  keeps, and a setup checklist that tracks what is left to configure
 * A setup wizard; company name is the only required field
 * Activity log, message log, and an append-only consent ledger
 * Branded sign-in at /tssg on your own site
@@ -91,10 +156,13 @@ thesolosoftwaregroup.com. It adds recurring invoices, credit notes,
 text messaging through your own Twilio account, campaigns and promo
 codes, surveys and testimonials, recurring services with visit
 schedules, service plans, bulk sending, team seats, and an
-assistant.
+assistant. In Works Books it adds bank statement import with
+matching and reconciliation, a cash outlook, a receipt inbox, and
+bills and expenses that repeat on a schedule.
 
 Both editions share the same database tables, so upgrading keeps
-every client, quote, invoice, and file you already have: upload the
+every client, quote, invoice, file, and entry in the books you
+already have: upload the
 Pro plugin and activate it, and this plugin steps aside on its own
 (it deactivates itself, never the other one). Nothing
 in this free plugin is locked, trial-limited, or waiting on a
@@ -225,6 +293,15 @@ Pro is active and deactivates itself, and every record is where you
 left it. A notice then points you to the license box. Deleting the
 retired free plugin afterwards removes nothing while Pro is active.
 
+= Can I bring my books over from QuickBooks? =
+
+Yes. Export the lists and reports from QuickBooks and import them
+under Settings > System > Move from QuickBooks: customers, products
+and services, unpaid invoices, the chart of accounts, vendors, unpaid
+bills, and opening balances. Each section shows what a file holds
+before you import it, and a later trial balance can be set beside
+the books to see that they agree.
+
 = What happens if I uninstall? =
 
 Nothing is deleted by default. Deleting the plugin from the Plugins
@@ -245,16 +322,70 @@ site when the delete option is on.
 
 == Screenshots ==
 
-1. The client list: every client, residential and business, with
-   status and search in one place.
-2. The client record, with contacts, addresses, files, and
-   activity in one place.
-3. A quote as the client sees it on the public link, ready to
-   sign.
-4. An invoice as the client sees it, with the pay button that
-   opens Stripe Checkout.
+1. Works CRM on a computer: the client list, with every client,
+   residential and business, by status.
+2. Works Books on a computer: profit and loss, posted from the
+   invoices, payments, bills, and expenses already in Works.
+3. Works CRM on a computer: the quote editor, with line items, tax,
+   a deposit, and the totals.
+4. Works Books on a computer: the dashboard, with taxes due, bills
+   due, and the month's close.
+5. Works Books on a computer: a vendor's bill, with its due date
+   from the vendor's terms and its payment recorded.
+6. A quote as the client sees it on their phone, ready to sign.
+7. An invoice as the client sees it on their phone, with the button
+   that opens Stripe Checkout.
+8. Works CRM on a phone: a business client's record.
+9. Works Books on a phone: the accounts receivable aging, with the
+   first column held as the table scrolls.
+10. Works Books on a phone: the month-end checklist, which ends in
+    locking the month.
 
 == Changelog ==
+
+= 3.0.0 =
+* Works Books, the accounting app, joins the CRM. It keeps your books
+  by hand, posted from the invoices and payments the CRM already
+  holds, and a Works Admin sets it up from the dashboard with two
+  answers and one press.
+* Books holds expenses and mileage, bills and vendors, sales tax by
+  agency and the 1099s, a month-end checklist that ends in locking the
+  month, and the reports an accountant asks for, with a package to
+  hand them over.
+* Move from QuickBooks, under Settings > System: customers, products
+  and services, unpaid invoices, the chart of accounts, vendors,
+  unpaid bills and opening balances come in, and nothing is imported
+  twice. Invoices that come in this way send no reminder and take no
+  late fee until you turn their reminders on.
+* Bills due and sales tax filing dates show on the calendar, with a
+  reminder before each.
+* Presets is now the Library, with Items: a catalog of the products
+  and services you sell, picked on any quote, invoice or job line.
+* Tax is set line by line: each line is taxable or not, and a
+  document's rate is picked by name.
+* Six reports for the CRM, each to print or download: Invoiced by
+  Client, Unpaid Invoices by Age, Payments Received, Proposal Win
+  Rate, Open Proposals and Job Profitability.
+* A deposit invoice's payment is applied to the final invoice with
+  Apply Deposit.
+* An invoice with nothing paid on it can be cancelled, an invoice or a
+  quote can be marked as sent without emailing it, and a quote can be
+  marked as declined.
+* WordPress's Export and Erase Personal Data tools now reach the
+  clients, contacts, and vendors Works holds.
+* Every list is one card a row on a phone.
+* A saved Stripe key reads "Saved, ends in" its last four characters,
+  with Replace and Remove.
+* The dashboard leads with what needs you: in Books, taxes and bills
+  due and the month end, then what clients owe. Arrange, beside the
+  dashboard's title, lets each person drag the panels into an order of
+  their own, which is kept for them.
+* Lines on quotes, invoices, presets, bills and expenses, and job
+  tasks move with a mouse drag; they moved by touch and the keyboard
+  only.
+* Buttons that stand together are one width and centered, in every
+  window and on every page.
+* Security fixes throughout, from a review of the whole plugin.
 
 = 2.0.2 =
 * The acceptance email's View your signed quote link now opens the

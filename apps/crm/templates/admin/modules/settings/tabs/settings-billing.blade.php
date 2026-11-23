@@ -36,11 +36,16 @@
 
         <tbody class="tssg-tax-rate-setting"
                @if(empty($billingSettings['tax_enabled'])) style="display:none" @endif>
+            {{-- While an app keeps named rates (Works Books), its
+                 default rate writes this percentage: the field is
+                 read-only and the app's label links to where it is
+                 changed (TaxRates::managedAt()). --}}
             <x-tssg.setting-amount-field
                 setting-key="tax_rate"
                 label="Tax Rate"
                 :value="$billingSettings['tax_rate']"
                 mode="percent"
+                :managed-at="$taxManagedAt"
                 description="Default tax rate seeded onto new invoices and proposals (e.g. 8.25 for 8.25%)."
             />
         </tbody>
@@ -146,7 +151,7 @@
             label="Enable Carry-Forward Balances"
             :checked="$billingSettings['carry_forward_enabled']"
             autosaveKey="carry_forward_enabled"
-            description="When a recurring invoice has an unpaid balance, automatically add it as a 'Previous Balance' line item on the next generated invoice"
+            description="When a recurring invoice goes unpaid, add its balance as a 'Previous Balance' line on the next generated invoice. The earlier invoice then reads Carried and the client pays once, on the new one"
         />
     </tbody>
 </table>

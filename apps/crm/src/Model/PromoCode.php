@@ -156,9 +156,16 @@ class PromoCode extends AbstractModel
         return $this->effectiveStatus() === self::STATUS_ACTIVE;
     }
 
+    /**
+     * Whether the code's expiry has passed, by the site's clock, the
+     * one expires_at is written on (expiryAfterDays()) and the
+     * repository's filters compare with. The badge, a campaign's
+     * check and a redemption all ask here, so none calls a code
+     * expired before another does.
+     */
     public function isExpired(): bool
     {
-        return $this->expiresOnOrBefore(time());
+        return $this->expiresOnOrBefore((int) strtotime(current_time('mysql')));
     }
 
     /**
@@ -178,6 +185,17 @@ class PromoCode extends AbstractModel
         $expiry = strtotime((string) $this->expires_at);
 
         return $expiry !== false && $expiry <= $timestamp;
+    }
+
+    /**
+     * The expiry of a code good for a number of days from now, on the
+     * site's clock: the one every reader of expires_at compares with
+     * (current_time()). Written in UTC, as it was, a code ran on for
+     * the site's offset past its day.
+     */
+    public static function expiryAfterDays(int $days): string
+    {
+        return current_datetime()->modify('+' . max(1, $days) . ' days')->format('Y-m-d H:i:s');
     }
 
     public function isExhausted(): bool

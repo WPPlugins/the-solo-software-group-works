@@ -17,9 +17,9 @@ use TSSG\Works\Controllers\Admin\Messaging;
  * Each controller registers itself via add_submenu_page, and
  * HeaderRegistry is populated alongside so the nav bar reflects
  * exactly what is active. Core registers its own pages (the
- * Dashboard, the Calendar, the activity and omni views, the
- * notifiers, the logs hub, Settings, the wizard and the legal
- * gate), then each installed app's pages() and nav() in app
+ * Dashboard, the Calendar, the activity and omni views, Reports,
+ * the move, the notifiers, the logs hub, Settings, the wizard and
+ * the legal gate), then each installed app's pages() and nav() in app
  * order, and the Pro overview last.
  *
  * The WP sidebar carries a single top-level entry that opens the
@@ -53,13 +53,18 @@ final class AdminMenu
     }
 
     /**
-     * Body classes for CRM screens.
+     * Body classes for Works screens.
+     *
+     * tssg-works marks every Works screen: it is the scope of the
+     * anchor-state rule in components.css (Anchor controls), which
+     * the edge-to-edge header and the file modal need and .tssg-wrap
+     * cannot give them, since both sit outside it.
      *
      * On the paid build wp-chrome.css hides the WordPress toolbar
-     * and admin menu on every CRM page; the free build strips the
+     * and admin menu on every Works page; the free build strips the
      * sheet and keeps both. tssg-wp-nav restores the toolbar's menu
-     * handle for accounts that have WordPress work beyond the CRM,
-     * so a CRM-only account never sees chrome it cannot use.
+     * handle for accounts that have WordPress work beyond Works,
+     * so a Works-only account never sees chrome it cannot use.
      *
      * The folded class this filter used to add is gone: with the
      * menu hidden there is no rail to fold, and folded would make
@@ -70,7 +75,13 @@ final class AdminMenu
     {
         $screen = get_current_screen();
 
-        if ($screen && str_contains($screen->id, 'tssg-') && Access::hasWordPressNav()) {
+        if (!$screen || !str_contains($screen->id, 'tssg-')) {
+            return $classes;
+        }
+
+        $classes .= ' tssg-works';
+
+        if (Access::hasWordPressNav()) {
             $classes .= ' tssg-wp-nav';
         }
 
@@ -155,6 +166,16 @@ final class AdminMenu
 
         // AI omni result page (hidden, reached only via a minted token)
         self::page(AI\OmniListController::class);
+
+        // Reports: a container for the active app's catalog. Core
+        // registers the page and places it in no bar; an app that has
+        // reports places the slug in its own nav() (REPORTS.md).
+        self::page(Admin\ReportsController::class);
+
+        // Move from QuickBooks: a container for the cards each app
+        // hands it (MOVE.md), hidden, reached from Settings > System
+        // and from the pages that lead a person to bring records in.
+        self::page(Admin\MoveController::class);
     }
 
     // -- Tools
@@ -256,9 +277,9 @@ final class AdminMenu
      * app's nav entry can follow its list controller, and an app's
      * page is recorded against the app so Apps::ownerOf() knows it.
      * A controller answers register() and pageSlug(): every
-     * AbstractController does, and the three core pages that stand
-     * outside it (the Calendar, Settings and the wizard) answer
-     * both themselves.
+     * AbstractController does, and the four core pages that stand
+     * outside it (the Calendar, Reports, Settings and the wizard)
+     * answer both themselves.
      *
      * @param class-string $controller
      */
@@ -276,6 +297,12 @@ final class AdminMenu
 
         if ($app !== HeaderRegistry::CORE) {
             Apps::recordPage($slug, $app);
+
+            // The list an app's page sits under, so an app that places
+            // the list wears the page as well (Apps::wears()).
+            if ($page instanceof Admin\Abstract\AbstractController && $page->underSlug() !== '') {
+                Apps::recordUnder($slug, $page->underSlug());
+            }
         }
     }
 }

@@ -49,6 +49,16 @@ jQuery(function ($) {
 
         $body.toggleClass('is-collapsed');
         $(this).find('.address-block__chevron').toggleClass('is-open');
+        $(this).find('.address-block__label')
+            .attr('aria-expanded', $body.hasClass('is-collapsed') ? 'false' : 'true');
+    });
+
+    // The label is the header's control from a keyboard (role="button"
+    // in the block's markup): Enter or Space toggles as a click does.
+    $(document).on('keydown', '.address-block__label', function (e) {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        $(this).closest('.address-block__header').trigger('click');
     });
 
     // -- Reveal the form from the empty-state Add link

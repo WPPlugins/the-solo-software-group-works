@@ -43,6 +43,8 @@ final class InvoiceExportService
         'status'           => 'status',
         'is_recurring'     => 'is_recurring',
         'service_id'       => 'service_id',
+        'client_id'        => 'client_id',
+        'due_range'        => 'due_range',
         'created_at_range' => 'created_at_range',
     ];
 

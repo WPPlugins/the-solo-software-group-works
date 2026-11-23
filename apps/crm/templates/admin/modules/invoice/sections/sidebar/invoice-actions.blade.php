@@ -4,7 +4,8 @@
 {{--
     Actions panel, tiered:
 
-    Tier 1 (primary)  Preview, Send/Resend.
+    Tier 1 (primary)  Preview, Send/Resend, and Mark as Sent beside
+                      Send while the invoice is unsent.
     Tier 2 (module)   The money-state-sensitive buttons (record payment,
                       refund, adjust, duplicate, credits, recurring). They
                       live in the #tssg-region-actions-dynamic inner region,
@@ -67,6 +68,17 @@
                     id="tssg-invoice-send">
                 <span class="dashicons dashicons-email-alt"></span>
                 Send to Client
+            </button>
+
+            {{-- Mark as Sent: issued as dated, no email, for an invoice
+                 the client already has (InvoiceService::markSent()).
+                 doc-send.js asks the server for the confirm's sentence
+                 as the button is pressed. --}}
+            <button type="button"
+                    class="tssg-send-btn tssg-doc-mark-sent-btn tssg-btn-secondary"
+                    id="tssg-invoice-mark-sent">
+                <span class="dashicons dashicons-yes"></span>
+                Mark as Sent
             </button>
         @elseif($model->canResend())
             <button type="button"
@@ -168,4 +180,11 @@
 @if($model->id && $model->client_id && ($creditNotesAvailable ?? false))
     @includeIf('admin.modules.invoice.sections.modals.credit-note-modal')
     @includeIf('admin.modules.invoice.sections.modals.apply-credit-modal')
+@endif
+
+{{-- Apply Deposit ships in every build. Mounted for any saved invoice
+     with a client that is not itself a deposit, so it exists before a
+     refreshed Apply Deposit button can appear. --}}
+@if($model->id && $model->client_id && !$model->isDeposit())
+    @include('admin.modules.invoice.sections.modals.apply-deposit-modal')
 @endif

@@ -9,18 +9,20 @@ defined('ABSPATH') || exit;
 use TSSG\Works\Apps\Apps;
 use TSSG\Works\Bootstrap\Access;
 use TSSG\Works\Service\Acknowledgements;
+use TSSG\Works\Service\DashboardLayout;
 
 /**
- * Dashboard page, the container: the notices, the calendar widget
- * first, then the active app's panels (the CRM's Feedback widget)
- * and its tile groups, then core's Tools group (APPS.md,
- * Dashboard).
+ * Dashboard page, the container: the notices, the active app's
+ * panels with core's calendar widget among them, then the app's
+ * tile groups and core's Tools group (APPS.md, Dashboard).
  *
- * The calendar widget opens the content so that on a phone the
- * day's schedule is the first thing under the header; it reads its
- * own data, as each panel does, so this controller passes them
- * nothing. From 1100px the launcher moves into a narrow column
- * beside the widgets.
+ * The panels come from the app's registry (dashboardPanels(), each
+ * built with panel() below) in the order the person keeps them,
+ * which DashboardLayout reads; an app that does not place the
+ * calendar has it first, so on a phone the CRM's day is the first
+ * thing under the header. Each panel reads its own data, so this
+ * controller passes them nothing. From 1100px the launcher moves
+ * into a narrow column beside the panels.
  *
  * Where someone lands after logging in, which makes it the one
  * page that opens the Managed AI disclosure by itself. It raises
@@ -38,6 +40,9 @@ use TSSG\Works\Service\Acknowledgements;
  */
 class DashboardController
 {
+    /** The calendar widget's key in every app's registry. */
+    public const CALENDAR = 'calendar';
+
     public static function render(): void
     {
         // The page is registered under this capability and core
@@ -47,15 +52,59 @@ class DashboardController
             wp_die('You do not have permission to access this page.', 'Access denied', ['response' => 403]);
         }
 
-        $app = Apps::get(Apps::active());
+        $slug     = Apps::active();
+        $app      = Apps::get($slug);
+        $registry = DashboardLayout::registry($app);
+        $panels   = DashboardLayout::arranged($slug, $registry);
 
         tssg_works_display_view('admin.dashboard', [
             'pageTitle'          => 'Dashboard',
             'managedConsentAuto' => Acknowledgements::managedPending(),
-            'panels'             => $app !== null ? $app::dashboardPanels() : [],
+            'app'                => $slug,
+            'pinned'             => array_values(array_filter($panels, static fn (array $panel) => $panel['pinned'])),
+            'panels'             => array_values(array_filter($panels, static fn (array $panel) => !$panel['pinned'])),
+            'customOrder'        => DashboardLayout::isCustom($slug, $registry),
             'tileGroups'         => self::tileGroups($app !== null ? $app::dashboardTiles() : []),
         ]);
     }
+
+    // -- Panels
+
+    /**
+     * One panel of an app's registry, the builder every app's
+     * dashboardPanels() calls. The key is what the person's order
+     * stores, so it never changes once shipped, and it is a slug
+     * (lowercase letters, digits and dashes), the shape
+     * DashboardHandler reads a posted key in; the label is the
+     * panel's name on its bar while the person arranges the
+     * dashboard; the view draws the panel and draws nothing where
+     * the panel has nothing for the person. A pinned panel stays
+     * ahead of the rest and is not offered to move.
+     *
+     * @return array{key: string, label: string, view: string, pinned: bool}
+     */
+    public static function panel(string $key, string $label, string $view, bool $pinned = false): array
+    {
+        return [
+            'key'    => $key,
+            'label'  => $label,
+            'view'   => $view,
+            'pinned' => $pinned,
+        ];
+    }
+
+    /**
+     * Core's calendar widget as a panel, for an app that places it
+     * in its own default order rather than first.
+     *
+     * @return array{key: string, label: string, view: string, pinned: bool}
+     */
+    public static function calendar(): array
+    {
+        return self::panel(self::CALENDAR, 'Calendar', 'admin.partials.dashboard-calendar');
+    }
+
+    // -- Tiles
 
     /**
      * The launcher groups the current account can use: the active
@@ -130,7 +179,9 @@ class DashboardController
      * Locked means the build carries the module but the license
      * does not cover it; pro marks the free build's card for the
      * paid plugin. Feature and tier ride along so the locked
-     * partial can compose its own hint.
+     * partial can compose its own hint. A tile opens its slug's
+     * page unless a URL is given (a signed Add New link, so a
+     * Servicer's Log a trip opens a fresh draft).
      *
      * @return array{slug: string, label: string, icon: string, url: string, locked: bool, pro: bool, primary: bool, feature: string, tier: string}
      */
@@ -141,7 +192,8 @@ class DashboardController
         string $feature = '',
         bool   $primary = false,
         bool   $locked  = false,
-        bool   $pro     = false
+        bool   $pro     = false,
+        string $url     = ''
     ): array {
         $locked = $locked || (
             $feature !== ''
@@ -153,7 +205,7 @@ class DashboardController
             'slug'    => $slug,
             'label'   => $label,
             'icon'    => $icon,
-            'url'     => admin_url('admin.php?page=' . $slug),
+            'url'     => $url !== '' ? $url : admin_url('admin.php?page=' . $slug),
             'locked'  => $locked,
             'pro'     => $pro,
             'primary' => $primary,

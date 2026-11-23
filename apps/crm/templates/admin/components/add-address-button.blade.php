@@ -55,7 +55,11 @@
                 <span class="address-block__chevron is-open">
                     <span class="dashicons dashicons-arrow-right-alt2"></span>
                 </span>
-                <span class="address-block__label">__LABEL__ Address</span>
+                <span class="address-block__label"
+                      role="button"
+                      tabindex="0"
+                      aria-expanded="true"
+                      aria-controls="__UID__-body">__LABEL__ Address</span>
             </div>
             <div class="address-block__header-right">
                 <button type="button"

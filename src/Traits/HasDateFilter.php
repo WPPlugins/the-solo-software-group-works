@@ -1,5 +1,5 @@
 <?php
-// src/Model/Traits/HasDateFilter.php
+// src/Traits/HasDateFilter.php
 // Copyright © 2026 The Solo Software Group
 
 namespace TSSG\Works\Traits;
@@ -38,48 +38,32 @@ trait HasDateFilter
     /**
      * Convert date range string to actual datetime.
      * Returns [start_date, end_date] or null if invalid.
-     * 
+     *
+     * Every bound is on the site's clock, the clock created_at and
+     * updated_at are written on: worked out in UTC, "last 24 hours"
+     * ran short or long by the site's offset, and "this month"
+     * turned over hours before or after the site's own midnight.
+     *
      * @param string $range Range key (e.g., 'last_7d')
      * @return array|null [start, end] datetime strings
      */
     public static function getDateRangeValues(string $range): ?array
     {
-        $now = current_time('mysql');
-        
+        $now   = current_datetime();
+        $stamp = 'Y-m-d H:i:s';
+        $since = static fn(string $ago): array => [$now->modify($ago)->format($stamp), $now->format($stamp)];
+        $last  = $now->modify('first day of last month');
+
         return match($range) {
-            'last_24h' => [
-                gmdate('Y-m-d H:i:s', strtotime('-24 hours')),
-                $now
-            ],
-            'last_7d' => [
-                gmdate('Y-m-d H:i:s', strtotime('-7 days')),
-                $now
-            ],
-            'last_30d' => [
-                gmdate('Y-m-d H:i:s', strtotime('-30 days')),
-                $now
-            ],
-            'last_90d' => [
-                gmdate('Y-m-d H:i:s', strtotime('-90 days')),
-                $now
-            ],
-            'last_year' => [
-                gmdate('Y-m-d H:i:s', strtotime('-1 year')),
-                $now
-            ],
-            'this_month' => [
-                gmdate('Y-m-01 00:00:00'),
-                gmdate('Y-m-t 23:59:59')
-            ],
-            'last_month' => [
-                gmdate('Y-m-01 00:00:00', strtotime('first day of last month')),
-                gmdate('Y-m-t 23:59:59', strtotime('last day of last month'))
-            ],
-            'this_year' => [
-                gmdate('Y-01-01 00:00:00'),
-                gmdate('Y-12-31 23:59:59')
-            ],
-            default => null
+            'last_24h'   => $since('-24 hours'),
+            'last_7d'    => $since('-7 days'),
+            'last_30d'   => $since('-30 days'),
+            'last_90d'   => $since('-90 days'),
+            'last_year'  => $since('-1 year'),
+            'this_month' => [$now->format('Y-m-01 00:00:00'), $now->format('Y-m-t 23:59:59')],
+            'last_month' => [$last->format('Y-m-01 00:00:00'), $last->format('Y-m-t 23:59:59')],
+            'this_year'  => [$now->format('Y-01-01 00:00:00'), $now->format('Y-12-31 23:59:59')],
+            default      => null
         };
     }
 }

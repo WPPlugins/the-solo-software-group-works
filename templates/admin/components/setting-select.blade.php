@@ -7,24 +7,37 @@
         <label for="{{ $id }}">{{ $label }}</label>
     </th>
     <td class="setting-field">
-        <select
-            id="{{ $id }}"
-            name="{{ $name }}"
-            @if($autosaveKey) data-autosave-key="{{ $autosaveKey }}" @endif
-            @if($searchable) data-searchable="true" @endif
-            class="@if($autosaveKey) autosave-setting @endif"
-            {{ $attributes }}>
+        {{-- A setting an app holds fixed is shown, not edited: no
+             autosave wiring, so nothing posts it. --}}
+        @if($held)
+            <input type="text"
+                   id="{{ $id }}"
+                   value="{{ $chosenLabel() }}"
+                   class="widefat"
+                   readonly
+                   aria-readonly="true">
 
-            @foreach($options as $optionValue => $optionLabel)
-                <option value="{{ $optionValue }}" {{ $value == $optionValue ? 'selected' : '' }}>
-                    {{ $optionLabel }}
-                </option>
-            @endforeach
+            <p class="description">{{ $held }}</p>
+        @else
+            <select
+                id="{{ $id }}"
+                name="{{ $name }}"
+                @if($autosaveKey) data-autosave-key="{{ $autosaveKey }}" @endif
+                @if($searchable) data-searchable="true" @endif
+                class="@if($autosaveKey) autosave-setting @endif"
+                {{ $attributes }}>
 
-        </select>
+                @foreach($options as $optionValue => $optionLabel)
+                    <option value="{{ $optionValue }}" {{ $value == $optionValue ? 'selected' : '' }}>
+                        {{ $optionLabel }}
+                    </option>
+                @endforeach
 
-        @if($description)
-            <p class="description">{{ $description }}</p>
+            </select>
+
+            @if($description)
+                <p class="description">{{ $description }}</p>
+            @endif
         @endif
 
         {{-- JS injects .field-message here on validation error/warning --}}

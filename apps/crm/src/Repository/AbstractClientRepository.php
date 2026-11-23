@@ -132,7 +132,8 @@ abstract class AbstractClientRepository extends AbstractRepository
         return $rows ?: [];
     }
 
-    public function findActiveRawByPhone(string $phone): array
+    /** $withTrash: a STOP reaches a client in the trash too, so its consent does not come back with a restore. */
+    public function findActiveRawByPhone(string $phone, bool $withTrash = false): array
     {
         $digits = preg_replace('/\D+/', '', $phone);
 
@@ -147,10 +148,11 @@ abstract class AbstractClientRepository extends AbstractRepository
         $rows = $this->db->get_results(
             $this->db->prepare(
                 "SELECT * FROM %i
-                 WHERE deleted_at IS NULL
+                 WHERE (deleted_at IS NULL OR %d = 1)
                    AND (phone_clean = %s OR phone_clean = %s)
                  ORDER BY id ASC",
                 $this->table,
+                $withTrash ? 1 : 0,
                 $digits,
                 $bare
             ),
@@ -223,6 +225,49 @@ abstract class AbstractClientRepository extends AbstractRepository
         return $row
             ? ['id' => (int) $row['id'], 'title' => (string) ($row['title'] ?? '')]
             : null;
+    }
+
+    /**
+     * The clients not in the trash whose name is exactly this one,
+     * whatever its case: the stored title, first and last name in
+     * either order, the company name or the trading name. The move
+     * from another product knows a customer by its name
+     * (IMPORT_EXPORT.md, The move), so this is its match once the
+     * record of the move and the email and phone have said nothing.
+     * Kept records before drafts, oldest first, a handful at most:
+     * the caller passes over one an earlier row of its file took.
+     *
+     * @return AbstractClient[]
+     */
+    public function findByExactName(string $name): array
+    {
+        $name = trim((string) preg_replace('/\s+/u', ' ', $name));
+        if ($name === '') {
+            return [];
+        }
+
+        $rows = $this->db->get_results(
+            $this->db->prepare(
+                "SELECT * FROM %i
+                 WHERE deleted_at IS NULL
+                   AND (title = %s
+                        OR CONCAT_WS(' ', NULLIF(TRIM(first_name), ''), NULLIF(TRIM(last_name), '')) = %s
+                        OR CONCAT_WS(' ', NULLIF(TRIM(last_name), ''), NULLIF(TRIM(first_name), '')) = %s
+                        OR company_name = %s
+                        OR dba = %s)
+                 ORDER BY draft ASC, id ASC
+                 LIMIT 5",
+                $this->table,
+                $name,
+                $name,
+                $name,
+                $name,
+                $name
+            ),
+            ARRAY_A
+        );
+
+        return array_map(fn(array $row) => $this->hydrateRow($row), $rows ?: []);
     }
 
     /**

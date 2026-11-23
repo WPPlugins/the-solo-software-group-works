@@ -11,7 +11,7 @@
  * deposit-control.js, which repaints from tssg:totals-recomputed.
  *
  * Requires: jQuery, TSSGAjax, TSSGTotals, TSSGDatePreset,
- *           TSSGContactPicker, TSSGLineItems
+ *           TSSGContactPicker, TSSGLineItems, TSSGDom
  */
 
 jQuery(function ($) {
@@ -28,6 +28,17 @@ jQuery(function ($) {
             lineItemAmountSel: '#tssg-line-items-section .tssg-line-item:not(.tssg-line-item--removed) .tssg-li-amount',
         });
     }
+
+    // A new client that brings a tax rate of their own or a tax
+    // exemption changes the rate and the lines' switches on the
+    // server; the page reloads to draw them. Any other client change
+    // leaves the page as it is.
+    $(document).on('tssg:field-saved', function (e, data) {
+        if (!data || data.field !== 'client_id') return;
+        if (data.responseData && data.responseData.tax_changed) {
+            TSSGDom.reloadPage();
+        }
+    });
 
     // ================================================================
     //  EXPIRY PRESET

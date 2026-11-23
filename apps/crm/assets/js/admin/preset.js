@@ -15,6 +15,9 @@
  *   - Coordinate deposit flat vs percent inputs (mutual
  *     exclusion, autosave both deposit_amount and
  *     deposit_is_percent)
+ *   - Keep the named tax rate and the percentage in step: a
+ *     named rate shows its percentage, a percentage typed over
+ *     one returns the choice to Other
  *
  * Section collapse behavior is handled by the shared
  * section-collapse.js. SegmentedToggle wiring is handled
@@ -25,6 +28,35 @@
 
 jQuery(function ($) {
     'use strict';
+
+    // ================================================================
+    //  TAX RATE (a named rate and its percentage)
+    //
+    //  Each field saves itself and the server keeps the two in step
+    //  (a named rate brings its percentage, a typed percentage drops
+    //  the name); this only shows the same thing without a reload.
+    // ================================================================
+
+    var $taxRateRef = $('[data-field="tax_rate_ref"]');
+    var $taxRate    = $('[data-field="tax_rate"]');
+
+    if ($taxRateRef.length && $taxRate.length) {
+        var taxPercents = $taxRateRef.data('percents') || {};
+
+        $taxRateRef.on('change', function () {
+            var percent = taxPercents[$(this).val()];
+            if (percent !== undefined) {
+                $taxRate.val(percent);
+            }
+        });
+
+        $taxRate.on('change', function () {
+            var percent = taxPercents[$taxRateRef.val()];
+            if (percent !== undefined && parseFloat(percent) !== parseFloat($(this).val())) {
+                $taxRateRef.val('');
+            }
+        });
+    }
 
     // ================================================================
     //  JOB TYPE TOGGLE (project vs service)

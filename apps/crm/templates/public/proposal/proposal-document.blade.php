@@ -186,6 +186,9 @@
                             @if($row['description'] !== '')
                                 <div class="proposal-item-desc">{{ $row['description'] }}</div>
                             @endif
+                            @if($row['taxNote'] !== '')
+                                <div class="proposal-item-tax">{{ $row['taxNote'] }}</div>
+                            @endif
                         </td>
                         @if($showQtyRate)
                             <td>{{ $row['qtyDisplay'] }}</td>

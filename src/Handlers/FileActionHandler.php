@@ -11,6 +11,7 @@ defined('ABSPATH') || exit;
 // or logged; none is written into HTML.
 
 use TSSG\Works\Bootstrap\Access;
+use TSSG\Works\Model\AbstractModel;
 use TSSG\Works\Model\File;
 use TSSG\Works\Crm\Model\ServiceLog;
 use TSSG\Works\Utils\ValidationError;
@@ -106,9 +107,24 @@ final class FileActionHandler extends AbstractAjaxHandler
             throw new AjaxException('File not found.', 404);
         }
 
+        // The parent is the file row's, never the request's, and it
+        // is put through the door every posted class meets: a model,
+        // of an app the person may enter. A file left behind by a
+        // class this build does not carry has no parent to ask, and
+        // capability() already held it to the admin tier.
+        $parentClass = ltrim((string) $file->attachable_type, '\\');
+
+        if (!is_subclass_of($parentClass, AbstractModel::class)) {
+            $parentClass = '';
+        } else {
+            $parentClass = self::resolveModelClass($parentClass);
+        }
+
         // The tier came off attachable_type, so a service log's
         // file is checked against the log it belongs to.
-        if (is_a((string) $file->attachable_type, ServiceLog::class, true)) {
+        if ($parentClass === '') {
+            // Nothing to ask; see above.
+        } elseif (is_a($parentClass, ServiceLog::class, true)) {
             self::requireFeature(Access::FEATURE_SERVICES);
 
             $log = ServiceLog::find((int) $file->attachable_id);
@@ -120,6 +136,11 @@ final class FileActionHandler extends AbstractAjaxHandler
             if ($log->isDeleted()) {
                 throw new AjaxException('This log is in the trash.', 409);
             }
+        } else {
+            // And every other file against the record it hangs on,
+            // which a Servicer may rename a file of only when it is
+            // their own.
+            self::requireEditable($parentClass, (int) $file->attachable_id);
         }
 
         $rawTitle       = self::optionalString('title');
@@ -167,6 +188,12 @@ final class FileActionHandler extends AbstractAjaxHandler
      */
     private static function requireParent(string $modelClass, int $modelId): object
     {
+        // The app's door for a record whose files stay with staff
+        // (Access::mayReachFiles()), before anything is loaded.
+        if (!Access::mayReachFiles($modelClass)) {
+            throw new AjaxException('You do not have access to the app this record belongs to.', 403);
+        }
+
         $model = $modelClass::find($modelId);
 
         if (is_a($modelClass, ServiceLog::class, true) || $model instanceof ServiceLog) {
@@ -175,11 +202,10 @@ final class FileActionHandler extends AbstractAjaxHandler
             return $model;
         }
 
-        if (!$model) {
-            throw new AjaxException('Model not found.', 404);
-        }
-
-        return $model;
+        // Every other record answers for its own rows, as the
+        // autosave asks: a Servicer's receipt or trip gives up a file
+        // to them and to nobody else below the core tier.
+        return self::requireEditable($modelClass, $modelId);
     }
 
     /**

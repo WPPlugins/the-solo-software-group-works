@@ -348,8 +348,12 @@
     border-radius: var(--radius);
     box-shadow: var(--shadow-md);
     min-width: 160px;
+    /* On a short window the overflow of a long bar scrolls in place. */
+    max-height: calc(100vh - 120px);
     z-index: 200;
-    overflow: hidden;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     animation: tssgDropdownIn 0.15s ease;
 }
 
@@ -471,6 +475,62 @@
     color: var(--navy);
 }
 
+/* -- List actions
+   The secondary actions a list declares beside Add New
+   (AbstractListController::getListActions()): Import and Export on
+   the lists that have them, Suggestions on the Library. They are the
+   header's to draw on any list, so their rules are here and not in a
+   sheet only two pages load. A quiet white control, its icon in gold. */
+.tssg-list-action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border: 1.5px solid var(--smoke);
+    border-radius: var(--radius);
+    background: var(--white);
+    color: var(--text-secondary);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1;
+    cursor: pointer;
+    transition: border-color var(--t-base), color var(--t-base);
+}
+
+.tssg-list-action-btn .dashicons {
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+    color: var(--gold);
+}
+
+.tssg-list-action-btn:hover {
+    border-color: var(--navy);
+    color: var(--navy);
+}
+
+.tssg-list-action-btn + .tssg-list-action-btn {
+    margin-left: 6px;
+}
+
+/* Space the action group off the Add New control, either variant. */
+.tssg-list-action-btn + .tssg-add-new-wrap,
+.tssg-list-action-btn + .tssg-add-new-btn {
+    margin-left: 8px;
+}
+
+/* Icon-forward on narrow screens: the label collapses. */
+@media (max-width: 640px) {
+    .tssg-list-action-btn .tssg-list-action-label {
+        display: none;
+    }
+
+    .tssg-list-action-btn {
+        padding: 7px 9px;
+    }
+}
+
 /* -- Add New Button (arrow-split) -- */
 .tssg-add-new-wrap { position: relative; }
 
@@ -486,6 +546,8 @@
    end caps carry their own radius so the shape survives even where
    the parent clip is dropped entirely. */
 .tssg-add-new-btn {
+    --tssg-shape: var(--radius);
+    --tssg-fg: var(--white);
     display: inline-flex;
     align-items: stretch;
     isolation: isolate;
@@ -493,10 +555,12 @@
     padding: 0;
     cursor: pointer;
     background: none;
-    border-radius: var(--radius);
+    border-radius: var(--tssg-shape);
     overflow: hidden;
     box-shadow: var(--shadow-sm);
     height: 36px;
+    line-height: 1.4;
+    color: var(--tssg-fg);
     text-decoration: none;
     transition: box-shadow var(--t-base), transform 0.12s ease;
 }
@@ -509,14 +573,14 @@
     border-radius: 0 var(--radius) var(--radius) 0;
 }
 
-/* The direct variant is an anchor, so wp-admin's own a:focus and
-   a:active rules reach it where they never reach the dropdown's
-   button. Left alone they swap the shadow for a wp-blue ring and
-   recolour the label mid-tap. */
+/* The direct variant is an anchor outside .tssg-wrap, so nothing
+   else turns wp-admin's a:focus ring off for it: the shadow is
+   restated and the outline dropped here. Its shape and colour hold
+   through the link states by the tokens above, which the anchor-state
+   rule in components.css reads. */
 .tssg-add-new-btn--direct:focus,
 .tssg-add-new-btn--direct:active {
     box-shadow: var(--shadow-sm);
-    border-radius: var(--radius);
     outline: none;
 }
 
@@ -703,12 +767,13 @@
    ============================================================================ */
 
 .tssg-context-back {
+    --tssg-fg: var(--text-muted);
     display: flex;
     align-items: center;
     gap: 4px;
     font-size: 12.5px;
     font-weight: 400;
-    color: var(--text-muted);
+    color: var(--tssg-fg);
     text-decoration: none;
     white-space: nowrap;
     flex-shrink: 0;
@@ -717,13 +782,15 @@
 }
 
 .tssg-context-back:hover {
-    color: var(--navy);
+    --tssg-fg: var(--navy);
+    color: var(--tssg-fg);
     text-decoration: none;
 }
 
 /* Held while the page waits on its saves before leaving. */
 .tssg-context-back.is-pending {
-    color: var(--navy);
+    --tssg-fg: var(--navy);
+    color: var(--tssg-fg);
 }
 
 .tssg-context-back .dashicons {
@@ -807,29 +874,35 @@
 
 /* -- Trash / Restore Buttons -- */
 .tssg-context-action-btn {
+    --tssg-shape: var(--radius);
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 5px;
     border: none;
-    border-radius: var(--radius);
+    border-radius: var(--tssg-shape);
     cursor: pointer;
+    font: inherit;
     font-size: 12px;
     font-weight: 500;
+    line-height: 1.2;
     padding: 0;
+    text-decoration: none;
     transition: all var(--t-slow);
 }
 
 .tssg-context-trash-btn {
+    --tssg-fg: var(--text-faint);
     width: 32px;
     height: 32px;
     background: transparent;
-    color: var(--text-faint);
+    color: var(--tssg-fg);
 }
 
 .tssg-context-trash-btn:hover {
+    --tssg-fg: var(--error);
     background: var(--error-pale);
-    color: var(--error);
+    color: var(--tssg-fg);
 }
 
 .tssg-context-trash-btn .dashicons {
@@ -842,17 +915,17 @@
    Solid rather than tinted, since it is the only action on the row
    that ends a flow rather than modifying the record. */
 .tssg-context-done-btn {
+    --tssg-fg: var(--white);
     height: 32px;
     padding: 0 14px;
     background: var(--navy);
-    color: var(--white);
+    color: var(--tssg-fg);
     border: 1px solid var(--navy);
     font-size: 12px;
     font-weight: 600;
 }
 .tssg-context-done-btn:hover {
     background: var(--navy-mid);
-    color: var(--white);
     border-color: var(--navy-mid);
 }
 /* Carries the action-button class as well, whose focus and active
@@ -864,7 +937,6 @@
 .tssg-context-action-btn.tssg-context-done-btn.is-pending {
     background: var(--navy-deep);
     border-color: var(--navy-deep);
-    color: var(--white);
 }
 .tssg-context-done-btn .dashicons {
     font-size: 14px;
@@ -873,18 +945,20 @@
 }
 
 .tssg-context-restore-btn {
+    --tssg-fg: var(--gold);
     height: 32px;
     padding: 0 14px;
     background: var(--tint-gold);
-    color: var(--gold);
+    color: var(--tssg-fg);
     border: 1px solid rgba(192, 154, 69, 0.25);
     font-size: 12px;
     font-weight: 600;
 }
 
 .tssg-context-restore-btn:hover {
+    --tssg-fg: var(--gold-text);
     background: rgba(192, 154, 69, 0.18);
-    color: var(--gold-text);
+    color: var(--tssg-fg);
     border-color: rgba(192, 154, 69, 0.4);
 }
 
@@ -1006,6 +1080,14 @@
 
 .tssg-modal-overlay[hidden] { display: none; }
 
+/* The confirm modal is asked from inside other modals (a date after
+   today behind Record payment or Record transfer), and it sits before
+   the page's content in the layout, so DOM order alone would put a
+   page's own overlay above it: one step up keeps the question on top. */
+#tssg-confirm-modal {
+    z-index: 10000001;
+}
+
 .tssg-modal-backdrop {
     position: absolute;
     inset: 0;
@@ -1018,14 +1100,22 @@
     to   { opacity: 1; }
 }
 
+/* A card never outgrows the screen: its header and footer stay in
+   view and its body scrolls. A tall form on a phone otherwise put
+   the title and the close button above the top of the screen. The
+   dynamic viewport is the one a phone's toolbars leave. */
 .tssg-modal-card {
     position: relative;
     z-index: 1;
+    display: flex;
+    flex-direction: column;
     background: var(--white);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-modal);
     width: 100%;
     max-width: 420px;
+    max-height: calc(100vh - 40px);
+    max-height: calc(100dvh - 40px);
     margin: 20px;
     animation: tssgModalSlideIn 0.22s ease;
     overflow: hidden;
@@ -1084,7 +1174,18 @@
     height: 15px;
 }
 
-.tssg-modal-body { padding: 22px 22px 20px; }
+.tssg-modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 22px 22px 20px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.tssg-modal-header,
+.tssg-modal-footer {
+    flex: 0 0 auto;
+}
 
 .tssg-modal-message {
     font-size: 14px;
@@ -1115,31 +1216,52 @@
     color:       var(--text-primary);
 }
 
+/* A modal's buttons stand as a row of buttons does (COMPONENTS.md, A
+   row of buttons): one width, the widest label's, and centered in the
+   card, and a button alone is centered too. The footer is that row, a
+   grid of equal columns as wide as its buttons, so neither a footer
+   nor a button is given a width by hand. Its fog band and rule still
+   run the card's width: a border image outset a screen's width to
+   either side, which the card's rounded edge clips. A footer holds
+   its buttons and nothing else; a line about them, or the answer to a
+   press, sits at the end of the body. */
 .tssg-modal-footer {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 8px;
-    padding: 14px 22px;
-    background: var(--fog);
-    border-top: 1px solid var(--smoke);
+    display:           grid;
+    grid-auto-flow:    column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap:               10px;
+    box-sizing:        border-box;
+    width:             fit-content;
+    max-width:         100%;
+    margin-inline:     auto;
+    padding:           14px 22px;
+    border-image:      linear-gradient(var(--smoke) 0 1px, var(--fog) 0) fill 0 / 0 / 0 100vmax;
 }
 
-/* Three or more actions overflow a single row on a phone and shrink
-   to unequal widths. Stacking gives every action the same full-width
-   box, so nothing resizes as buttons enable or change state. Order in
-   the markup is top to bottom: primary action first, cancel last. */
-.tssg-modal-footer-stacked {
-    flex-direction: column;
-    align-items: stretch;
-    justify-content: flex-start;
+.tssg-modal-footer > :not([hidden]) {
+    display:         inline-flex;
+    align-items:     center;
+    justify-content: center;
+    box-sizing:      border-box;
+    min-width:       132px;
+    white-space:     normal;
+    text-align:      center;
+}
+
+/* Three or more would not fit side by side in a card as narrow as a
+   phone, so they stack at every width, each the card's full width, in
+   the markup's order. A button a script hides is not counted. */
+.tssg-modal-footer:has(> :not([hidden]) ~ :not([hidden]) ~ :not([hidden])) {
+    grid-auto-flow: row;
+    width:          100%;
 }
 
 .tssg-modal-btn {
+    --tssg-shape: var(--radius);
     font-size: 13px;
     font-weight: 500;
     padding: 15px 24px;
-    border-radius: var(--radius);
+    border-radius: var(--tssg-shape);
     /* Suppress the grey rectangle Android paints on tap: it ignores
        border-radius and reads as the button turning square. */
     -webkit-tap-highlight-color: transparent;
@@ -1154,14 +1276,11 @@
 
 /* Focus ring is a box-shadow, never an outline: outline is drawn as
    a rectangle here and squares off the corners. Matches the ring
-   used by .tssg-wrap button:focus-visible. .tssg-modal-btn is
-   button-only for the same reason .tssg-send-btn is; put
-   data-nav-href on a <button> rather than reaching for an anchor. */
+   used by .tssg-wrap button:focus-visible. */
 .tssg-modal-btn:focus,
 .tssg-modal-btn:focus-visible {
     outline: none;
     box-shadow: var(--shadow-focus);
-    border-radius: var(--radius);
 }
 
 .tssg-modal-btn:disabled {
@@ -1171,26 +1290,30 @@
 }
 
 .tssg-modal-btn-ghost {
+    --tssg-fg: var(--text-secondary);
     background: var(--white);
-    color: var(--text-secondary);
+    color: var(--tssg-fg);
     border-color: var(--smoke);
 }
 
 .tssg-modal-btn-ghost:hover {
+    --tssg-fg: var(--text-primary);
     background: var(--fog);
-    color: var(--text-primary);
+    color: var(--tssg-fg);
     border-color: var(--text-faint);
 }
 
 .tssg-modal-btn-ghost:disabled:hover {
+    --tssg-fg: var(--text-secondary);
     background: var(--white);
-    color: var(--text-secondary);
+    color: var(--tssg-fg);
     border-color: var(--smoke);
 }
 
 .tssg-modal-btn-danger {
+    --tssg-fg: var(--white);
     background: var(--error);
-    color: var(--white);
+    color: var(--tssg-fg);
     box-shadow: 0 2px 6px rgba(184, 64, 64, 0.3);
 }
 
@@ -1200,16 +1323,18 @@
 }
 
 .tssg-modal-btn-warning {
+    --tssg-fg: var(--white);
     background: var(--gold);
-    color: var(--white);
+    color: var(--tssg-fg);
     box-shadow: 0 2px 6px rgba(192, 154, 69, 0.3);
 }
 
 .tssg-modal-btn-warning:hover { background: var(--gold-text); }
 
 .tssg-modal-btn-primary {
+    --tssg-fg: var(--white);
     background: var(--navy);
-    color: var(--white);
+    color: var(--tssg-fg);
     box-shadow: 0 2px 6px rgba(27, 45, 79, 0.25);
 }
 
@@ -1467,6 +1592,13 @@
     height: 20px;
 }
 
+/* The menu scrolls inside itself. A long bar (Books' has thirteen
+   entries) outruns a phone's screen, and the header the menu hangs
+   from is sticky, so scrolling the page never brought the foot of it
+   into reach: the account row, and My Profile and Log Out under it,
+   sat below the screen. header.js measures the room under the header
+   when the menu opens (--tssg-menu-room); the fallback leaves the
+   header's own height. */
 .tssg-nav-menu-dropdown {
     position: absolute;
     top: calc(100% + 4px);
@@ -1477,8 +1609,12 @@
     box-shadow: var(--shadow-md);
     min-width: 190px;
     max-width: min(280px, calc(100vw - 32px));
+    max-height: var(--tssg-menu-room, calc(100vh - 64px));
     z-index: 200;
-    overflow: hidden;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
 }
 
 .tssg-nav-menu-dropdown .tssg-nav-item {

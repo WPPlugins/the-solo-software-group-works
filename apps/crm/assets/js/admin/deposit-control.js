@@ -138,11 +138,21 @@
             var total = window.TSSGFormat.parseCurrency($('#tssg-total').text());
             if (raw <= 0 || total <= 0) return null;
 
-            var converted = nowPercent
-                ? (raw / total) * 100
-                : (raw / 100) * total;
+            if (nowPercent) {
+                return Math.round((raw / total) * 100 * 100) / 100;
+            }
 
-            return Math.round(converted * 100) / 100;
+            return parseFloat(roundedShare(total, raw)) || 0;
+        }
+
+        // A percent of the total, rounded as the server rounds money:
+        // half away from zero on the digits, through TSSGFormat. The
+        // float is cut to six places first, which holds every digit of
+        // a two-place total times a two-place percent, so 2012.675
+        // reads 2,012.68 as the invoice will, where toFixed(2) on the
+        // float, 2012.67499..., read 2,012.67.
+        function roundedShare(total, percent) {
+            return window.TSSGFormat.roundMoney((total * (percent / 100)).toFixed(6));
         }
 
         // -- Computed preview (percent mode only)
@@ -160,7 +170,7 @@
             var total = window.TSSGFormat.parseCurrency($('#tssg-total').text());
             $computed.text(
                 total > 0
-                    ? '= ' + window.TSSGFormat.fmtCurrency(total * (amount / 100))
+                    ? '= ' + window.TSSGFormat.fmtCurrency(roundedShare(total, amount))
                     : ''
             );
         }

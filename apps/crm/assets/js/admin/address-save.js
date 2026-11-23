@@ -35,9 +35,12 @@ jQuery(function ($) {
 
     if (!window.TSSGSave) return;
 
+    // On the record's turn (save-core.js, serial), with the record's
+    // own fields and its contacts.
     TSSGSave.bindSaveListeners({
         selector:   '[data-address-field]',
         ajaxAction: 'tssg_autosave_address',
+        serial:     'record',
 
         buildPayload: function ($field) {
             return {

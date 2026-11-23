@@ -14,12 +14,13 @@ use TSSG\Works\Bootstrap\Edition;
 use TSSG\Works\Bootstrap\Enqueue\AssetConfig;
 use TSSG\Works\Bootstrap\WizardSteps;
 use TSSG\Works\Components\SetupChecklist;
+use TSSG\Works\Contracts\TaxRates;
 use TSSG\Works\Controllers\Admin\Abstract\AbstractController;
 use TSSG\Works\Data\Countries;
 use TSSG\Works\Data\Currencies;
 use TSSG\Works\Handlers\FileUploadHandler;
+use TSSG\Works\ImportExport\Move\Move;
 use TSSG\Works\Service\Acknowledgements;
-use TSSG\Works\Repository\SettingsRepository;
 use TSSG\Works\Service\LicenseService;
 use TSSG\Works\Service\SetupEnvironment;
 use TSSG\Works\Settings\Settings;
@@ -101,15 +102,16 @@ class InstallWizardController
 
         $companySettings = $this->companySettings($isRerun);
 
+        // The secrets beside these (Stripe's secret and webhook secret,
+        // Twilio's auth token, the AI keys) are read by
+        // x-tssg.setting-input itself and drawn as their last four, so
+        // nothing of them passes through here.
         $stripeSettings = [
             SettingKeys::STRIPE_PUBLISHABLE_KEY => Settings::string(SettingKeys::STRIPE_PUBLISHABLE_KEY, ''),
-            SettingKeys::STRIPE_SECRET_KEY      => $this->maskedSecret(SettingKeys::STRIPE_SECRET_KEY),
-            SettingKeys::STRIPE_WEBHOOK_SECRET  => $this->maskedSecret(SettingKeys::STRIPE_WEBHOOK_SECRET),
         ];
 
         $twilioSettings = [
             SettingKeys::TWILIO_ACCOUNT_SID => Settings::string(SettingKeys::TWILIO_ACCOUNT_SID, ''),
-            SettingKeys::TWILIO_AUTH_TOKEN  => $this->maskedSecret(SettingKeys::TWILIO_AUTH_TOKEN),
             SettingKeys::TWILIO_FROM_PHONE  => Settings::string(SettingKeys::TWILIO_FROM_PHONE, ''),
         ];
 
@@ -118,19 +120,13 @@ class InstallWizardController
         $hasAi      = class_exists(AISettings::class);
         $hasLicense = class_exists(LicenseService::class);
 
-        $aiKeys = $hasAi ? [
-            'anthropic' => SettingsRepository::mask(AISettings::keyFor(AISettings::PROVIDER_ANTHROPIC)),
-            'openai'    => SettingsRepository::mask(AISettings::keyFor(AISettings::PROVIDER_OPENAI)),
-            'gemini'    => SettingsRepository::mask(AISettings::keyFor(AISettings::PROVIDER_GEMINI)),
-            'groq'      => SettingsRepository::mask(AISettings::keyFor(AISettings::PROVIDER_GROQ)),
-            'xai'       => SettingsRepository::mask(AISettings::keyFor(AISettings::PROVIDER_XAI)),
-        ] : [];
-
         $wp = wp_get_current_user();
 
         $data = [
             'brandUrl'     => AssetConfig::brandMark(),
             'productName'  => Edition::name(),
+            // The Business and Profile steps upload a logo and a photo.
+            'wizardUploads' => true,
             'steps'        => $steps,
             'resumeStep'   => $this->resumeStep($steps, $progress, $isRerun),
             // Set by license.js on the reload after activating a
@@ -151,14 +147,13 @@ class InstallWizardController
 
             // Step 2: license (settings-license partial contract)
             'license' => $hasLicense
-                ? array_merge(
-                    LicenseService::statusPayload(),
-                    ['key' => SettingsRepository::mask(LicenseService::storedKey())]
-                )
-                : ['isActive' => false, 'hasKey' => false, 'key' => ''],
+                ? LicenseService::statusPayload()
+                : ['isActive' => false, 'hasKey' => false, 'keyEnds' => ''],
 
-            // Step 3: business
+            // Step 3: business. The tax rate is drawn read-only on a
+            // rerun once an app keeps named rates.
             'companySettings' => $companySettings,
+            'taxManagedAt'    => Apps::provider(TaxRates::class)?->managedAt(),
 
             // Step 4: apps
             'apps' => $this->appCards(),
@@ -210,7 +205,6 @@ class InstallWizardController
             'aiManagedPending'   => Acknowledgements::managedPending(),
             'aiKeysProvider'     => $hasAi ? AISettings::keysProvider() : '',
             'aiProviderOptions'  => $hasAi ? AISettings::PROVIDER_OPTIONS : [],
-            'aiKeys'             => $aiKeys,
             'aiAppsCompose'      => Access::carries(Access::FEATURE_AI_CONNECTOR) && class_exists(McpSettingsView::class),
             'aiConnector'        => class_exists(McpSettingsView::class) ? McpSettingsView::admin() : [],
             'aiAppsUrl'          => Settings::sectionUrl('ai', 'tssg-ai-connector-section'),
@@ -237,7 +231,7 @@ class InstallWizardController
             'notifiersUrl'     => admin_url('admin.php?page=tssg-messaging-list'),
 
             // Step 6: background tasks (shared partial contract)
-            'cron' => $this->cronStatus(),
+            'cron' => Scheduler::panel(),
 
             // Step 8: done
             'checkRows' => SetupChecklist::rows(),
@@ -245,6 +239,8 @@ class InstallWizardController
             // Deep links
             'dashboardUrl'      => admin_url('admin.php?page=tssg-works'),
             'clientsUrl'        => admin_url('admin.php?page=tssg-clients-list'),
+            // Offered while an installed app hands the move a card.
+            'moveUrl'           => Move::cards(Move::QUICKBOOKS) !== [] ? Move::url(self::SLUG) : '',
             'notifiersUrl'      => admin_url('admin.php?page=tssg-messaging-list'),
             'twilioSettingsUrl' => Settings::sectionUrl('integrations', 'tssg-twilio-section'),
             'aiSettingsUrl'     => Settings::sectionUrl('ai'),
@@ -339,10 +335,15 @@ class InstallWizardController
         // reload after a licence activation both return to it. A
         // re-run resolves to the first step, which meant any
         // reload during a re-run restarted setup.
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only query parameter on a capability-gated admin page
-        $requested = sanitize_key($_GET['step'] ?? '');
+        $requested = WizardSteps::requested($keys);
 
-        if ($requested !== '' && in_array($requested, $keys, true)) {
+        // The last step stamps setup complete as it opens, so while
+        // setup is not complete it is reached by Next and never by an
+        // address: a link to ?step=done finished an install nobody had
+        // set up and lost its resume point (security pass 5, R5 U5).
+        $stampsOnOpen = $requested === $keys[count($keys) - 1] && !$isRerun;
+
+        if ($requested !== '' && !$stampsOnOpen) {
             return $requested;
         }
 
@@ -480,17 +481,6 @@ class InstallWizardController
         return $rows;
     }
 
-    private function cronStatus(): array
-    {
-        $lastTick = Scheduler::lastTick();
-
-        return [
-            'last_run_human' => $lastTick > 0
-                ? human_time_diff($lastTick, time()) . ' ago'
-                : 'Never',
-            'url'            => Scheduler::cronUrl(),
-        ];
-    }
     /**
      * Whether Twilio credentials are on file.
      *
@@ -504,18 +494,6 @@ class InstallWizardController
         return Settings::string(SettingKeys::TWILIO_ACCOUNT_SID, '') !== ''
             || Settings::string(SettingKeys::TWILIO_AUTH_TOKEN, '') !== ''
             || Settings::string(SettingKeys::TWILIO_FROM_PHONE, '') !== '';
-    }
-
-    /**
-     * A stored secret as the browser may see it, the same stand-in
-     * the Settings tabs send: the last four characters behind a fixed
-     * leader, so the field says which key is in it without the page
-     * carrying it. An unedited mask saves as no change
-     * (SettingsRepository::set).
-     */
-    private function maskedSecret(string $key): string
-    {
-        return SettingsRepository::mask(Settings::string($key, ''));
     }
 
     /**

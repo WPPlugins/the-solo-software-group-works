@@ -376,6 +376,24 @@ class Survey extends AbstractModel
 
     // -- Validators (complex, non-declarative)
 
+    /**
+     * The invitation line renders inside {survey_promo_invitation}, so
+     * a line that holds that tag, or the block tag around it, renders
+     * inside a copy of itself and leaves a raw tag in front of the
+     * client. The create tool refused it; every other door now does
+     * too (security pass 5, R8c E10).
+     */
+    public function validatePromoInvitationMessage(mixed $value): true|ValidationError
+    {
+        foreach (['survey_promo_invitation', 'survey_promo_block'] as $tag) {
+            if (str_contains((string) ($value ?? ''), '{' . $tag . '}')) {
+                return ValidationError::validation('promo_invitation_message', 'The invitation line cannot contain {' . $tag . '}, which is this line itself. Use {survey_promo_amount} for the discount.');
+            }
+        }
+
+        return true;
+    }
+
     protected function validateSingleUseDiscountType(
         mixed $value
     ): true|ValidationError {

@@ -266,9 +266,29 @@ abstract class AbstractRepository
         return true;
     }
 
+    /**
+     * Write the columns that moved since the model was loaded, never
+     * the whole row: two requests that each change one field of a
+     * record both land, where a whole-row write let the later one put
+     * the earlier one's field back (AbstractModel::changedColumns()).
+     *
+     * updated_at rides every write. Left out of the statement, MySQL
+     * stamps the column itself (ON UPDATE CURRENT_TIMESTAMP), on the
+     * database server's clock and not the site's.
+     */
     public function update(AbstractModel $model): bool
     {
-        $data   = $this->prepareForPersist($model->toArray(), true);
+        $row  = $this->prepareForPersist($model->toArray(), true);
+        $data = $model->changedColumns($row);
+
+        if (array_key_exists('updated_at', $row)) {
+            $data['updated_at'] = $row['updated_at'];
+        }
+
+        if ($data === []) {
+            return true;
+        }
+
         $result = $this->db->update($this->table, $data, ['id' => $model->id]);
 
         if ($result === false) {
@@ -368,6 +388,22 @@ abstract class AbstractRepository
                 $this->db->prepare("id IN ({$placeholders})", ...$ids)
             )
         );
+    }
+
+    /**
+     * How many rows the table holds and when one last changed, as one
+     * string: what a report read from this table turns its cache over
+     * on (REPORTS.md, Caching and the data version). A row added,
+     * changed or removed moves it. For a table with updated_at.
+     */
+    public function changeStamp(): string
+    {
+        $row = $this->db->get_row(
+            $this->db->prepare('SELECT COUNT(*) AS held, COALESCE(MAX(updated_at), %s) AS latest FROM %i', '', $this->table),
+            ARRAY_A
+        );
+
+        return (int) ($row['held'] ?? 0) . '@' . (string) ($row['latest'] ?? '');
     }
 
     /* -- Write execution -------------------------------------------------- */
@@ -598,6 +634,20 @@ abstract class AbstractRepository
         $class = $this->tableClass();
 
         return $class !== null && $class::hasColumn($column);
+    }
+
+    /**
+     * The stamp an UPDATE of this table writes to updated_at when its
+     * caller names none, or null when the table has no such column:
+     * the site's clock, as save() writes it. A statement that leaves
+     * the column out has MySQL stamp it (ON UPDATE CURRENT_TIMESTAMP)
+     * on the database server's clock, hours from the site's on most
+     * hosts, so the edit page reads "Last saved 7h ago" and a walk
+     * that pages by updated_at can step over the row.
+     */
+    public function updateStamp(): ?string
+    {
+        return $this->schemaHasColumn('updated_at') ? current_time('mysql') : null;
     }
 
     /**

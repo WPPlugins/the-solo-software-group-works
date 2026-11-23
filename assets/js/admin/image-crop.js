@@ -23,6 +23,10 @@
  * photo's 'transform' (it cannot move or shrink away from the frame) and
  * the frame's 'change' (it cannot be dragged or resized off the photo).
  *
+ * A keyboard reaches the same moves: the stage is a stop for Tab, and
+ * the arrow keys move the photo or the logo's frame (Shift sizes the
+ * frame) through the same two events, beside the zoom slider and Reset.
+ *
  * The background knockout is a native checkbox: the browser owns its
  * state and apply() reads it at save time, so it keys out the background
  * only when the box is checked. The default is unchecked, so a logo
@@ -56,6 +60,7 @@
     var SQUARE_COVERAGE = 0.8;  // fixed frame, as a share of the stage's shorter side
     var FREE_COVERAGE   = 0.85; // first crop box, as a share of the fitted logo
     var EDGE_SLACK      = 0.05; // px; absorbs float error in the cover checks
+    var KEY_STEP        = 10;   // px a press of an arrow key moves or sizes
 
     // Square: the frame is fixed and centred, the photo moves behind it.
     // One move handle covers the stage and another sits inside the frame;
@@ -155,6 +160,9 @@
         objectUrl   = URL.createObjectURL(file);
 
         $modal.removeClass('mode-square mode-free is-ready').addClass('mode-' + activeMode);
+        $mount.attr('aria-label', activeMode === 'square'
+            ? 'Photo in its frame. The arrow keys move the photo.'
+            : 'Logo frame. The arrow keys move the frame, and with Shift they size it.');
 
         resetBgCheckbox();
         hideStatus();
@@ -481,6 +489,33 @@
         }
     }
 
+    // -- Keyboard
+
+    /**
+     * The stage is a stop for Tab, and the arrow keys do what a drag
+     * does there: a photo moves behind its fixed frame; a logo's frame
+     * moves over the logo, and with Shift held is sized from its lower
+     * right corner. Each step reaches the guards above as a drag's
+     * does, so a key can no more leave the frame off the photo.
+     */
+    function onStageKey(e) {
+        var dx = e.key === 'ArrowLeft' ? -KEY_STEP : (e.key === 'ArrowRight' ? KEY_STEP : 0);
+        var dy = e.key === 'ArrowUp' ? -KEY_STEP : (e.key === 'ArrowDown' ? KEY_STEP : 0);
+        if (!dx && !dy) return;
+
+        e.preventDefault();
+        if (!settled) return;
+
+        if (activeMode === 'square') {
+            cropperImage.$move(dx, dy);
+        } else if (e.shiftKey) {
+            var s = cropperSelection;
+            s.$change(s.x, s.y, Math.max(1, s.width + dx), Math.max(1, s.height + dy));
+        } else {
+            cropperSelection.$move(dx, dy);
+        }
+    }
+
     // -- Teardown
 
     function destroyCropper() {
@@ -714,6 +749,8 @@
     });
 
     $(document).on('click', '[data-crop-action="reset"]', reset);
+
+    $(document).on('keydown', '#tssg-image-crop-mount', onStageKey);
 
     $(window).on('resize.tssgImageCrop', onStageResize);
 

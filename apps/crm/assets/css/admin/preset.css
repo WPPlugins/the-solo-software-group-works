@@ -79,3 +79,101 @@
     font-weight: 600;
     color: var(--text-muted);
 }
+
+/* -- The Library: Suggested from your invoices ------------------------ */
+/* The shared notice shell above the Items rows, one row a suggestion:
+ * the title and its count on the left, Add on the right. One column on
+ * a phone, as many as fit beside each other on a wider screen. */
+
+/* The shell gains a corner: a Works Admin's X sits in it, clear of the
+ * title, and hides the panel for everyone. The small round action the
+ * list's rows end on, in the panel's own tones. */
+.tssg-item-suggestions {
+    position: relative;
+}
+
+.tssg-item-suggestions .tssg-notice-title {
+    padding-right: 36px;
+}
+
+.tssg-item-suggestions__close {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: background var(--t-base), color var(--t-base);
+}
+
+.tssg-item-suggestions__close:hover {
+    background: var(--white);
+    color: var(--navy);
+}
+
+.tssg-item-suggestions__close .dashicons {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+}
+
+.tssg-item-suggestions__rows {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    column-gap: 24px;
+    margin: 10px 0 12px;
+    padding: 0;
+    list-style: none;
+}
+
+.tssg-item-suggestion {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0;
+    padding: 8px 0;
+    border-top: 1px solid var(--navy-light);
+}
+
+/* A row waiting behind Show more; display above would show it. */
+.tssg-item-suggestion[hidden] {
+    display: none;
+}
+
+.tssg-item-suggestion__text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.tssg-item-suggestion__title {
+    font-weight: 600;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+}
+
+.tssg-item-suggestion__uses {
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.tssg-item-suggestion .tssg-btn {
+    flex: 0 0 auto;
+    min-width: 64px;
+}
+
+/* Show more stands alone under the rows, in the middle. */
+.tssg-item-suggestions__actions {
+    display: flex;
+    justify-content: center;
+    padding-bottom: 2px;
+}

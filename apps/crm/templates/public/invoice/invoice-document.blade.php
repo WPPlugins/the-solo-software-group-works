@@ -17,7 +17,11 @@
       $invoice                    (Invoice)
       $client                     (AbstractClient|null)
       $contact                    (Contact|null)
-      $lineItemRows               (array)   pre-formatted per row
+      $lineItemRows               (array)   pre-formatted per row; taxNote
+                                            is the line's word on tax when
+                                            lines differ ("Tax 9%", "Not
+                                            taxed"), a percentage and never
+                                            a rate's name
       $companyName                (string)
       $companyLogo                (string)
       $companyPhone               (string)
@@ -35,6 +39,8 @@
       $totalFormatted             (string)
       $depositAppliedFormatted    (string)
       $depositRowLabel            (string)
+      $carriedForwardFormatted    (string)
+      $carriedIntoRef             (string)
       $creditsAppliedFormatted    (string)
       $amountPaidFormatted        (string)
       $amountRefundedFormatted    (string)
@@ -46,6 +52,8 @@
       $creditDisposition          (string)
       $showCreditOnAccount        (bool)
       $creditOnAccountFormatted   (string)
+      $drawnDisposition           (string)  where credit on account from
+                                            this invoice went, '' for none
 --}}
 
 <div class="invoice-doc">
@@ -119,12 +127,14 @@
         </div>
     @endif
 
-    {{-- PAID / REFUNDED stamp --}}
+    {{-- PAID / REFUNDED stamp. An invoice whose balance a later one
+         carries takes no stamp even when money reached it as well: the
+         totals say where the balance went. --}}
     @if($invoice->status === 'refunded')
         <div class="invoice-paid-stamp is-refunded">
             <span>Refunded</span>
         </div>
-    @elseif($invoice->status === 'paid')
+    @elseif($invoice->status === 'paid' && !$invoice->isCarried())
         <div class="invoice-paid-stamp">
             <span>Paid</span>
         </div>
@@ -148,6 +158,9 @@
                             <div class="invoice-item-title">{{ $row['title'] }}</div>
                             @if($row['description'] !== '')
                                 <div class="invoice-item-desc">{{ $row['description'] }}</div>
+                            @endif
+                            @if($row['taxNote'] !== '')
+                                <div class="invoice-item-tax">{{ $row['taxNote'] }}</div>
                             @endif
                         </td>
                         <td>{{ $row['qtyDisplay'] }}</td>
@@ -206,6 +219,14 @@
                 </div>
             @endif
 
+            {{-- Balance carried to a later invoice, where it is paid --}}
+            @if(($invoice->carried_forward ?? 0) > 0)
+                <div class="invoice-totals-row">
+                    <span class="invoice-totals-label">Carried to {{ $carriedIntoRef }}</span>
+                    <span class="invoice-totals-value">({{ $carriedForwardFormatted }})</span>
+                </div>
+            @endif
+
             {{-- Credits applied --}}
             @if(($invoice->credits_applied ?? 0) > 0)
                 <div class="invoice-totals-row">
@@ -256,6 +277,13 @@
                 <strong>{{ $creditedFormatted }}</strong> was credited back and your
                 revised total is <strong>{{ $revisedTotalFormatted }}</strong>.
                 {{ $creditDisposition }}
+            </div>
+        @endif
+
+        {{-- Where credit on account from this invoice went --}}
+        @if(!empty($drawnDisposition))
+            <div class="invoice-credit-annotation">
+                Credit on account from this invoice: {{ $drawnDisposition }}
             </div>
         @endif
     @endif

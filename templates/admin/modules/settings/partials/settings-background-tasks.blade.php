@@ -9,9 +9,11 @@
     Regenerate by the ids below; each page renders the panel
     once.
 
-    Variables:
+    Variables (Scheduler::panel()):
       $cron['last_run_human'] (string)
       $cron['url']            (string)
+      $cron['held']           (bool) this host cannot send a page
+                              before the work finishes
 --}}
 
 <div id="tssg-cron-panel" class="tssg-cron-panel">
@@ -23,18 +25,27 @@
         on a quiet site, point a real cron at the URL below.
     </p>
 
+    @if ($cron['held'])
+        <p class="description">
+            This host cannot send a page before that work finishes,
+            so now and then a page waits while it runs. A cron on
+            the URL below takes the work off your pages.
+        </p>
+    @endif
+
     <p class="tssg-cron-status">
-        <span>Last run:
-            <strong id="tssg-cron-last-run">{{ $cron['last_run_human'] }}</strong>
-        </span>
+        Last run:
+        <strong id="tssg-cron-last-run">{{ $cron['last_run_human'] }}</strong>
+    </p>
+    <div class="tssg-btn-row">
         <button type="button"
                 class="tssg-btn tssg-btn-secondary"
                 id="tssg-cron-run">
             Run now
         </button>
-        <span id="tssg-cron-action-status"
-              class="tssg-action-flash"></span>
-    </p>
+    </div>
+    <p id="tssg-cron-action-status"
+       class="tssg-action-flash tssg-btn-row-hint"></p>
 
     <div class="tssg-copy-row">
         <input type="text"
@@ -63,13 +74,13 @@
         crontab line does the same.
     </p>
 
-    <p class="tssg-cron-regenerate">
+    <div class="tssg-btn-row">
         <button type="button"
                 class="tssg-btn tssg-btn-danger"
                 id="tssg-cron-regenerate">
             Regenerate URL
         </button>
-        <span class="description">Invalidates the current URL.</span>
-    </p>
+    </div>
+    <p class="tssg-btn-row-hint">Invalidates the current URL.</p>
 
 </div>

@@ -51,6 +51,20 @@ abstract class AbstractApp
     public const GRANT        = '';
     /** The app's PSR-4 namespace with its trailing separator. */
     public const NAMESPACE    = '';
+    /**
+     * True when the app's record attachments are staff papers that
+     * never reach a client: core's file actions then refuse a person
+     * who may not enter the app, and the file stream serves its files
+     * to a signed-in person who may, and to no token holder besides
+     * (Access::mayReachFiles(), FileStreamController).
+     */
+    public const STAFF_FILES  = false;
+    /**
+     * One line for the card that offers the app's setup to a Works
+     * Admin on the dashboard (x-tssg.app-setup-offer); '' for an app
+     * with no wizard.
+     */
+    public const SETUP_LINE   = '';
 
     // -- Location
 
@@ -128,6 +142,12 @@ abstract class AbstractApp
 
     /** @return array<string, string> model class => Access::CAP_* for deleting it */
     public static function deleteCaps(): array
+    {
+        return [];
+    }
+
+    /** @return array<string, string> model class => Access::CAP_* for reading it through ListHandler; a model missing here reads at modelCaps() */
+    public static function readCaps(): array
     {
         return [];
     }
@@ -239,13 +259,38 @@ abstract class AbstractApp
         return [];
     }
 
+    /**
+     * The settings the app holds fixed, which may be another app's or
+     * core's: setting key => 'Class::method', a callable string that
+     * takes the key and answers the sentence a person reads in the
+     * field's place, or null while the setting is free. Books holds
+     * the home currency once its setup is finished. The settings save
+     * refuses a held key with that sentence (Settings::heldBy()), and
+     * a field drawn with it shows the value and the sentence.
+     *
+     * @return array<string, string>
+     */
+    public static function heldSettings(): array
+    {
+        return [];
+    }
+
     /** @return list<array{label: string, tiles: list<array>}> dashboard tile groups, built with DashboardController::tile() */
     public static function dashboardTiles(): array
     {
         return [];
     }
 
-    /** @return list<string> dashboard panel views, rendered above the tiles through @includeIf */
+    /**
+     * The app's dashboard panels, each built with
+     * DashboardController::panel(), in the order the app sets as
+     * its default; DashboardController::calendar() places core's
+     * calendar widget among them, and it is first where the app
+     * does not. The person may keep an order of their own
+     * (DashboardLayout), so a key never changes once shipped.
+     *
+     * @return list<array{key: string, label: string, view: string, pinned: bool}>
+     */
     public static function dashboardPanels(): array
     {
         return [];
@@ -257,7 +302,12 @@ abstract class AbstractApp
         return null;
     }
 
-    /** The settings key that records the setup wizard as completed. */
+    /**
+     * The settings key that records the setup wizard as completed.
+     * While it is unset a page the app alone owns sends a Works Admin
+     * into the wizard and anyone else to the dashboard
+     * (SetupRedirect; APPS.md, Wizards).
+     */
     public static function setupCompletedKey(): string
     {
         return '';
@@ -366,6 +416,34 @@ abstract class AbstractApp
         return [];
     }
 
+    /**
+     * The cards the app hands the Move from QuickBooks page (MOVE.md):
+     * one per list it brings in, drawn in each card's own order()
+     * whichever app it is of. A card that reads rows is listed in
+     * importers() as well, under its importerId().
+     *
+     * @return list<class-string<\TSSG\Works\ImportExport\Move\AbstractMoveCard>>
+     */
+    public static function moveCards(): array
+    {
+        return [];
+    }
+
+    /**
+     * Views the app adds under the result of a move card that is not
+     * its own (MOVE.md, A card's own panel), by the card's source and
+     * list. Each is drawn after the card's own result, through
+     * @includeIf, with the run's $token and the card's $list: Books
+     * offers an income account for the items the CRM's card brought
+     * in. A view that has nothing to say draws nothing.
+     *
+     * @return list<string>
+     */
+    public static function moveResultPanels(string $source, string $list): array
+    {
+        return [];
+    }
+
     // -- Data
 
     /** @return list<class-string<\TSSG\Works\Database\Tables\AbstractTable>> table classes in foreign-key order */
@@ -376,6 +454,18 @@ abstract class AbstractApp
 
     /** @return list<class-string> seeders with a static seed(), run after the tables */
     public static function seeders(): array
+    {
+        return [];
+    }
+
+    /**
+     * What the app holds about a person, answered to WordPress's
+     * Export Personal Data and Erase Personal Data tools after core's
+     * own sources (Privacy\PrivacyTools).
+     *
+     * @return list<class-string<\TSSG\Works\Privacy\PersonalData>>
+     */
+    public static function privacySources(): array
     {
         return [];
     }

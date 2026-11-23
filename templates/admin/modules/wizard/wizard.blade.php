@@ -17,6 +17,10 @@
     class: .w-copy-self and .w-copy-other spans pair up
     throughout the steps and CSS shows the matching one.
 
+    data-finish="auto" is this wizard's own: reaching Done stamps
+    setup complete. A wizard whose last step asks first, as an
+    app's may, leaves it off (wizard.js).
+
     Variables from InstallWizardController::render():
       $steps      (array)  step key => label, composed
       $resumeStep (string) step key to open on
@@ -30,6 +34,7 @@
 
     <div class="tssg-wizard {{ $audience === 'other' ? 'is-audience-other' : '' }}"
          data-wizard
+         data-finish="auto"
          data-resume-step="{{ $resumeStep }}"
          data-audience="{{ $audience }}">
 

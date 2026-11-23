@@ -15,10 +15,12 @@ use TSSG\Works\Handlers\AiConnectionTestHandler;
 use TSSG\Works\Handlers\AiConnectorAdminHandler;
 use TSSG\Works\Handlers\AiConnectorHandler;
 use TSSG\Works\Handlers\AiUsageRefreshHandler;
+use TSSG\Works\Handlers\AppSetupHandler;
 use TSSG\Works\Handlers\BugReportHandler;
 use TSSG\Works\Handlers\BulkResendHandler;
 use TSSG\Works\Handlers\CalendarHandler;
 use TSSG\Works\Handlers\CronActionHandler;
+use TSSG\Works\Handlers\DashboardHandler;
 use TSSG\Works\Handlers\DismissHandler;
 use TSSG\Works\Handlers\ExportStreamHandler;
 use TSSG\Works\Handlers\FileActionHandler;
@@ -29,9 +31,12 @@ use TSSG\Works\Handlers\LicenseHandler;
 use TSSG\Works\Handlers\ListHandler;
 use TSSG\Works\Handlers\ManagedAiConsentHandler;
 use TSSG\Works\Handlers\ModelSaveHandler;
+use TSSG\Works\Handlers\MoveHandler;
+use TSSG\Works\Handlers\MoveLayoutHandler;
 use TSSG\Works\Handlers\NotifierPromotionalAckHandler;
 use TSSG\Works\Handlers\OmniRefreshHandler;
 use TSSG\Works\Handlers\QueueCancelHandler;
+use TSSG\Works\Handlers\ReportExplainHandler;
 use TSSG\Works\Handlers\ResetToDefaultHandler;
 use TSSG\Works\Handlers\SendNotifierHandler;
 use TSSG\Works\Handlers\SettingsSaveHandler;
@@ -86,6 +91,8 @@ final class Ajax
         AiConnectorAdminHandler::class,
         // Calendar
         CalendarHandler::class,
+        // Dashboard: the person's order for its panels
+        DashboardHandler::class,
         // Messaging handlers
         SendNotifierHandler::class,
         TestSendHandler::class,
@@ -97,6 +104,7 @@ final class Ajax
         TwilioVerifyHandler::class,
         CronActionHandler::class,
         InstallWizardHandler::class,
+        AppSetupHandler::class,
         TeamRoleHandler::class,
         LicenseHandler::class,
         UpdateHandler::class,
@@ -110,6 +118,13 @@ final class Ajax
         // Import / export: the engine; each app brings its datasets
         ImportHandler::class,
         ExportStreamHandler::class,
+        // The move from another product: the page's engine; each
+        // app brings its cards. Reading a file with AI is paid and
+        // absent from the free build
+        MoveHandler::class,
+        MoveLayoutHandler::class,
+        // Reports: Explain (paid; absent from the free build)
+        ReportExplainHandler::class,
     ];
 
     /**

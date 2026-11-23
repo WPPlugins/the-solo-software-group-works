@@ -13,6 +13,7 @@ defined('ABSPATH') || exit;
 use Throwable;
 use TSSG\Works\Apps\Apps;
 use TSSG\Works\Bootstrap\Access;
+use TSSG\Works\Contracts\RowScoped;
 use TSSG\Works\Model\AbstractModel;
 use TSSG\Works\Model\CalendarEntry;
 use TSSG\Works\Settings\UserSettings;
@@ -429,6 +430,33 @@ trait HandlesAjaxDispatch
     }
 
     /**
+     * A record a handler is about to write to on a class the request
+     * named, loaded and asked for the edit ability
+     * (Access::canActOn()), as the autosave asks of every record it
+     * writes. A model that keeps a person to their own rows
+     * (RowScoped: a Servicer's receipt or trip, a visit) refuses a
+     * missing record in the words someone else's gets, so its ids
+     * cannot be probed; any other model answers 404 for a miss.
+     *
+     * @param class-string<AbstractModel> $modelClass from requireModelClass()
+     */
+    protected static function requireEditable(string $modelClass, int $id): object
+    {
+        $model  = $id > 0 ? $modelClass::find($id) : null;
+        $scoped = is_a($modelClass, RowScoped::class, true) || $model instanceof RowScoped;
+
+        if ($scoped && (!$model || !Access::canActOn($model, 'edit'))) {
+            throw new AjaxException('You do not have permission to do that.', 403);
+        }
+
+        if (!$model) {
+            throw new AjaxException(self::classBasename($modelClass) . ' not found.', 404);
+        }
+
+        return $model;
+    }
+
+    /**
      * Validate a fully-qualified model class name from POST input.
      * Guards against arbitrary class instantiation by checking format
      * and existence before returning the resolved class string.
@@ -466,6 +494,22 @@ trait HandlesAjaxDispatch
             throw new AjaxException('Invalid model class.');
         }
 
+        // The name as the class declares it. PHP takes a class name
+        // in any letter case and the tier maps are keyed by the exact
+        // one, so a name left as posted could read a different tier
+        // than its class has.
+        $class = (new \ReflectionClass($class))->getName();
+
+        // doDispatch() asks the grant of the app that registered the
+        // handler. A core handler has no owner, so one that takes its
+        // class from the request would otherwise reach any app's
+        // records on the tier alone: asked here, of the class's own
+        // app, it cannot be forgotten by the next such handler
+        // (SECURITY.md, rule 30).
+        if (!Apps::holds($class)) {
+            throw new AjaxException('You do not have access to the app this record belongs to.', 403);
+        }
+
         return $class;
     }
 
@@ -493,7 +537,7 @@ trait HandlesAjaxDispatch
             return Access::CAP_ADMIN;
         }
 
-        return Access::capabilityForModel($class);
+        return Access::capabilityForModel((new \ReflectionClass($class))->getName());
     }
 
     /**
@@ -510,7 +554,7 @@ trait HandlesAjaxDispatch
             return Access::CAP_ADMIN;
         }
 
-        return Access::capabilityForFieldPath($class);
+        return Access::capabilityForFieldPath((new \ReflectionClass($class))->getName());
     }
 
     // Internal

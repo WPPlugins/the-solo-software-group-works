@@ -6,6 +6,11 @@ namespace TSSG\Works\Crm\Service;
 
 defined('ABSPATH') || exit;
 
+// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- a
+// refusal names the deposit and the invoice it is about and is thrown to
+// code, caught by the dispatch envelope or logged; none is written into
+// HTML.
+
 use TSSG\Works\Crm\Model\Invoice;
 use TSSG\Works\Crm\Model\AbstractProposal;
 use TSSG\Works\Model\ActivityLog;
@@ -33,7 +38,8 @@ use TSSG\Works\Service\NotificationService;
  *
  * Handles auto-creation of invoices on proposal acceptance,
  * deposit invoice generation, deposit-to-parent chain,
- * proposal line item import, and change order flow.
+ * Apply Deposit, proposal line item import, and change order
+ * flow.
  */
 class InvoiceCreationService
 {
@@ -55,6 +61,7 @@ class InvoiceCreationService
         $invoice->status      = Invoice::STATUS_UNSENT;
 
         $invoice->tax_rate            = $proposal->tax_rate ?? 0;
+        $invoice->tax_rate_ref        = $proposal->tax_rate_ref;
         $invoice->currency            = $proposal->currency;
 
         // A delta invoice bills only the work this change order added.
@@ -167,10 +174,11 @@ class InvoiceCreationService
 
     /**
      * The chain's main agreement invoice: the most recent
-     * non-deposit, non-child, non-dead invoice across the original
-     * and all its addendums. Paid is included. Accepts any member of
-     * the chain (original or addendum). Returns null when none
-     * qualifies.
+     * non-deposit, non-child, non-dead invoice of the earliest member
+     * of the chain that has one, so a delta invoice is never taken for
+     * it (InvoiceRepository::findMainForProposals()). Paid is included.
+     * Accepts any member of the chain (original or addendum). Returns
+     * null when none qualifies.
      */
     public static function findMainInvoice(AbstractProposal $proposal): ?Invoice
     {
@@ -284,7 +292,10 @@ class InvoiceCreationService
         }
 
         // The allocation happened at creation (syncParentDepositAllocation),
-        // so a paid deposit only gets recorded and announced here.
+        // so a paid deposit is recorded and announced here, and the sync
+        // runs once more: the last deposit paid can settle the parent.
+        self::syncParentDepositAllocation($parent);
+
         $client    = InvoiceService::resolveClient($parent->client_id);
         $depRef    = $depositInvoice->reference_number ?? $depositInvoice->id;
         $fmtAmount = FormatUtils::currency((float) ($depositInvoice->amount_paid ?? 0), $parent->effectiveCurrency());
@@ -314,37 +325,238 @@ class InvoiceCreationService
 
     /**
      * Recompute the parent's deposit allocation from its live
-     * deposit invoices. Allocating at creation keeps the parent's
-     * presented totals and payable balance right before the
-     * deposit is paid; cancelled, superseded, and fully refunded
-     * deposits fall back out. Idempotent, so callers fire it on
-     * any deposit money event.
+     * deposit invoices, each at its total less its write-off refunds:
+     * the one writer of deposit_applied. Allocating
+     * at creation keeps the parent's presented totals and payable
+     * balance right before the deposit is paid; dead deposits
+     * (Invoice::DEAD_STATUSES) fall back out. A REFUNDED parent keeps
+     * its zero balance. The status follows (settleByDeposits()).
+     * Idempotent, so callers fire it on any deposit money event.
      */
     public static function syncParentDepositAllocation(Invoice $parent): void
     {
-        $excluded = [
-            Invoice::STATUS_CANCELLED,
-            Invoice::STATUS_SUPERSEDED,
-            Invoice::STATUS_REFUNDED,
-        ];
-
         $allocated = 0.0;
+        $allPaid   = true;
+
         foreach (Invoice::findDepositsForParent((int) $parent->id) as $deposit) {
-            if (in_array($deposit->status, $excluded, true)) {
+            if (in_array($deposit->status, Invoice::DEAD_STATUSES, true)) {
                 continue;
             }
-            $allocated += (float) ($deposit->total ?? 0);
+
+            // A write-off refund returned part of the deposit and closed
+            // that much of it: the invoice it pays loses that much.
+            $allocated += (float) ($deposit->total ?? 0) - $deposit->writtenOff();
+            $allPaid    = $allPaid && $deposit->status === Invoice::STATUS_PAID;
         }
 
         $parent->deposit_applied = round($allocated, 2);
-        $parent->balance_due     = CalculationUtils::computeBalance(
+        $parent->balance_due     = $parent->status === Invoice::STATUS_REFUNDED ? 0 : round(CalculationUtils::computeBalance(
             (float) ($parent->total ?? 0),
             (float) ($parent->amount_paid ?? 0),
             (float) $parent->deposit_applied,
             (float) ($parent->credits_applied ?? 0),
-            Payment::sumReopeningRefunds((int) $parent->id)
-        );
+            Payment::sumReopeningRefunds((int) $parent->id),
+            (float) ($parent->carried_forward ?? 0)
+        ) + CreditOnAccountService::unbacked($parent), 2);
+
+        $flip = self::settleByDeposits($parent, $allocated, $allPaid);
         $parent->save();
+
+        if ($flip !== null) {
+            ActivityLog::recordAdmin($parent, $flip[0], $flip[1]);
+        }
+    }
+
+    /**
+     * The status a deposit sync leaves the parent in (INVOICES.md,
+     * Deposit Chain, Paid by deposits). An open parent that owes
+     * nothing, with every live deposit paid, reads PAID, quietly: no
+     * payment happened on it, so no message or receipt goes. A PAID
+     * parent that owes again reopens to PARTIAL, VIEWED or SENT, never
+     * UNSENT. A parent at zero whose deposit is unpaid stays as it is:
+     * the deposit invoice is what the client owes. Returns the activity
+     * action and line for a flip, or null.
+     *
+     * @return array{0: string, 1: string}|null
+     */
+    private static function settleByDeposits(Invoice $parent, float $allocated, bool $allPaid): ?array
+    {
+        $owes = (float) $parent->balance_due > 0.004;
+
+        if (!$owes && $allocated > 0 && $allPaid && in_array($parent->status, Invoice::overdueStatuses(), true)) {
+            $parent->status  = Invoice::STATUS_PAID;
+            $parent->paid_at = current_time('mysql');
+
+            return [InvoiceActivityLog::ACTION_PAID_IN_FULL, 'Paid in full: deposits cover the balance'];
+        }
+
+        if ($owes && $parent->status === Invoice::STATUS_PAID) {
+            $parent->status = (float) ($parent->amount_paid ?? 0) > 0
+                ? Invoice::STATUS_PARTIAL
+                : (!empty($parent->viewed_at) ? Invoice::STATUS_VIEWED : Invoice::STATUS_SENT);
+            $parent->paid_at = null;
+
+            return [
+                InvoiceActivityLog::ACTION_REOPENED,
+                'Reopened: deposits no longer cover the balance ('
+                    . FormatUtils::currency((float) $parent->balance_due, $parent->effectiveCurrency()) . ' due)',
+            ];
+        }
+
+        return null;
+    }
+
+    // -- Apply Deposit
+
+    /**
+     * Apply a client's deposit to an invoice made outside the proposal
+     * flow (INVOICES.md, Deposit Chain): point the deposit at the
+     * invoice, sync the invoice it leaves if that one is live, then
+     * the target, so deposit_applied keeps its one writer and an
+     * issued target's InvoiceEdited relieves the ledger's Customer
+     * Deposits. A refusal throws \InvalidArgumentException with the
+     * sentence the person reads. Moving a deposit off a live invoice,
+     * and applying more than the target still owes, each come back
+     * first as a question ($moveOk and $excessOk answer it). No
+     * Transaction::run(): Books' listeners open their own transaction
+     * inside this request, and the link is written first, so a sync
+     * that did not happen is repaired by the next one.
+     *
+     * @return array{confirm: string, question: string}|array{moved_from: string}
+     */
+    public static function applyDepositTo(Invoice $deposit, Invoice $target, bool $moveOk, bool $excessOk): array
+    {
+        $ref      = (string) ($deposit->reference_number ?? $deposit->id);
+        $currency = $target->effectiveCurrency();
+
+        self::refuseTarget($target);
+
+        if (!$deposit->isDeposit()) {
+            throw new \InvalidArgumentException($ref . ' is not a deposit invoice.');
+        }
+        if (!empty($deposit->draft)) {
+            throw new \InvalidArgumentException($ref . ' is a draft.');
+        }
+        if ($deposit->isDeleted()) {
+            throw new \InvalidArgumentException($ref . ' is in the trash. Restore it first.');
+        }
+        if (in_array($deposit->status, Invoice::DEAD_STATUSES, true)) {
+            throw new \InvalidArgumentException($ref . ' is ' . strtolower($deposit->statusLabel()) . " and can't be applied.");
+        }
+        if ((int) $deposit->client_id !== (int) $target->client_id) {
+            throw new \InvalidArgumentException($ref . ' belongs to another client.');
+        }
+        if ($deposit->effectiveCurrency() !== $currency) {
+            throw new \InvalidArgumentException($ref . ' is in ' . $deposit->effectiveCurrency() . ' and this invoice is in ' . $currency . '.');
+        }
+        if ((int) $deposit->parent_invoice_id === (int) $target->id) {
+            throw new \InvalidArgumentException($ref . ' is already applied to this invoice.');
+        }
+
+        $amount    = round((float) ($deposit->total ?? 0), 2);
+        $oldParent = self::liveParent($deposit);
+
+        if ($oldParent && !$moveOk) {
+            $old = (string) $oldParent->reference_number;
+
+            return [
+                'confirm'  => 'move',
+                'question' => $ref . ' is applied to ' . $old . '. Moving it here puts '
+                    . FormatUtils::currency($amount, $currency) . ' back on ' . $old . "'s balance.",
+            ];
+        }
+
+        // The deposit's money may back credit on account drawn from the
+        // invoice it leaves (INVOICES.md, Credit on Account).
+        if ($oldParent) {
+            $refusal = CreditOnAccountService::refusal($oldParent, CreditOnAccountService::depositMoney($deposit));
+            if ($refusal !== null) {
+                throw new \InvalidArgumentException($refusal);
+            }
+        }
+
+        $owed = round((float) ($target->balance_due ?? 0), 2);
+        if ($amount > $owed + 0.004 && !$excessOk) {
+            return [
+                'confirm'  => 'excess',
+                'question' => $ref . ' is ' . FormatUtils::currency($amount, $currency) . ', more than the '
+                    . FormatUtils::currency($owed, $currency) . ' this invoice still owes. The extra '
+                    . FormatUtils::currency($amount - $owed, $currency) . " stays on it as credit on account, for the client's other invoices or a refund.",
+            ];
+        }
+
+        if ($oldParent) {
+            CreditOnAccountService::release($oldParent, CreditOnAccountService::depositMoney($deposit));
+        }
+
+        $deposit->parent_invoice_id = (int) $target->id;
+        $deposit->save();
+
+        $targetRef = (string) ($target->reference_number ?? $target->id);
+        $formatted = FormatUtils::currency($amount, $currency);
+
+        if ($oldParent) {
+            self::syncParentDepositAllocation($oldParent);
+            ActivityLog::recordAdmin(
+                $oldParent,
+                InvoiceActivityLog::ACTION_DEPOSIT_MOVED,
+                'Deposit ' . $ref . ' moved to ' . $targetRef . '; ' . $formatted . ' back on this balance'
+            );
+        }
+
+        self::syncParentDepositAllocation($target);
+
+        ActivityLog::recordAdmin(
+            $target,
+            InvoiceActivityLog::ACTION_DEPOSIT_ALLOCATED,
+            'Deposit ' . $ref . ' applied: ' . $formatted . ' allocated against this balance'
+        );
+        ActivityLog::recordAdmin(
+            $deposit,
+            $oldParent ? InvoiceActivityLog::ACTION_DEPOSIT_MOVED : InvoiceActivityLog::ACTION_DEPOSIT_ALLOCATED,
+            $oldParent
+                ? 'Moved from ' . $oldParent->reference_number . ' to ' . $targetRef
+                : 'Applied to ' . $targetRef
+        );
+
+        return ['moved_from' => $oldParent ? (string) $oldParent->reference_number : ''];
+    }
+
+    /** The target's own refusals, the same words a forged request gets. */
+    private static function refuseTarget(Invoice $target): void
+    {
+        if ($target->isDeleted()) {
+            throw new \InvalidArgumentException('This invoice is in the trash. Restore it first.');
+        }
+        if ($target->isDeposit()) {
+            throw new \InvalidArgumentException('Apply a deposit to the invoice it pays, not to another deposit.');
+        }
+        if ($target->isRecurring()) {
+            throw new \InvalidArgumentException('A recurring invoice takes no deposit. Apply it to an invoice it generates instead.');
+        }
+        if ($target->isTerminal()) {
+            throw new \InvalidArgumentException('This invoice is ' . strtolower($target->statusLabel()) . ' and takes no deposit.');
+        }
+        if (!$target->canTakeDeposit()) {
+            throw new \InvalidArgumentException('Add a client and a line item before applying a deposit.');
+        }
+    }
+
+    /**
+     * The invoice a deposit is applied to now, when that one is live:
+     * there, not in the trash, not cancelled or superseded. A dead or
+     * trashed one keeps its own figures and is not synced.
+     */
+    private static function liveParent(Invoice $deposit): ?Invoice
+    {
+        $parentId = (int) ($deposit->parent_invoice_id ?? 0);
+        $parent   = $parentId > 0 ? Invoice::find($parentId) : null;
+
+        if (!$parent instanceof Invoice || $parent->isDeleted()) {
+            return null;
+        }
+
+        return in_array($parent->status, [Invoice::STATUS_CANCELLED, Invoice::STATUS_SUPERSEDED], true) ? null : $parent;
     }
 
     /**
@@ -383,6 +595,7 @@ class InvoiceCreationService
             $item->rate_basis         = $pItem->rate_basis ?: 'flat';
             $item->sort_order         = $sort++;
             $item->source_proposal_id = $proposal->id;
+            $item->copyTaxFrom($pItem);
             $item->save();
         }
     }
@@ -493,6 +706,13 @@ class InvoiceCreationService
         InvoiceService::recomputeTotals($target);
         $target = Invoice::find($target->id) ?: $target;
 
+        // A goodwill credit the lower total no longer needs goes back
+        // on the account, as goodwill; what is left beyond the total
+        // is the client's money alone.
+        if (class_exists(CreditNoteService::class)) {
+            $target = CreditNoteService::releaseGoodwill($target);
+        }
+
         $overshoot = self::overpaymentAgainst($target, (float) ($target->total ?? 0));
 
         if ($overshoot > 0) {
@@ -548,12 +768,15 @@ class InvoiceCreationService
             // beyond the revised obligation. They match on a normally paid
             // invoice and diverge when a refund already went out or the
             // invoice was settled by something other than full payment.
-            $creditAmount = min(
-                $reduction,
-                self::overpaymentAgainst($target, round((float) ($target->total ?? 0) - $reduction, 2))
-            );
+            // A goodwill credit funded nothing: it was never the client's
+            // money, so what it covered beyond the revised total goes
+            // back on the account as a goodwill credit, never out as the
+            // reduction's (CREDIT_NOTES.md, Two kinds of credit).
+            $revised      = round((float) ($target->total ?? 0) - $reduction, 2);
+            $creditAmount = min($reduction, self::overpaymentAgainst($target, $revised));
+            $goodwill     = min(CreditOnAccountService::goodwillBeyond($target, $revised), round($reduction - $creditAmount, 2));
 
-            if ($creditAmount <= 0) {
+            if ($creditAmount <= 0 && $goodwill <= 0) {
                 self::recordChangeOrder($target, $client, 'Change order ' . self::ref($addendum)
                     . ' reduced paid invoice ' . self::ref($target)
                     . '; nothing owed back, so no credit was issued.');
@@ -561,30 +784,63 @@ class InvoiceCreationService
                 return ['invoice' => $target, 'admin_notice' => 'fyi'];
             }
 
+            if (!class_exists(CreditNoteService::class)) {
+                return self::creditFailed($target, $addendum, $client, $creditAmount);
+            }
+
             // A revised total is only readable off the credit when the
             // credit is the whole reduction. Capped, it is just the
             // excess the client is owed, which is what an overpayment
             // credit means, so the document annotates instead of
-            // restating a total it cannot derive.
-            $credit = class_exists(CreditNoteService::class) ? CreditNoteService::issue(
-                (int) $addendum->client_id,
-                $creditAmount,
-                (int) $target->id,
-                'Change order ' . self::ref($addendum) . ': scope reduction on paid invoice',
-                notifyClient: false,
-                sourceKind: abs($creditAmount - $reduction) < 0.01
-                    ? CreditNote::SOURCE_REDUCTION
-                    : CreditNote::SOURCE_OVERPAYMENT
-            ) : null;
+            // restating a total it cannot derive. Capped by a goodwill
+            // credit alone it is still the reduction's: the two notes
+            // together are the whole of it, and nothing was drawn from
+            // credit on account.
+            if ($creditAmount > 0) {
+                $credit = CreditNoteService::issue(
+                    (int) $addendum->client_id,
+                    $creditAmount,
+                    (int) $target->id,
+                    'Change order ' . self::ref($addendum) . ': scope reduction on paid invoice',
+                    notifyClient: false,
+                    sourceKind: abs($creditAmount + $goodwill - $reduction) < 0.01
+                        ? CreditNote::SOURCE_REDUCTION
+                        : CreditNote::SOURCE_OVERPAYMENT
+                );
 
-            if (!$credit) {
-                return self::creditFailed($target, $addendum, $client, $creditAmount);
+                if (!$credit) {
+                    return self::creditFailed($target, $addendum, $client, $creditAmount);
+                }
+            }
+
+            if ($goodwill > 0) {
+                $back = CreditNoteService::issue(
+                    (int) $addendum->client_id,
+                    $goodwill,
+                    (int) $target->id,
+                    'Change order ' . self::ref($addendum) . ': goodwill credit no longer needed on ' . self::ref($target),
+                    notifyClient: false,
+                    sourceKind: CreditNote::SOURCE_GOODWILL
+                );
+
+                if (!$back) {
+                    return self::creditFailed($target, $addendum, $client, $goodwill);
+                }
             }
 
             self::recordChangeOrder($target, $client, 'Change order ' . self::ref($addendum)
-                . ' reduced paid invoice ' . self::ref($target) . '; credit issued.');
+                . ' reduced paid invoice ' . self::ref($target) . '; '
+                . ($creditAmount > 0 ? 'credit issued' : 'no money owed back')
+                . ($goodwill > 0
+                    ? ', and ' . FormatUtils::currency($goodwill, $target->effectiveCurrency())
+                      . ' of goodwill credit went back on the account.'
+                    : '.'));
 
-            return ['invoice' => $target, 'admin_notice' => 'credit', 'credit_amount' => $creditAmount];
+            // The owner's notice speaks of money owed back; a reduction
+            // a goodwill credit covered whole owes none.
+            return $creditAmount > 0
+                ? ['invoice' => $target, 'admin_notice' => 'credit', 'credit_amount' => $creditAmount]
+                : ['invoice' => $target, 'admin_notice' => 'fyi'];
         }
 
         self::recordChangeOrder($target, $client, 'Change order ' . self::ref($addendum)
@@ -633,7 +889,7 @@ class InvoiceCreationService
                 continue;
             }
 
-            $row = ['amount' => (float) $pItem->computeAmount()];
+            $row = ['amount' => (float) $pItem->computeAmount(), 'taxable' => $pItem->isTaxable()];
 
             if ($pItem->isRemoved()) {
                 $prior[] = $row;
@@ -655,7 +911,7 @@ class InvoiceCreationService
      * One side of the projection, through the shared totals pipeline
      * so discount clamping and tax ordering match a real recompute.
      *
-     * @param array<int, array{amount: float}> $rows
+     * @param array<int, array{amount: float, taxable: bool}> $rows
      */
     private static function projectedTotal(Invoice $invoice, array $rows): float
     {
@@ -663,9 +919,7 @@ class InvoiceCreationService
             lineItems:         $rows,
             discountAmount:    (float) ($invoice->discount_amount ?? 0),
             discountIsPercent: (bool) ($invoice->discount_is_percent ?? false),
-            taxRate:           Settings::bool(SettingKeys::TAX_ENABLED, true)
-                                   ? (float) ($invoice->tax_rate ?? 0)
-                                   : 0
+            taxRate:           DocumentTax::rateOf($invoice)
         );
 
         return (float) $totals['total'];
@@ -673,19 +927,18 @@ class InvoiceCreationService
 
     /**
      * What the client has put toward this invoice beyond a given
-     * obligation. Funding counts cash, the deposit allocation, and
-     * applied credits, less anything already refunded, so a credit
-     * can never hand back money the business is not holding. Gross
-     * refunds are used because the cap measures cash.
+     * obligation: the money it has received, read as credit on account
+     * reads it (cash less its own refunds, the money received on
+     * deposits, applied credits), so a credit can never hand back money
+     * the business is not holding. An unpaid deposit funds nothing, and
+     * a refund row that cashed out a credit belongs to the credit. A
+     * goodwill credit applied to the invoice is left out: it was the
+     * business's to give, and a reduction never turns it into the
+     * client's money.
      */
     private static function overpaymentAgainst(Invoice $invoice, float $obligation): float
     {
-        $funded = (float) ($invoice->amount_paid ?? 0)
-                + (float) ($invoice->deposit_applied ?? 0)
-                + (float) ($invoice->credits_applied ?? 0)
-                - ($invoice->id ? Payment::sumRefunds((int) $invoice->id) : 0.0);
-
-        return round(max($funded - $obligation, 0), 2);
+        return round(max(CreditOnAccountService::beyond($invoice, $obligation), 0), 2);
     }
 
     /**
@@ -859,6 +1112,7 @@ class InvoiceCreationService
                 $item->amount            = $pItem->computeAmount();
             }
 
+            $item->copyTaxFrom($pItem);
             $item->save();
         }
     }

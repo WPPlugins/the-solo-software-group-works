@@ -106,12 +106,92 @@ final class ImageProcessor
     }
 
     /**
+     * Run a decode under bounds, for a file a stranger may have sent
+     * (a receipt mailed in, a statement uploaded): ImageMagick is held
+     * to decodeLimits() for the call and given its own limits back
+     * after it, since they belong to the PHP process and the next
+     * request it serves is somebody else's upload. A limit is only
+     * ever lowered: where the host already allows less, the host's
+     * figure stands. No time limit is among them: ImageMagick counts
+     * its seconds from when the process first used it, so one set
+     * here would fail every image a long-lived worker handled
+     * afterwards.
+     *
+     * @template T
+     * @param  callable(): T $decode
+     * @return T
+     */
+    public static function bounded(callable $decode): mixed
+    {
+        if (!class_exists('Imagick')) {
+            return $decode();
+        }
+
+        $before = [];
+        foreach (self::decodeLimits() as $type => $limit) {
+            try {
+                $current = (int) \Imagick::getResourceLimit($type);
+                if ($current > 0 && $current <= $limit) {
+                    continue;
+                }
+
+                \Imagick::setResourceLimit($type, $limit);
+                $before[$type] = $current;
+            } catch (\Throwable) {
+                unset($before[$type]);
+            }
+        }
+
+        try {
+            return $decode();
+        } finally {
+            foreach ($before as $type => $limit) {
+                try {
+                    \Imagick::setResourceLimit($type, $limit);
+                } catch (\Throwable) {
+                    // The limit stays as bounded; nothing to report.
+                }
+            }
+        }
+    }
+
+    /**
+     * What one bounded decode may take: memory and mapped memory in
+     * bytes, the pixels of one image held in memory before its cache
+     * goes to disk, and the disk that cache may take. ImageMagick
+     * refuses a decode that needs more than the three together, so
+     * there is room for a phone's photo or twelve pages of a
+     * statement and none for a file built to exhaust the host (a
+     * 400-megapixel canvas is refused; the host's own policy file may
+     * be stricter, and is never loosened here).
+     *
+     * @return array<int, int>
+     */
+    private static function decodeLimits(): array
+    {
+        return [
+            \Imagick::RESOURCETYPE_MEMORY => 268435456,
+            \Imagick::RESOURCETYPE_MAP    => 536870912,
+            \Imagick::RESOURCETYPE_AREA   => 64000000,
+            \Imagick::RESOURCETYPE_DISK   => 1073741824,
+        ];
+    }
+
+    /**
      * Generate attachment metadata without the WordPress intermediate
      * sub-sizes. The gallery, lightbox, and email paths all render the
      * full image through File::url(), so the thumbnail/medium/large
      * copies WordPress would write per upload are never read; skipping
      * them shortens the post-upload phase and saves disk. Scoped to
      * this one call, so regular Media Library uploads are unaffected.
+     *
+     * A PDF has sub-sizes of its own: WordPress draws its first page
+     * as a preview (fallback_intermediate_image_sizes), which hands
+     * the file to ImageMagick and Ghostscript. Nothing reads that
+     * preview either, and a PDF kept here can come from a stranger
+     * (a receipt mailed in), so that list is emptied for the call as
+     * well and no stored file is opened by a decoder to make one
+     * (SECURITY.md, rule 31).
      */
     public static function generateAttachmentMetadata(int $attachmentId, string $file): array
     {
@@ -120,6 +200,7 @@ final class ImageProcessor
         };
 
         add_filter('intermediate_image_sizes_advanced', $suppress);
+        add_filter('fallback_intermediate_image_sizes', $suppress);
         // An admin helper, absent on front-end and cron requests; core's
         // own pattern is to load it and call it at once.
         if (!function_exists('wp_generate_attachment_metadata')) {
@@ -127,6 +208,7 @@ final class ImageProcessor
         }
         $meta = wp_generate_attachment_metadata($attachmentId, $file);
         remove_filter('intermediate_image_sizes_advanced', $suppress);
+        remove_filter('fallback_intermediate_image_sizes', $suppress);
 
         return is_array($meta) ? $meta : [];
     }

@@ -65,6 +65,18 @@ trait DiscoversModels
     /**
      * Discover models, find candidate IDs via $repoMethod,
      * and hard-delete each. Returns total deleted count.
+     *
+     * The cleanup never does what Delete Forever would refuse: a
+     * record whose deleteRefusal() answers a sentence is passed over
+     * and stays where it is (a trashed expense dated on or before the
+     * lock date, a vendor a document still names), whether or not its
+     * model restates the rule in forceDelete(). Until pass 5 only a
+     * model that did was passed over. And one record that cannot go
+     * does not end the run: a repository that refuses by throwing (an
+     * account that carries lines) is logged and the next record is
+     * tried, where it once stopped every model after it, each night.
+     * A draft its model keeps on purpose (isKeptDraft()) is passed
+     * over the same way.
      */
     protected static function cleanupDiscoveredModels(string $repoMethod, string $cutoff): int
     {
@@ -83,9 +95,13 @@ trait DiscoversModels
 
             $deleted = 0;
             foreach ($ids as $id) {
-                $model = $modelClass::find($id);
-                if ($model && $model->forceDelete()) {
-                    $deleted++;
+                try {
+                    $model = $modelClass::find($id);
+                    if ($model && !$model->isKeptDraft() && $model->deleteRefusal() === null && $model->forceDelete()) {
+                        $deleted++;
+                    }
+                } catch (\Throwable $e) {
+                    static::log("Left {$modelClass} {$id} in place: " . get_class($e));
                 }
             }
 

@@ -99,9 +99,10 @@ final class GlobalAssets
             );
         }
 
-        // Native-button navigation (data-nav-href): page-to-page
-        // controls as real buttons, immune to the engine's own
-        // anchor press highlight.
+        // Native-button navigation (data-nav-href): for the one
+        // control that navigates and must also be disabled. Every
+        // other page-to-page control is an anchor (components.css,
+        // Anchor controls).
         AssetConfig::script('tssg-nav-button', 'nav-button.js', ['jquery']);
 
         // Bug reporting. The form-modal harness is global so the report
@@ -158,6 +159,9 @@ final class GlobalAssets
             'tssg_wizard_env'        => wp_create_nonce('tssg_wizard'),
             'tssg_wizard_permalinks' => wp_create_nonce('tssg_wizard'),
 
+            // -- An app's setup offer (Not now)
+            'tssg_app_setup_decline' => wp_create_nonce('tssg_app_setup'),
+
             // -- File handlers
             'tssg_upload_file'      => wp_create_nonce('tssg_file_upload'),
             'tssg_detach_file'      => wp_create_nonce('tssg_file_action'),
@@ -196,8 +200,22 @@ final class GlobalAssets
             'tssg_export_stream'       => wp_create_nonce('tssg_export'),
             'tssg_export_preflight'    => wp_create_nonce('tssg_export'),
 
+            // -- The move from another product
+            'tssg_move_stage'    => wp_create_nonce('tssg_move'),
+            'tssg_move_assign'   => wp_create_nonce('tssg_move'),
+            'tssg_move_run'      => wp_create_nonce('tssg_move'),
+            'tssg_move_finalize' => wp_create_nonce('tssg_move'),
+            'tssg_move_report'   => wp_create_nonce('tssg_move'),
+            // Read this file with AI: the reading, and Looks right.
+            'tssg_move_layout_read' => wp_create_nonce('tssg_move_layout'),
+            'tssg_move_layout_keep' => wp_create_nonce('tssg_move_layout'),
+
             // -- Calendar (one action, routed by action_type)
             'tssg_calendar' => wp_create_nonce('tssg_calendar'),
+
+            // -- Dashboard: the person's order for its panels
+            'tssg_dashboard_order'       => wp_create_nonce('tssg_dashboard'),
+            'tssg_dashboard_order_reset' => wp_create_nonce('tssg_dashboard'),
 
             // -- Messaging
             'tssg_send_notifier'          => wp_create_nonce('tssg_send_notifier'),
@@ -244,6 +262,7 @@ final class GlobalAssets
             'tssg_ai_usage_refresh'          => wp_create_nonce('tssg_ai_usage_refresh'),
             'tssg_managed_ai_accept'         => wp_create_nonce('tssg_managed_ai_consent'),
             'tssg_managed_ai_decline'        => wp_create_nonce('tssg_managed_ai_consent'),
+            'tssg_report_explain'            => wp_create_nonce('tssg_report_explain'),
 
             // -- License
             'tssg_license_activate'   => wp_create_nonce('tssg_license'),

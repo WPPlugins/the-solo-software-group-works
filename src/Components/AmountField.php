@@ -104,6 +104,13 @@ class AmountField extends Component
             return '';
         }
 
+        // A percentage is stored to four decimals; the zeros past
+        // the second are dropped, so 9.0000 reads 9.00 and 8.3750
+        // reads 8.375.
+        if ($this->dataType() === 'percent') {
+            return (string) preg_replace('/(\.\d{2}\d*?)0+$/', '$1', (string) $raw);
+        }
+
         return (string) $raw;
     }
 

@@ -19,9 +19,20 @@ defined('ABSPATH') || exit;
  *
  * Calling it twice in one request is harmless: the second close
  * finds the response already sent.
+ *
+ * canFinish() says which kind of host this is, for a caller that
+ * would sooner leave its work to another request than hold this
+ * one's answer (SchedulerRunner::throttle()).
  */
 final class Response
 {
+    /** Whether this host can end the response before the script does. */
+    public static function canFinish(): bool
+    {
+        return function_exists('fastcgi_finish_request')
+            || function_exists('litespeed_finish_request');
+    }
+
     public static function finish(): void
     {
         if (function_exists('fastcgi_finish_request')) {

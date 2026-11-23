@@ -173,6 +173,12 @@ abstract class AbstractViewController extends AbstractController
 
     abstract protected function backSlug(): string;
 
+    /** A view sits under the page its back link leads to. */
+    public function underSlug(): string
+    {
+        return $this->backSlug();
+    }
+
     protected function modelLabel(): string
     {
         return 'Record';

@@ -23,15 +23,19 @@
 
         <ul class="tssg-setup-checklist-rows">
             @foreach($items as $row)
+                {{-- A row's label names what done looks like, and its
+                     mark says whether it is; the words after it are
+                     the mark's, for a reader who does not see it. --}}
                 <li class="tssg-setup-checklist-row {{ $row['complete'] ? 'is-complete' : '' }}"
                     data-check-key="{{ $row['key'] }}">
-                    <span class="dashicons {{ $row['complete'] ? 'dashicons-yes-alt' : 'dashicons-marker' }}"></span>
+                    <span class="dashicons {{ $row['complete'] ? 'dashicons-yes-alt' : 'dashicons-marker' }}" aria-hidden="true"></span>
                     @if($row['complete'])
                         <span class="tssg-setup-checklist-label">{{ $row['label'] }}</span>
                     @else
                         <a class="tssg-setup-checklist-label"
                            href="{!! esc_url($row['url']) !!}">{{ $row['label'] }}</a>
                     @endif
+                    <span class="screen-reader-text">{{ $row['complete'] ? __('Done', 'the-solo-software-group-works') : __('Not done yet', 'the-solo-software-group-works') }}</span>
                 </li>
             @endforeach
         </ul>

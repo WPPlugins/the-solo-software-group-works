@@ -29,6 +29,10 @@ use TSSG\Works\Utils\Vendor;
  * shows the current tier so reduced access is never mistaken
  * for a broken install.
  *
+ * A dashboard or settings page hands its own controls to the context
+ * bar's right through the actions slot: the dashboard's Arrange and
+ * Reset (APPS.md, Dashboard).
+ *
  * Header actions for edit pages are passed via headerActions.
  * Controllers own the decision; the header renders each type.
  * Action types: 'trash', 'restore', 'reset-stock', 'resend'.
@@ -156,9 +160,12 @@ class AdminHeader extends Component
      *
      * An option belongs to the app whose page it opens (its app
      * key, else the owner of its slug). One whose app is not
-     * installed, or not granted to the person, is dropped, and on
-     * a page two apps share only the active app's options stay, so
-     * Invoices under Books offers nothing from Proposals (APPS.md).
+     * installed, or not granted to the person, is dropped. On a
+     * page two apps share, the page's own options go with the page
+     * and stay under every app that places it, so Invoices under
+     * Books offers Invoice; an option written for one app says so
+     * in its app key and stays under that app alone, so the same
+     * list offers nothing from Proposals there (APPS.md).
      *
      * An option may name the license feature its record type
      * needs. On a license that lacks it the option stays in the
@@ -184,7 +191,8 @@ class AdminHeader extends Component
                     return false;
                 }
 
-                $app = (string) ($option['app'] ?? (Apps::ownerOf($slug) ?? ''));
+                $named = (string) ($option['app'] ?? '');
+                $app   = $named !== '' ? $named : (Apps::ownerOf($slug) ?? '');
 
                 if ($app === '') {
                     return true;
@@ -194,7 +202,7 @@ class AdminHeader extends Component
                     return false;
                 }
 
-                return !$shared || $app === $active;
+                return !$shared || $named === '' || $named === $active;
             }
         );
 

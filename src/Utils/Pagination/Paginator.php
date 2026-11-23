@@ -6,7 +6,9 @@ namespace TSSG\Works\Utils\Pagination;
 
 defined('ABSPATH') || exit;
 
+use TSSG\Works\Contracts\ScopesLists;
 use TSSG\Works\Model\AbstractModel;
+use TSSG\Works\Utils\FilterCollection;
 
 /**
  * Static paginator class - orchestrates pagination queries.
@@ -68,6 +70,28 @@ final class Paginator
      * @param int $defaultPerPage Default items per page
      * @return PaginatedResult
      */
+    /**
+     * Narrow a list read to the viewer's own rows, for a model that
+     * says its lists are scoped by person (ScopesLists: a Servicer's
+     * receipts and trips). The model adds its prepared filter to the
+     * collection and a viewer who sees every row passes untouched.
+     *
+     * One rule, asked by every read a list page makes: its first
+     * render (fromGlobals() and AbstractListController's counts) and
+     * its next page, its search and its fresh counts (ListHandler).
+     * Until pass 5 of the security review only ListHandler asked,
+     * so the page itself showed a Servicer everyone's rows and the
+     * page after it showed their own (SECURITY.md, rule 30).
+     */
+    public static function scopeToViewer(string $modelClass, FilterCollection $filters, ?int $userId = null): FilterCollection
+    {
+        if (!is_a($modelClass, ScopesLists::class, true)) {
+            return $filters;
+        }
+
+        return $modelClass::scopeListFor($filters, $userId ?? get_current_user_id());
+    }
+
     public static function fromGlobals(
         string $modelClass,
         array $filterMap = [],
@@ -75,7 +99,12 @@ final class Paginator
         ?SortCriteria $defaultSort = null
     ): PaginatedResult {
         $request = PaginationRequest::fromGlobals($filterMap, $defaultSort);
-        
+
+        // A list's first render reads through here, and its next
+        // page through ListHandler: both narrow a model that keeps
+        // a person to their own rows, so no list can forget to.
+        self::scopeToViewer($modelClass, $request->filters);
+
         // Override perPage if not set in GET
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only query parameter on a capability-gated admin page
         if (!isset($_GET['per_page'])) {

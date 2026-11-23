@@ -377,6 +377,14 @@ final class UpgradeRunner
             return;
         }
 
+        // What a site installed today starts with, written once the
+        // tables are there. Never an upgrade's: a site that came from
+        // an earlier release has a stored version and keeps what it
+        // has.
+        if ($stored === '') {
+            self::seedFreshDefaults();
+        }
+
         $ran = [];
 
         foreach (self::steps() as $version => $steps) {
@@ -462,6 +470,23 @@ final class UpgradeRunner
         Settings::set(SettingKeys::INSTALLED_VERSION, TSSG_WORKS_VERSION);
         Settings::set(SettingKeys::INSTALLED_EDITION, self::edition());
         delete_option(self::ERROR_OPTION);
+    }
+
+    /**
+     * The two switches a new site starts with off, where every site
+     * before pass 5 of the security review started with them on (the
+     * owner's decisions D3 and D4): sends and payments by text
+     * message, whose sender is known by a phone number, and sends and
+     * payments from an AI app, where the yes is the app's word. Each
+     * is one setting an administrator turns on under Settings, AI.
+     * Written as 0, the value the settings page stores for off; a
+     * site with neither row reads both as on, which is how an
+     * upgraded site stays as it was with no step to run.
+     */
+    private static function seedFreshDefaults(): void
+    {
+        Settings::set(SettingKeys::AI_SMS_COMMITTED_ENABLED, 0);
+        Settings::set(SettingKeys::AI_CONNECTOR_COMMITTED_ENABLED, 0);
     }
 
     /**

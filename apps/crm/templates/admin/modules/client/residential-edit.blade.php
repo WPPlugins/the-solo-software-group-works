@@ -8,6 +8,7 @@
 
 @section('edit-hint')
     <x-tssg.page-hint text="Manage an individual client's contact details, addresses, and communication preferences." />
+    <x-tssg.client-draft-notice :model="$model" />
 @endsection
 
 @section('main-content')

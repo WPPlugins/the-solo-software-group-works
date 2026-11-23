@@ -9,12 +9,22 @@ defined('ABSPATH') || exit;
 use TSSG\Works\Bootstrap\Access;
 use TSSG\Works\Bootstrap\UpgradeRunner;
 use TSSG\Works\Crm\CrmApp;
+use TSSG\Works\Crm\Database\Tables\InvoiceTable;
+use TSSG\Works\Crm\Database\Tables\ProposalTable;
 use TSSG\Works\Crm\Database\Tables\ServiceLogTable;
 use TSSG\Works\Crm\Database\Tables\ServiceVisitTable;
 use TSSG\Works\Crm\Database\Tables\SurveyResponseTable;
 use TSSG\Works\Crm\Database\Tables\TestimonialTable;
+use TSSG\Works\Crm\Model\InvoiceActivityLog;
+use TSSG\Works\Crm\Model\Payment;
+use TSSG\Works\Crm\Model\ProposalLineItem;
 use TSSG\Works\Crm\Model\Service;
+use TSSG\Works\Crm\Repository\InvoiceLineItemRepository;
+use TSSG\Works\Crm\Repository\InvoiceRepository;
 use TSSG\Works\Crm\Repository\MeetingRepository;
+use TSSG\Works\Crm\Repository\PaymentRepository;
+use TSSG\Works\Crm\Repository\ProposalLineItemRepository;
+use TSSG\Works\Crm\Repository\ReceiptRepository;
 use TSSG\Works\Crm\Repository\ServiceRepository;
 use TSSG\Works\Crm\Repository\ServiceVisitRepository;
 use TSSG\Works\Crm\Service\ServiceBillingService;
@@ -25,9 +35,13 @@ use TSSG\Works\Database\Tables\CalendarSequenceTable;
 use TSSG\Works\Database\Tables\FilesTable;
 use TSSG\Works\Database\Tables\MessageLogTable;
 use TSSG\Works\Database\Tables\MessageQueueTable;
+use TSSG\Works\Model\ActivityLog;
 use TSSG\Works\Service\CalendarReconciler;
+use TSSG\Works\Utils\CalculationUtils;
+use TSSG\Works\Utils\FormatUtils;
 use TSSG\Works\Utils\Lock;
 use TSSG\Works\Utils\Log;
+use TSSG\Works\Utils\Money;
 
 /**
  * The CRM's upgrade steps, for changes dbDelta cannot express:
@@ -40,10 +54,20 @@ use TSSG\Works\Utils\Log;
  * pass until a build that carries the class settles it. The 1.1.0
  * and 1.1.3 steps ran in UpgradeRunner itself until the CRM became
  * an app; the runner keeps its own. The 2.0.0 steps are the
- * namespace move's and the app grant's (MIGRATION.md, Step 5).
+ * namespace move's and the app grant's (MIGRATION.md, Step 5); the
+ * 3.0.0 steps repair consolidation's copied payments (CRM_V2.md,
+ * section 18), carry each document's tax onto its lines and each
+ * late fee line's kind (section 11), and hold a paid recurring
+ * source the generator left a full cycle or more behind (section 21).
  */
 final class CrmUpgradeSteps
 {
+    /** When copyInvoiceTaxToLines() finished, so a retried pass does not run it again. */
+    private const LINE_TAX_DONE = 'tssg_works_crm_line_tax_done';
+
+    /** When backfillAppGrant() finished, so a retried pass grants nothing again. */
+    private const GRANT_BACKFILL_DONE = 'tssg_works_crm_grant_backfilled';
+
     /**
      * Where a CRM class name is stored as text, table class and
      * column: the polymorphic columns of core's tables, the queue's
@@ -63,11 +87,313 @@ final class CrmUpgradeSteps
         [TestimonialTable::class, 'source_type'],
     ];
 
+    /** Documents the per-line tax step reads at a time. */
+    private const TAX_BATCH = 200;
+
     /** The directories whose classes 1.x stored by name, relative to the CRM's src/. */
     private const STORED_CLASS_DIRS = ['Model', 'Service', 'Triggers'];
 
     /** The namespace the moved classes left; the CRM's own follows it. */
     private const OLD_NAMESPACE = 'TSSG\\Works\\';
+
+    // -- 3.0.0
+
+    /**
+     * 3.0.0: consolidation used to copy each original's payments onto
+     * the consolidated invoice and leave the originals in place, so the
+     * money counted twice in a ledger and in the payments export
+     * (CRM_V2.md, section 18). Each copy, the consolidated invoice's
+     * payment whose note reads "Transferred from <original>", is paired
+     * with its original by amount, method, Stripe ids and the paid time
+     * (unless the original has none, when the copy's was stamped "now").
+     * The original moves onto the consolidated invoice through the model,
+     * so its updated_at runs on the site's clock the walk reads, and the
+     * copy is deleted for good: a soft delete would still count in the
+     * sums, and a copy never had a receipt (one that has is left alone).
+     * The totals do not move, since the swap keeps the consolidated
+     * invoice's sum; refunds stay where they are. Originals are read
+     * oldest first, so a chain of consolidations repairs link by link. A
+     * second run finds no copy. Names no class the free build strips.
+     * With $apply false it only reports, for a dry run by hand.
+     *
+     * @return list<string> one line per pair found
+     */
+    public static function dedupeConsolidatedPayments(bool $apply = true): array
+    {
+        $payments = new PaymentRepository();
+        $receipts = new ReceiptRepository();
+        $found    = [];
+
+        foreach ((new InvoiceRepository())->findConsolidatedOriginals() as $original) {
+            $targetId = (int) $original->consolidated_into_id;
+            $note     = 'Transferred from ' . ($original->reference_number ?? $original->id);
+            $copies   = array_values(array_filter(
+                $payments->findByInvoice($targetId),
+                static fn(Payment $p): bool => $p->type === Payment::TYPE_PAYMENT && (string) $p->reference_note === $note
+            ));
+
+            foreach ($payments->findByInvoice((int) $original->id) as $paid) {
+                if ($paid->type !== Payment::TYPE_PAYMENT || $paid->status !== Payment::STATUS_COMPLETED) {
+                    continue;
+                }
+
+                foreach ($copies as $i => $copy) {
+                    if (!self::isCopyOf($copy, $paid) || $receipts->findByPaymentIds([(int) $copy->id]) !== []) {
+                        continue;
+                    }
+
+                    unset($copies[$i]);
+                    $found[] = 'Payment ' . $paid->id . ' moves from ' . ($original->reference_number ?? $original->id)
+                        . ' to invoice ' . $targetId . '; its copy ' . $copy->id . ' is deleted';
+
+                    if ($apply) {
+                        $paid->invoice_id = $targetId;
+                        $paid->save();
+                        $copy->forceDelete();
+                    }
+
+                    break;
+                }
+            }
+        }
+
+        if ($found !== []) {
+            Log::debug('[CrmUpgradeSteps] consolidated payments: ' . count($found) . ($apply ? ' repaired' : ' found'));
+        }
+
+        return $found;
+    }
+
+    /**
+     * 3.0.0: per-line tax (CRM_V2.md, section 11). Until now a
+     * document carried one rate and one tax amount and its lines said
+     * nothing. Every invoice and proposal that charged tax hands it to
+     * its lines: each line taxable at the document's rate, the amount
+     * it was taxed on (its amount less its share of the discount, the
+     * shares by largest remainder as the totals compute them), and
+     * its share of the stored tax amount, allocated by those taxable
+     * amounts through Money::allocate(), so the lines sum to the
+     * stored figure to the cent and no total moves. On a proposal the
+     * lines that count are the ones its total counts: selected and
+     * not struck. A document with no rate charged no line tax, so its
+     * lines become not taxable.
+     *
+     * A preset stores no tax amount to share and its lines seed a
+     * switch, nothing more: they keep the column's default, on,
+     * whatever rate the preset names, which is how a preset applied
+     * before this release taxed the lines it made.
+     *
+     * A document any line of which already carries a rate is left
+     * alone, and so is one with no lines, so a second run changes
+     * nothing. Names no class the free build strips. With $apply
+     * false it only reports, for a dry run by hand.
+     *
+     * @return list<string> one line per kind of document, with what was done
+     */
+    public static function copyInvoiceTaxToLines(bool $apply = true): array
+    {
+        // Run once, and stamped when it has: the runner runs every step
+        // again when a later one fails, and by then people have made
+        // documents under per-line tax that the predicates cannot tell
+        // from older ones (a labour-only invoice with every line switched
+        // off, a draft whose rate is still 0). Until pass 5 of the
+        // security review a retried pass taxed the first and untaxed the
+        // second (R6 M9).
+        if ($apply && get_option(self::LINE_TAX_DONE)) {
+            return ['per-line tax: done already, ' . (string) get_option(self::LINE_TAX_DONE)];
+        }
+
+        $report = [];
+
+        foreach ([
+            'invoices'  => [new InvoiceLineItemRepository(), InvoiceTable::tableName()],
+            'proposals' => [new ProposalLineItemRepository(), ProposalTable::tableName()],
+        ] as $label => [$lines, $parentTable]) {
+            $taxed = 0;
+            $after = 0;
+
+            do {
+                $parents = $lines->parentsOwedLineTax($parentTable, $after, self::TAX_BATCH);
+
+                foreach ($parents as $parent) {
+                    $after = (int) $parent['id'];
+                    $taxed++;
+
+                    if ($apply) {
+                        self::taxLinesOf($parent, $lines);
+                    }
+                }
+            } while (count($parents) === self::TAX_BATCH);
+
+            $untaxed  = $apply ? $lines->untaxUnderUntaxedParents($parentTable) : 0;
+            $report[] = $label . ': ' . $taxed . ($apply ? ' given their tax by line, ' . $untaxed . ' lines of untaxed ones switched off' : ' to give their tax by line');
+        }
+
+        Log::debug('[CrmUpgradeSteps] per-line tax: ' . implode('; ', $report));
+
+        if ($apply) {
+            update_option(self::LINE_TAX_DONE, current_time('mysql'), false);
+        }
+
+        return $report;
+    }
+
+    /**
+     * One document's stored tax onto its counted lines. The pass at
+     * the document's rate gives each line the amount it was taxed
+     * on; the stored tax amount, not a recomputed one, is then shared
+     * by those amounts, so what the document charged is what its
+     * lines carry.
+     *
+     * @param array{id: string, tax_rate: string, tax_amount: string, discount_amount: string, discount_is_percent: string} $parent
+     */
+    private static function taxLinesOf(array $parent, InvoiceLineItemRepository|ProposalLineItemRepository $lines): void
+    {
+        $items = [];
+        foreach ($lines->findByParent((int) $parent['id']) as $item) {
+            if ($item instanceof ProposalLineItem && (!$item->isSelected() || $item->isRemoved())) {
+                continue;
+            }
+
+            $items[(int) $item->id] = ['amount' => (float) ($item->amount ?? 0), 'taxable' => true];
+        }
+
+        if ($items === []) {
+            return;
+        }
+
+        $rate     = CalculationUtils::percentString($parent['tax_rate']);
+        $discount = CalculationUtils::applyDiscount(
+            CalculationUtils::computeSubtotal($items),
+            (float) $parent['discount_amount'],
+            !empty($parent['discount_is_percent'])
+        );
+        $pass     = CalculationUtils::computeLineTax($items, $discount, $rate)['lines'];
+
+        $weights = [];
+        foreach ($pass as $id => $line) {
+            $weights[$id] = max(Money::fromDecimal($line['tax_base'], 'USD')->minor(), 0);
+        }
+
+        $stored = Money::fromDecimal(number_format((float) $parent['tax_amount'], 2, '.', ''), 'USD');
+        $shares = $stored->minor() > 0 && array_sum($weights) > 0 ? $stored->allocate($weights) : [];
+
+        foreach ($pass as $id => $line) {
+            $lines->writeTax((int) $id, [
+                'taxable'      => 1,
+                'tax_rate'     => $rate,
+                'tax_rate_ref' => null,
+                'tax_base'     => $line['tax_base'],
+                'tax_amount'   => isset($shares[$id]) ? $shares[$id]->toDecimal() : '0.00',
+            ]);
+        }
+    }
+
+    /**
+     * 3.0.0: a late fee line takes line_kind late_fee, so the late
+     * fee task and Books know it by its kind and never match a title
+     * again (CRM_V2.md, section 11). It keeps the tax it was charged:
+     * an issued invoice keeps what it charged. Runs before Books'
+     * first backfill walk reads the lines. A second run finds none.
+     */
+    public static function backfillLineKinds(): void
+    {
+        $marked = (new InvoiceLineItemRepository())->markLateFeeLines();
+
+        if ($marked > 0) {
+            Log::debug('[CrmUpgradeSteps] late fee lines given their kind: ' . $marked);
+        }
+    }
+
+    /**
+     * 3.0.0: the generator used to pass over a recurring source the
+     * client had paid, since it asked the edit lock, which counts
+     * paid, so such a stream went quiet with its next date left where
+     * it stood (CRM_V2.md, section 21). The generator bills from a
+     * paid source again, and left alone it would bill every cycle the
+     * stream missed, one a day, to a client who has heard nothing from
+     * it in months and with nobody watching. This step holds each paid
+     * source a full cycle or more behind: it clears the next date, so
+     * the stream stays recurring and generates nothing, and says so on
+     * the source's timeline. Setting the next invoice date on the
+     * source resumes it. A source less than a cycle behind is left
+     * alone and bills its one due cycle on the next run; a source
+     * whose service is gone or out of contract is left for the
+     * generator's own backstop, which stops it; and a second run finds
+     * nothing to hold. Names no class the free build strips. With
+     * $apply false it only reports, for a dry run by hand.
+     *
+     * @return list<string> one line per stream held
+     */
+    public static function holdPaidSourcesLeftBehind(bool $apply = true): array
+    {
+        $today = current_time('Y-m-d');
+        $out   = [];
+
+        foreach ((new InvoiceRepository())->findPaidSourcesBehind($today) as $source) {
+            if ($source->recurring_service_id) {
+                $service = Service::find((int) $source->recurring_service_id);
+                if (!$service || $service->isDeleted() || !$service->contractActive()) {
+                    continue;
+                }
+            }
+
+            $from = (string) $source->next_generation_date;
+            $last = $from;
+            $due  = 1;
+
+            // Bounded, for a cadence that cannot move.
+            while ($due < 1000) {
+                $following = $source->computeNextGenerationDate($last);
+                if ($following === null || $following <= $last || $following > $today) {
+                    break;
+                }
+
+                $last = $following;
+                $due++;
+            }
+
+            if ($due < 2) {
+                continue;
+            }
+
+            $ref   = (string) ($source->reference_number ?: '#' . (int) $source->id);
+            $out[] = $ref . ': held, ' . $due . ' cycles due from ' . $from . ' to ' . $last . ' not generated';
+
+            if (!$apply) {
+                continue;
+            }
+
+            $source->next_generation_date = null;
+            if (!$source->save()) {
+                continue;
+            }
+
+            ActivityLog::recordAdmin(
+                $source,
+                InvoiceActivityLog::ACTION_RECURRING_SKIPPED,
+                'Recurring billing paused: the generator passed over this paid invoice, and ' . $due . ' cycles due from '
+                    . FormatUtils::date($from) . ' to ' . FormatUtils::date($last) . ' were not generated. Set the next invoice date'
+                    . ' to resume, and bill those cycles by hand if they are owed.'
+            );
+        }
+
+        if ($out !== []) {
+            Log::debug('[CrmUpgradeSteps] paid recurring sources held, a full cycle or more behind: ' . count($out));
+        }
+
+        return $out;
+    }
+
+    /** Whether a payment row is the copy consolidation made of $paid. */
+    private static function isCopyOf(Payment $copy, Payment $paid): bool
+    {
+        return round((float) $copy->amount, 2) === round((float) $paid->amount, 2)
+            && (string) $copy->method === (string) $paid->method
+            && (string) ($copy->stripe_session_id ?? '') === (string) ($paid->stripe_session_id ?? '')
+            && (string) ($copy->stripe_payment_intent ?? '') === (string) ($paid->stripe_payment_intent ?? '')
+            && ($paid->paid_at === null || (string) $copy->paid_at === (string) $paid->paid_at);
+    }
 
     // -- 1.1.0
 
@@ -403,10 +729,20 @@ final class CrmUpgradeSteps
      * (ROLES.md, Upgrade), so nobody loses a page they could open
      * in 1.x. A WordPress administrator holds every grant through
      * the user_has_cap backstop and is left alone. A user who
-     * holds the grant is skipped, so a second run writes nothing.
+     * holds the grant is skipped.
+     *
+     * It runs once and records that it ran. A pass that failed after
+     * it ran it again on the retry, and gave the CRM back to anyone a
+     * Works Admin had taken it from in the gap, a Books-only member
+     * among them: removing a grant leaves no cap behind to tell the
+     * two apart (security pass 5, R11 G3-1).
      */
     public static function backfillAppGrant(): void
     {
+        if (get_option(self::GRANT_BACKFILL_DONE)) {
+            return;
+        }
+
         foreach (get_users(['capability' => Access::CAP_FIELD]) as $user) {
             if (!empty($user->caps[CrmApp::GRANT]) || user_can($user, 'manage_options')) {
                 continue;
@@ -414,6 +750,8 @@ final class CrmUpgradeSteps
 
             $user->add_cap(CrmApp::GRANT);
         }
+
+        update_option(self::GRANT_BACKFILL_DONE, current_time('mysql'), false);
     }
 
     /**

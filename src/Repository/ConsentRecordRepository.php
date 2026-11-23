@@ -73,6 +73,38 @@ final class ConsentRecordRepository extends AbstractRepository
         );
     }
 
+    /**
+     * Every event recorded for a person, by their address and the
+     * numbers their records hold, oldest first: what a request for
+     * their data is answered with (Privacy\Sources\ConsentRecords).
+     *
+     * @param list<string> $phones digits only
+     * @return ConsentRecord[]
+     */
+    public function forPerson(string $email, array $phones): array
+    {
+        $parts = [];
+        $args  = [];
+
+        if ($email !== '') {
+            $parts[] = 'subject_email = %s';
+            $args[]  = $email;
+        }
+        if ($phones !== []) {
+            $parts[] = 'subject_phone_clean IN (' . implode(',', array_fill(0, count($phones), '%s')) . ')';
+            $args    = array_merge($args, $phones);
+        }
+        if ($parts === []) {
+            return [];
+        }
+
+        return $this->execute(
+            $this->query()
+                ->wherePrepared('(' . implode(' OR ', $parts) . ')', ...$args)
+                ->sortBy('occurred_at', 'ASC')
+        );
+    }
+
     // -- Search
 
     protected function searchConfig(): SearchConfig

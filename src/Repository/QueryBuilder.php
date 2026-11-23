@@ -26,6 +26,8 @@ class QueryBuilder
     protected array $joins      = [];
     protected array $joinTables = [];
     protected ?SortCriteria $sort = null;
+    /** @var SortCriteria[] the keys after the sort, in the order they were added */
+    protected array $thenBy     = [];
     protected ?int $limit       = null;
     protected ?int $offset      = null;
     protected array $orderedIds = [];
@@ -132,17 +134,37 @@ class QueryBuilder
         return $this;
     }
 
+    /**
+     * The sort. A second call replaces the first, and the keys
+     * thenBy() added after it go with it: the order is what the last
+     * sort said, then what followed it.
+     */
     public function sort(?SortCriteria $sort): self
     {
         if ($sort !== null) {
-            $this->sort = $sort;
+            $this->sort   = $sort;
+            $this->thenBy = [];
         }
         return $this;
     }
 
     public function sortBy(string $field, string $direction = 'DESC'): self
     {
-        $this->sort = new SortCriteria($field, $direction);
+        $this->sort   = new SortCriteria($field, $direction);
+        $this->thenBy = [];
+        return $this;
+    }
+
+    /**
+     * A further key after the sort: what orders the rows the sort
+     * leaves level, so a list reads the same way twice and a page of
+     * it never repeats a row. Each is bound as %i, as the sort is.
+     * Calling sortBy() twice does not do this: the second replaces
+     * the first.
+     */
+    public function thenBy(string $field, string $direction): self
+    {
+        $this->thenBy[] = new SortCriteria($field, $direction);
         return $this;
     }
 
@@ -245,11 +267,26 @@ class QueryBuilder
      * Params follow placeholder order: the table, then SET
      * values, then WHERE values. Null values produce
      * SET col = NULL (no placeholder).
+     *
+     * A table with updated_at has it written by every statement:
+     * the caller's value, or the site's now when it names none
+     * (AbstractRepository::updateStamp()). A write that must leave
+     * the stamp where it is is a statement of its own that sets
+     * updated_at = updated_at, as
+     * CalendarEntryRepository::readdressToJobLead() does.
      */
     public function toUpdateSql(array $data): array
     {
         if (empty($data)) {
             throw new \InvalidArgumentException('UPDATE requires at least one column');
+        }
+
+        if (!array_key_exists('updated_at', $data)) {
+            $stamp = $this->repo?->updateStamp();
+
+            if ($stamp !== null) {
+                $data['updated_at'] = $stamp;
+            }
         }
 
         [$where, $whereParams] = $this->buildWhereClause(skipSearch: true);
@@ -285,6 +322,7 @@ class QueryBuilder
         $this->joins      = [];
         $this->joinTables = [];
         $this->sort       = null;
+        $this->thenBy     = [];
         $this->limit      = null;
         $this->offset     = null;
         $this->orderedIds = [];
@@ -374,13 +412,20 @@ class QueryBuilder
 
         $select  = $this->resolveSelect();
         $from    = $this->buildFromClause();
-        // The sort column is bound as %i like the tables, so the only
+        // Each sort column is bound as %i like the tables, so the only
         // text here that is neither a placeholder nor a literal is the
         // ASC or DESC keyword SortCriteria chose.
         $sort     = $this->sort ?? SortCriteria::default();
-        $sql      = "SELECT {$select} FROM {$from} {$where} ORDER BY %i {$sort->direction}";
+        $order    = "%i {$sort->direction}";
         $params[] = $sort->field;
-        $params   = $this->withFrom($params);
+
+        foreach ($this->thenBy as $next) {
+            $order   .= ", %i {$next->direction}";
+            $params[] = $next->field;
+        }
+
+        $sql    = "SELECT {$select} FROM {$from} {$where} ORDER BY {$order}";
+        $params = $this->withFrom($params);
 
         if ($this->limit !== null) {
             $sql     .= " LIMIT %d";

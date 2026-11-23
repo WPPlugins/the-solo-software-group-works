@@ -156,6 +156,13 @@ final class FileUploadHandler extends AbstractAjaxHandler
             $modelClass = self::requireModelClass();
             $modelId    = self::requireInt('model_id');
 
+            // A record of an app that keeps its files to staff takes
+            // a file only from a person who may enter that app, the
+            // door its own handlers meet in doDispatch().
+            if (!Access::mayReachFiles($modelClass)) {
+                throw new AjaxException('You do not have access to the app this record belongs to.', 403);
+            }
+
             $model = $modelClass::find($modelId);
 
             if (is_a($modelClass, ServiceLog::class, true) || $model instanceof ServiceLog) {
@@ -172,10 +179,11 @@ final class FileUploadHandler extends AbstractAjaxHandler
                 if ($model->isDeleted()) {
                     throw new AjaxException('This log is in the trash.', 409);
                 }
-            }
-
-            if (!$model) {
-                throw new AjaxException('Model not found.', 404);
+            } else {
+                // Every other record answers for its own rows too: a
+                // receipt or a trip takes a file from the Servicer it
+                // belongs to, and from nobody else below the core tier.
+                $model = self::requireEditable($modelClass, $modelId);
             }
         }
 

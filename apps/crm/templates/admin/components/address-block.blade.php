@@ -9,7 +9,9 @@
      data-address-roles="{{ implode(',', $address->getRoles()) }}"
      data-default-country="{{ $defaultCountry }}">
 
-    {{-- Header --}}
+    {{-- Header. A click anywhere but its buttons opens or folds the
+         block; from a keyboard the label is that control, and says
+         whether the block is open (add-address.js). --}}
     <div class="address-block__header" data-toggle="{{ $blockId }}-body">
 
         <div class="address-block__header-left">
@@ -17,7 +19,11 @@
                   aria-hidden="true">
                 <span class="dashicons dashicons-arrow-right-alt2"></span>
             </span>
-            <span class="address-block__label">{{ $label }}</span>
+            <span class="address-block__label"
+                  role="button"
+                  tabindex="0"
+                  aria-expanded="{{ $collapsed ? 'false' : 'true' }}"
+                  aria-controls="{{ $blockId }}-body">{{ $label }}</span>
         </div>
 
         <div class="address-block__header-right">

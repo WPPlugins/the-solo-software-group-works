@@ -22,8 +22,10 @@ use TSSG\Works\Utils\Log;
  *   - Refund creation (Phase 6)
  *   - Webhook signature verification
  *
- * All amounts are in the smallest currency unit (cents
- * for USD). Conversion happens at the call site.
+ * All amounts are in Stripe's own unit for the currency: a
+ * hundredth for most, the whole unit for JPY and its like, a
+ * thousandth for KWD and its like. Conversion happens at the
+ * call site, through core's Utils\StripeAmount and nowhere else.
  */
 class StripeService
 {
@@ -45,6 +47,23 @@ class StripeService
         return Settings::string(SettingKeys::STRIPE_PUBLISHABLE_KEY, '');
     }
 
+    /**
+     * Whether the saved secret key is a live one (sk_live_ or rk_live_),
+     * null when no key is saved. A webhook whose event says otherwise
+     * is a test event on a live site or the reverse (security pass 5,
+     * R9: a test endpoint's secret saved beside a live key recorded
+     * test payments as money).
+     */
+    public static function keyIsLive(): ?bool
+    {
+        $key = self::secretKey();
+        if ($key === '') {
+            return null;
+        }
+
+        return str_starts_with($key, 'sk_live_') || str_starts_with($key, 'rk_live_');
+    }
+
     private static function secretKey(): string
     {
         return Settings::string(SettingKeys::STRIPE_SECRET_KEY, '');
@@ -60,7 +79,7 @@ class StripeService
     /**
      * Create a Stripe Checkout Session for invoice payment.
      *
-     * @param int    $amountCents  Amount in cents
+     * @param int    $amountCents  Amount in Stripe's unit for the currency (StripeAmount::toStripe())
      * @param string $currency     Three-letter currency code
      * @param string $successUrl   Redirect after payment
      * @param string $cancelUrl    Redirect on cancel
@@ -138,17 +157,19 @@ class StripeService
      * Create a refund for a payment intent.
      *
      * @param string $paymentIntentId Stripe payment intent ID
-     * @param int    $amountCents     Refund amount in cents
+     * @param int    $amountCents     Refund amount in Stripe's unit for the currency (StripeAmount::toStripe())
+     * @param string $idempotencyKey  Sent as Stripe's Idempotency-Key, so a request repeated after a timeout makes no second refund
      * @return array{success: bool, refund_id?: string, error?: string}
      */
     public static function createRefund(
         string $paymentIntentId,
-        int    $amountCents
+        int    $amountCents,
+        string $idempotencyKey = ''
     ): array {
         $response = self::post('/refunds', [
             'payment_intent' => $paymentIntentId,
             'amount'         => $amountCents,
-        ]);
+        ], $idempotencyKey);
 
         if (!$response['success']) {
             return $response;
@@ -209,19 +230,27 @@ class StripeService
             return false;
         }
 
-        // Parse the signature header
-        $parts = [];
+        // Parse the signature header. Stripe sends a v1 for each active
+        // secret while an endpoint's secret is rolled, so every one is
+        // kept and any may match; folding them into a map kept the last
+        // alone and refused a genuine event during a roll (security
+        // pass 5, R9).
+        $timestamp  = '';
+        $signatures = [];
         foreach (explode(',', $sigHeader) as $item) {
             $pair = explode('=', $item, 2);
-            if (count($pair) === 2) {
-                $parts[trim($pair[0])] = trim($pair[1]);
+            if (count($pair) !== 2) {
+                continue;
+            }
+            $key = trim($pair[0]);
+            if ($key === 't') {
+                $timestamp = trim($pair[1]);
+            } elseif ($key === 'v1') {
+                $signatures[] = trim($pair[1]);
             }
         }
 
-        $timestamp = $parts['t']  ?? '';
-        $signature = $parts['v1'] ?? '';
-
-        if (empty($timestamp) || empty($signature)) {
+        if (empty($timestamp) || $signatures === []) {
             return false;
         }
 
@@ -235,7 +264,13 @@ class StripeService
         $signedPayload = $timestamp . '.' . $payload;
         $expected = hash_hmac('sha256', $signedPayload, $secret);
 
-        return hash_equals($expected, $signature);
+        foreach ($signatures as $signature) {
+            if (hash_equals($expected, $signature)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -260,7 +295,7 @@ class StripeService
      *
      * @return array{success: bool, data?: array, error?: string}
      */
-    private static function post(string $endpoint, array $params): array
+    private static function post(string $endpoint, array $params, string $idempotencyKey = ''): array
     {
         $url = self::API_BASE . $endpoint;
         $key = self::secretKey();
@@ -272,11 +307,16 @@ class StripeService
             ];
         }
 
+        $headers = [
+            'Authorization' => 'Basic ' . base64_encode($key . ':'),
+            'Content-Type'  => 'application/x-www-form-urlencoded',
+        ];
+        if ($idempotencyKey !== '') {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+
         $response = wp_remote_post($url, [
-            'headers' => [
-                'Authorization' => 'Basic ' . base64_encode($key . ':'),
-                'Content-Type'  => 'application/x-www-form-urlencoded',
-            ],
+            'headers' => $headers,
             'body'    => $params,
             'timeout' => 30,
         ]);

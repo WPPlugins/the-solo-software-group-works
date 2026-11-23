@@ -55,6 +55,7 @@
     flex: 0 0 auto;
     background: none;
     border: none;
+    border-radius: var(--radius-sm);
     padding: 4px;
     color: var(--text-secondary);
     font-size: 12px;
@@ -71,7 +72,6 @@
 .tssg-wizard-skip-all:focus-visible {
     outline: none;
     box-shadow: var(--shadow-focus);
-    border-radius: var(--radius-sm);
 }
 
 .tssg-wizard-masthead-text {
@@ -98,9 +98,10 @@
 
 /* -- Progress rail: labeled step chips over a completion
    track. Phones get a single-row scroll strip with the same
-   right-edge fade as the settings tab strip (wizard.js
-   toggles is-scroll-end and centers the current chip); from
-   783px the chips lay out as a uniform grid. The track fills
+   right-edge fade as the settings tab strip, and the mirror of
+   it at the left edge once the strip is scrolled (wizard.js
+   toggles is-scroll-end and is-scrolled and centers the current
+   chip); from 783px the chips lay out as a uniform grid. The track fills
    green to the current position (wizard.js sets the width);
    chip dots carry per-step state. Chips are buttons except
    Done, which only completes through the Next path. */
@@ -132,6 +133,24 @@
 .tssg-wizard-progress.is-scroll-end {
     -webkit-mask-image: none;
     mask-image: none;
+}
+
+/* Scrolled away from its start the strip cuts a chip at its left
+   edge too, so that edge fades as the right one does (wizard.js
+   sets is-scrolled). Only the strip scrolls: the grid has no edge
+   to fade. */
+@media (max-width: 782px) {
+    .tssg-wizard-progress.is-scrolled {
+        -webkit-mask-image: linear-gradient(to right,
+            transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%);
+        mask-image: linear-gradient(to right,
+            transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%);
+    }
+
+    .tssg-wizard-progress.is-scrolled.is-scroll-end {
+        -webkit-mask-image: linear-gradient(to right, transparent 0, #000 28px);
+        mask-image: linear-gradient(to right, transparent 0, #000 28px);
+    }
 }
 
 .tssg-wizard-progress-item {
@@ -347,43 +366,50 @@ button.tssg-wizard-progress-chip:focus-visible {
     display: block;
 }
 
-/* -- Footer. Equal-height nav; Skip stays visually lighter
-   at the same size. */
+/* -- Footer. A step's buttons are one width and the row is
+   centered (COMPONENTS.md, A row of buttons): Back, Skip, Finish
+   now and Next read as one set, and no label sizes its own button.
+   On a phone they stand two to a line, so four make a square and a
+   third sits centered under the first two. Skip and Finish now stay
+   visually lighter at the same size. */
 
 .tssg-wizard-footer {
     display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     align-items: stretch;
     gap: 10px;
     padding: 4px 0 0;
 }
 
+/* The spacer once pushed Back to one edge and the rest to the other. */
 .tssg-wizard-footer-spacer {
-    flex: 1 1 auto;
+    display: none;
 }
 
-.tssg-wizard-footer .tssg-btn {
-    min-width: 112px;
-    padding: 10px 18px;
-    font-size: 13px;
-}
-
+.tssg-wizard-footer .tssg-btn,
 .tssg-wizard-footer .tssg-btn-inline {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 88px;
-    padding: 10px 16px;
+    flex: 0 0 136px;
+    box-sizing: border-box;
+    min-width: 0;
+    padding: 10px 12px;
     font-size: 13px;
+    line-height: 1.4;
+    white-space: normal;
+    text-align: center;
 }
 
-@media (max-width: 420px) {
-    .tssg-wizard-footer .tssg-btn {
-        min-width: 96px;
-        padding: 10px 14px;
-    }
+.tssg-wizard-footer [hidden] {
+    display: none;
+}
 
+@media (max-width: 600px) {
+    .tssg-wizard-footer .tssg-btn,
     .tssg-wizard-footer .tssg-btn-inline {
-        min-width: 72px;
+        flex-basis: calc(50% - 5px);
     }
 }
 

@@ -310,6 +310,16 @@ body.tssg-document {
     margin-top: 2px;
 }
 
+/* A line's word on tax, printed only when the lines of a document
+   differ: "Tax 9%" or "Not taxed". */
+.invoice-item-tax,
+.proposal-item-tax {
+    font-size: 11px;
+    color: #5E6F87;
+    margin-top: 3px;
+    letter-spacing: 0.02em;
+}
+
 .optional-badge {
     font-size: 10px;
     background: rgba(192, 154, 69, 0.12);

@@ -150,7 +150,7 @@ Use {tags} for dynamic content."
         <div class="field">
             <label><strong>Category</strong></label>
             <span class="field-value-display">
-                {{ ucfirst($model->category ?? '') }}
+                {{ $model::categoryLabel((string) ($model->category ?? '')) }}
             </span>
         </div>
     @else

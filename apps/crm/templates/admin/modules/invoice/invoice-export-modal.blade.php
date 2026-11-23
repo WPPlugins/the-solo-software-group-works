@@ -136,13 +136,13 @@
                 <div class="tssg-export-preflight-excluded" id="tssg-export-preflight-excluded"></div>
             </div>
 
-        </div>
-
-        <div class="tssg-modal-footer">
             <div class="tssg-send-feedback" id="tssg-invoice-export-feedback" style="display:none">
                 <span class="tssg-send-feedback-msg"></span>
             </div>
 
+        </div>
+
+        <div class="tssg-modal-footer">
             <button type="button" class="tssg-modal-btn tssg-modal-btn-ghost" id="tssg-invoice-export-cancel">Cancel</button>
             <button type="button" class="tssg-modal-btn tssg-modal-btn-primary" id="tssg-invoice-export-primary">Download</button>
         </div>

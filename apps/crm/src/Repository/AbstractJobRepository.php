@@ -116,6 +116,60 @@ abstract class AbstractJobRepository extends AbstractRepository
     }
 
     /**
+     * The id of every job that left its draft, of any type, a trashed
+     * one among them: what the Job Profitability report asks the
+     * books about, since a cost may be posted against a job that was
+     * not invoiced in the window.
+     *
+     * @return list<int>
+     */
+    public function finishedIds(): array
+    {
+        return array_map('intval', (array) $this->db->get_col(
+            $this->db->prepare('SELECT id FROM %i WHERE draft = 0 ORDER BY id ASC', $this->table)
+        ));
+    }
+
+    /**
+     * The job made from each of the proposals given, of any type:
+     * a live one before a trashed one and the newest first among
+     * those, never a draft. What an invoice made from a proposal
+     * bills (CrmSnapshots), so a trashed job still answers, as the
+     * money it earned is still its own. The two-key order needs raw
+     * SQL.
+     *
+     * @param int[] $proposalIds
+     * @return array<int, int> proposal id => job id
+     */
+    public function idsByProposals(array $proposalIds): array
+    {
+        $proposalIds = array_values(array_unique(array_filter(array_map('intval', $proposalIds), static fn(int $id): bool => $id > 0)));
+        if ($proposalIds === []) {
+            return [];
+        }
+
+        $placeholders = implode(',', array_fill(0, count($proposalIds), '%d'));
+
+        $rows = $this->db->get_results(
+            $this->db->prepare(
+                "SELECT id, proposal_id FROM %i
+                 WHERE proposal_id IN ({$placeholders}) AND draft = 0
+                 ORDER BY (deleted_at IS NULL) DESC, created_at DESC, id DESC",
+                $this->table,
+                ...$proposalIds
+            ),
+            ARRAY_A
+        );
+
+        $jobs = [];
+        foreach ($rows ?: [] as $row) {
+            $jobs[(int) $row['proposal_id']] ??= (int) $row['id'];
+        }
+
+        return $jobs;
+    }
+
+    /**
      * @return AbstractJob[]
      */
     public function findByStatus(string $status): array

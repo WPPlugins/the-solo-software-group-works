@@ -15,13 +15,15 @@ use TSSG\Works\Crm\Model\CreditNote;
 use TSSG\Works\Crm\Model\Invoice;
 use TSSG\Works\Crm\Model\Payment;
 use TSSG\Works\Crm\Model\Service;
+use TSSG\Works\Crm\Service\CreditNoteService;
+use TSSG\Works\Crm\Service\CreditOnAccountService;
 use TSSG\Works\Crm\Service\InvoiceCreationService;
 use TSSG\Works\Crm\Service\InvoiceRefundService;
 use TSSG\Works\Crm\Service\InvoiceService;
+use TSSG\Works\Crm\Service\InvoiceCarryForward;
+use TSSG\Works\Crm\Service\InvoiceChaseService;
 use TSSG\Works\Crm\Service\ServicePlanService;
 use TSSG\Works\Crm\Service\StripeSettlement;
-use TSSG\Works\Settings\Settings;
-use TSSG\Works\Settings\SettingKeys;
 use TSSG\Works\Utils\FormatUtils;
 use TSSG\Works\Crm\Components\DueDatePreset;
 
@@ -117,18 +119,6 @@ class InvoiceEditController extends AbstractEditController
             }
         }
 
-        // Tax rate default (new drafts, tax enabled)
-        if ($model->isDraft()
-            && Settings::bool(SettingKeys::TAX_ENABLED, true)
-            && (float) ($model->tax_rate ?? 0) == 0.0
-        ) {
-            $rate = Settings::float(SettingKeys::TAX_RATE);
-            if ($rate > 0) {
-                $model->tax_rate = $rate;
-                $model->save();
-            }
-        }
-
         $linkedProposal = $this->resolveProposal($model->proposal_id);
         $isCommercial   = $this->isClientCommercial($model->client_id);
 
@@ -141,6 +131,7 @@ class InvoiceEditController extends AbstractEditController
         return array_merge(
             [
                 'statusLabelLower' => strtolower($model->statusLabel()),
+                'carriedInto'      => self::carriedIntoData($model),
                 'clientOptions'    => $clientOptions,
                 'clientAddNew'     => $this->clientAddNewOptions($selfUrl),
                 'contactOptions'   => $contactOptions,
@@ -157,6 +148,9 @@ class InvoiceEditController extends AbstractEditController
                 'resolvedTerms'    => $resolvedTerms,
                 'isCommercial'     => $isCommercial,
                 'isLocked'         => $model->isTerminal(),
+                // The Recurring Billing section's own lock: a paid
+                // source's schedule stays open while it bills.
+                'billingScheduleLocked' => $model->recurringConfigLocked(),
                 'dueDatePreset'    => DueDatePreset::resolvePreset($model),
                 'currencySymbol'   => FormatUtils::currencySymbol($model->effectiveCurrency()),
             ],
@@ -192,6 +186,12 @@ class InvoiceEditController extends AbstractEditController
         // "the client already asked you to refund this."
         $data['showOverpaymentBanner'] = !empty($data['overpaymentRows']);
 
+        // An invoice the move brought in: reminders and late fees are
+        // held until a person turns them on (INVOICES.md, Reminders
+        // held). The notice names the credit its client still holds.
+        $data['chaseHeld']       = InvoiceChaseService::holds($model);
+        $data['chaseCreditLine'] = $data['chaseHeld'] ? InvoiceChaseService::creditLine($model) : '';
+
         // Both ride the region so the AJAX refresh of the actions
         // partial draws the same credit-note state as first paint:
         // the buttons when the build carries the module and the
@@ -200,7 +200,52 @@ class InvoiceEditController extends AbstractEditController
         $data['creditNotesLocked']    = Access::carries(Access::FEATURE_CREDIT_NOTES)
             && !Access::allows(Access::FEATURE_CREDIT_NOTES);
 
+        // Apply Deposit's button and options ride the region too, so a
+        // money action that changes what can be applied redraws them.
+        $data['applicableDeposits'] = $this->buildApplicableDeposits($model);
+
+        // Cancel Invoice rides the region as well: a payment recorded
+        // on the page takes it away. It is final, so it is drawn for
+        // the tier that may delete an invoice.
+        $data['canCancelInvoice'] = $model->canCancel()
+            && current_user_can(Access::deleteCapabilityForModel(Invoice::class));
+
         return $data;
+    }
+
+    /**
+     * The deposits Apply Deposit offers here, as display rows: the
+     * client's deposits in this invoice's currency, each with its
+     * total, its status and the live invoice it is applied to now
+     * ('' when none). Empty when the invoice cannot take a deposit.
+     *
+     * @return list<array{id: int, reference: string, amount: string, status: string, linked_to: string}>
+     */
+    private function buildApplicableDeposits(Invoice $model): array
+    {
+        if (!$model->canTakeDeposit()) {
+            return [];
+        }
+
+        $currency = $model->effectiveCurrency();
+        $rows     = [];
+
+        foreach (Invoice::findApplicableDeposits((int) $model->client_id, (int) $model->id) as $row) {
+            $deposit = $row['invoice'];
+            if ($deposit->effectiveCurrency() !== $currency) {
+                continue;
+            }
+
+            $rows[] = [
+                'id'        => (int) $deposit->id,
+                'reference' => (string) $deposit->reference_number,
+                'amount'    => FormatUtils::currency((float) $deposit->total, $currency),
+                'status'    => $deposit->statusLabel(),
+                'linked_to' => $row['linked_to'],
+            ];
+        }
+
+        return $rows;
     }
 
     /**
@@ -218,7 +263,7 @@ class InvoiceEditController extends AbstractEditController
 
         $unpaidDeposit = null;
         foreach ($depositInvoices as $dep) {
-            if ($dep->status !== Invoice::STATUS_PAID) {
+            if ($dep->isUnpaidDeposit()) {
                 $unpaidDeposit = $dep;
                 break;
             }
@@ -264,6 +309,7 @@ class InvoiceEditController extends AbstractEditController
         $pendingRefundRows   = [];
         $amountRefunded      = 0.0;
         $reopeningRefunds    = 0.0;
+        $creditOnAccount     = [];
         $refundAppliedCredit = null;
 
         if (!$model->id) {
@@ -271,7 +317,7 @@ class InvoiceEditController extends AbstractEditController
                 'refundableAmount', 'hasStripePayments',
                 'stripeCardDetail', 'amountRefunded',
                 'reopeningRefunds', 'pendingRefundRows',
-                'refundAppliedCredit'
+                'refundAppliedCredit', 'creditOnAccount'
             );
         }
 
@@ -288,6 +334,7 @@ class InvoiceEditController extends AbstractEditController
         // the ones that restored what the client owes.
         $amountRefunded   = Payment::sumRefunds($model->id);
         $reopeningRefunds = Payment::sumReopeningRefunds($model->id);
+        $creditOnAccount  = self::creditOnAccountData($model);
 
         // Credit refunds and general refunds are independent, so more
         // than one request can be open at once and the banner renders
@@ -311,8 +358,52 @@ class InvoiceEditController extends AbstractEditController
             'refundableAmount', 'hasStripePayments',
             'stripeCardDetail', 'amountRefunded',
             'reopeningRefunds', 'pendingRefundRows',
-            'refundAppliedCredit'
+            'refundAppliedCredit', 'creditOnAccount'
         );
+    }
+
+    /**
+     * The totals' Credit on Account row, as the document draws it
+     * (InvoiceService::creditRowData()), and what the live balance
+     * needs when credit was drawn from the invoice: credit drawn is
+     * owed back once the money behind it is gone (INVOICES.md, Credit
+     * on Account, Left short).
+     *
+     * @return array{show: bool, formatted: string, disposition: string, drawn: float, received: float}
+     */
+    /**
+     * The invoice carrying this one's balance, for the banner that
+     * says where it went (BILLING_WORKFLOW.md, Carry-forward); null
+     * when none does.
+     *
+     * @return array{reference: string, url: string, amount: string}|null
+     */
+    private static function carriedIntoData(Invoice $model): ?array
+    {
+        $carrier = InvoiceCarryForward::carrier($model);
+        if ($carrier === null) {
+            return null;
+        }
+
+        return [
+            'reference' => (string) $carrier->reference_number,
+            'url'       => admin_url('admin.php?page=tssg-invoice-edit&id=' . (int) $carrier->id),
+            'amount'    => FormatUtils::currency((float) $model->carried_forward, $model->effectiveCurrency()),
+        ];
+    }
+
+    private static function creditOnAccountData(Invoice $model): array
+    {
+        $rows  = InvoiceService::creditRowData($model, $model->effectiveCurrency());
+        $drawn = CreditOnAccountService::drawn($model);
+
+        return [
+            'show'        => (bool) $rows['showCreditOnAccount'],
+            'formatted'   => (string) $rows['creditOnAccountFormatted'],
+            'disposition' => (string) $rows['drawnDisposition'],
+            'drawn'       => $drawn,
+            'received'    => $drawn > 0 ? CreditOnAccountService::received($model) : 0.0,
+        ];
     }
 
     /**
@@ -330,7 +421,11 @@ class InvoiceEditController extends AbstractEditController
      * know. Keeping the credit is the only non-terminal option, so it
      * is what a blind submit lands on.
      *
-     * @return array{total: string, refs: string, origin: string}|null
+     * A goodwill credit is never paid out, so Refund is offered only
+     * where one of the credits is the client's money, and the modal
+     * names the goodwill ones that Refund will keep.
+     *
+     * @return array{total: string, refs: string, origin: string, refundable: bool, goodwill: string}|null
      */
     private function describeAppliedCredit(Invoice $model): ?array
     {
@@ -347,12 +442,16 @@ class InvoiceEditController extends AbstractEditController
 
         $total      = 0.0;
         $refs       = [];
+        $goodwill   = [];
         $allSourced = true;
-
 
         foreach ($credits as $credit) {
             $total  = round($total + (float) $credit->amount, 2);
             $refs[] = (string) $credit->reference_number;
+
+            if ($credit->isGoodwill()) {
+                $goodwill[] = (string) $credit->reference_number;
+            }
 
             if ((int) ($credit->source_invoice_id ?? 0) !== $invoiceId) {
                 $allSourced = false;
@@ -360,11 +459,13 @@ class InvoiceEditController extends AbstractEditController
         }
 
         return [
-            'total'  => FormatUtils::currency($total, $model->effectiveCurrency()),
-            'refs'   => implode(', ', $refs),
-            'origin' => $allSourced
+            'total'      => FormatUtils::currency($total, $model->effectiveCurrency()),
+            'refs'       => implode(', ', $refs),
+            'origin'     => $allSourced
                 ? 'This invoice issued it.'
                 : 'It came from elsewhere on the client\'s account.',
+            'refundable' => count($goodwill) < count($credits),
+            'goodwill'   => implode(', ', $goodwill),
         ];
     }
 
@@ -463,10 +564,23 @@ class InvoiceEditController extends AbstractEditController
         $overpaymentTotal     = 0.0;
         $overpaymentRows      = [];
 
+        $onAccountSources     = [];
+
         if ($model->id && $model->client_id) {
             $availableCredits     = CreditNote::findAvailable($model->client_id);
             $appliedCredits       = CreditNote::findByAppliedInvoice($model->id);
             $availableCreditTotal = CreditNote::sumAvailable($model->client_id);
+
+            // Credit on account held on the client's other invoices, for
+            // Apply Credit (INVOICES.md, Credit on Account); drawing it
+            // issues a credit note, so only where credit notes ship.
+            if (Access::carries(Access::FEATURE_CREDIT_NOTES) && (float) ($model->balance_due ?? 0) > 0.004) {
+                $onAccountSources = CreditOnAccountService::sourcesFor(
+                    (int) $model->client_id,
+                    (int) $model->id,
+                    $model->effectiveCurrency()
+                );
+            }
         }
 
         if ($model->id) {
@@ -480,10 +594,10 @@ class InvoiceEditController extends AbstractEditController
                 $spokenFor[(int) $pending->refund_credit_note_id] = true;
             }
 
-            $credits = CreditNote::findBySourceInvoice(
-                $model->id,
-                CreditNote::STATUS_AVAILABLE
-            );
+            // The banner offers Refund on each row, so it lists the
+            // credits that are the client's money; a goodwill credit
+            // this invoice raised is in the Related Records panel.
+            $credits = CreditNote::findRefundableFrom((int) $model->id);
 
             foreach ($credits as $credit) {
                 if (isset($spokenFor[(int) $credit->id])) {
@@ -499,8 +613,29 @@ class InvoiceEditController extends AbstractEditController
             }
         }
 
+        // What applying a goodwill credit will do where it is more
+        // than this invoice owes, said in the Apply Credit window
+        // before it is done (CREDIT_NOTES.md, Two kinds of credit).
+        $creditNotices = [];
+        if (class_exists(CreditNoteService::class)) {
+            foreach ($availableCredits as $credit) {
+                $notice = CreditNoteService::splitNotice($credit, $model);
+                if ($notice !== null) {
+                    $creditNotices[(int) $credit->id] = $notice;
+                }
+            }
+        }
+
         return [
             'availableCredits'          => $availableCredits,
+            'creditNotices'             => $creditNotices,
+            'onAccountSources'          => $onAccountSources,
+            // Credit notes and credit on account together: everything
+            // Apply Credit can put on this invoice.
+            'applyCreditAvailableFormatted' => FormatUtils::currency(
+                $availableCreditTotal + array_sum(array_column($onAccountSources, 'amount')),
+                $model->effectiveCurrency()
+            ),
             'appliedCredits'            => $appliedCredits,
             'availableCreditTotal'      => $availableCreditTotal,
             'availableCreditFormatted'  => FormatUtils::currency($availableCreditTotal),
@@ -531,6 +666,7 @@ class InvoiceEditController extends AbstractEditController
                 'reference'       => (string) $credit->reference_number,
                 'status'          => (string) $credit->status,
                 'statusLabel'     => $credit->statusLabel(),
+                'goodwill'        => $credit->isGoodwill(),
                 'amountFormatted' => $credit->formattedAmount(),
                 'viewUrl'         => $credit->adminViewUrl(),
             ];

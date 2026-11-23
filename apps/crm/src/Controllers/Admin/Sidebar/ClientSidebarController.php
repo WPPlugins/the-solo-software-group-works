@@ -16,6 +16,7 @@ use TSSG\Works\Settings\Settings;
 use TSSG\Works\Settings\SettingKeys;
 use TSSG\Works\Crm\Controllers\Admin\Traits\ResolvesMeetingState;
 use TSSG\Works\Crm\Model\CreditNote;
+use TSSG\Works\Crm\Service\DocumentTax;
 use TSSG\Works\Controllers\Admin\Sidebar\AbstractSidebarController;
 
 /**
@@ -50,7 +51,7 @@ class ClientSidebarController extends AbstractSidebarController
     public function getData(): array
     {
         $multiCurrencyEnabled = Settings::bool(SettingKeys::MULTI_CURRENCY_ENABLED, false);
-        $taxEnabled           = Settings::bool(SettingKeys::TAX_ENABLED, true);
+        $taxEnabled           = DocumentTax::isEnabled();
         $creditNoteCount      = $this->model->id
             ? CreditNote::countForClient((int) $this->model->id)
             : 0;
@@ -63,6 +64,7 @@ class ClientSidebarController extends AbstractSidebarController
             'activity'               => $this->loadActivity(),
             'multiCurrencyEnabled'   => $multiCurrencyEnabled,
             'taxEnabled'             => $taxEnabled,
+            'taxRateOptions'         => array_column(DocumentTax::namedRates(), 'label', 'ref'),
             'billingPanelVisible'    => $multiCurrencyEnabled || $taxEnabled || $creditNoteCount > 0,
             'defaultCurrencyHeader'  => 'Use site default -- ('
                                         . Settings::defaultCurrency() . ') --',

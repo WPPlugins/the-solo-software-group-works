@@ -90,7 +90,7 @@
         $cancel.on('click', function () {
             if (state.running) {
                 state.cancelled = true;
-                $cancel.prop('disabled', true).text('Cancelling...');
+                window.TSSGAjax.busyLabel($cancel.prop('disabled', true), 'Cancelling...');
                 return;
             }
             abandon();

@@ -21,7 +21,10 @@
     <tr>
         @if($selectable ?? false)
             <th class="check-column">
-                <input type="checkbox" id="select-all" autocomplete="off">
+                <label class="tssg-select-all">
+                    <input type="checkbox" id="select-all" autocomplete="off">
+                    <span class="tssg-select-all__label">Select all</span>
+                </label>
             </th>
         @endif
 

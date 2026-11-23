@@ -12,6 +12,7 @@ use TSSG\Works\Data\MergeTags;
 use TSSG\Works\Data\PhoneFormats;
 use TSSG\Works\Data\PostalFormats;
 use TSSG\Works\Handlers\FileUploadHandler;
+use TSSG\Works\Handlers\MoveLayoutHandler;
 use TSSG\Works\Settings\Settings;
 use TSSG\Works\Settings\SettingKeys;
 use TSSG\Works\Utils\FormatUtils;
@@ -91,21 +92,10 @@ final class SharedAssets
 
         AssetConfig::script(
             'tssg-save-core', 'save-core.js',
-            ['jquery', 'tssg-validation', 'tssg-input-format']
+            ['jquery', 'tssg-validation', 'tssg-input-format', 'tssg-dom-core']
         );
 
-        // Shared collapsible-section capability for the
-        // Section component. JS no-ops on sections that
-        // are not marked collapsible, so this is safe to
-        // load globally.
-        AssetConfig::style(
-            'tssg-section-collapse', 'section-collapse.css',
-            ['tssg-components']
-        );
-        AssetConfig::script(
-            'tssg-section-collapse', 'section-collapse.js',
-            ['jquery']
-        );
+        self::sectionCollapse();
 
         // Interaction cores. Loaded across most edit pages
         // because they are referenced by enough consumers to
@@ -116,9 +106,12 @@ final class SharedAssets
             'tssg-form-modal', 'form-modal.js',
             ['jquery', 'tssg-admin-header', 'tssg-modal-swipe']
         );
+        // The per-line tax pass in integer cents, which the live
+        // totals share with the public proposal's live total.
+        AssetConfig::script('tssg-line-tax', 'line-tax.js', [], 'shared');
         AssetConfig::script(
             'tssg-totals-core', 'totals-core.js',
-            ['jquery', 'tssg-input-format', 'tssg-save-core']
+            ['jquery', 'tssg-input-format', 'tssg-save-core', 'tssg-line-tax']
         );
         AssetConfig::script(
             'tssg-notifier-dropdown', 'notifier-dropdown.js',
@@ -126,7 +119,7 @@ final class SharedAssets
         );
         AssetConfig::script(
             'tssg-date-preset', 'date-preset.js',
-            ['jquery']
+            ['jquery', 'tssg-dom-core']
         );
         AssetConfig::script(
             'tssg-contact-picker', 'contact-picker.js',
@@ -211,10 +204,61 @@ final class SharedAssets
     public static function searchableSelect(): void
     {
         AssetConfig::script(
-            'tssg-searchable-select', 'searchable-select.js'
+            'tssg-searchable-select', 'searchable-select.js',
+            ['jquery', 'tssg-ajax-core']
         );
     }
     
+    /**
+     * The collapse of a Section drawn with collapsible. The script
+     * does nothing on a section that is not marked, so a page may
+     * load it whether or not it folds anything.
+     */
+    public static function sectionCollapse(): void
+    {
+        AssetConfig::style(
+            'tssg-section-collapse', 'section-collapse.css',
+            ['tssg-components']
+        );
+        AssetConfig::script(
+            'tssg-section-collapse', 'section-collapse.js',
+            ['jquery']
+        );
+    }
+
+    /**
+     * A secret's field (x-tssg.secret-input): the saved line with its
+     * Replace, Remove and Cancel, and TSSGSecret for a page that posts
+     * its own key. The settings pages and the install wizard load it with the
+     * settings stack; a page that draws a secret outside them (a bank
+     * connection's key) calls it.
+     */
+    public static function secretInput(): void
+    {
+        AssetConfig::style(
+            'tssg-secret-input', 'secret-input.css',
+            ['tssg-components']
+        );
+        AssetConfig::script(
+            'tssg-secret-input', 'secret-input.js',
+            ['jquery', 'tssg-ajax-core']
+        );
+    }
+
+    /**
+     * The list framework's sheet for a phone alone: the card recipe
+     * (tssg-list-table--cards, LISTS.md, Cards on a phone) for a page
+     * that is no list and draws a table of its own at a desk, a
+     * settings tab's. At a desk the page keeps its own table; on a
+     * phone a row is core's card, where a table of four columns ran
+     * past the edge of its section. A page that is a list brings the
+     * sheet whole, through its own loader.
+     */
+    public static function listCards(): void
+    {
+        AssetConfig::style('tssg-lists', 'list.css', ['tssg-components'], 'admin', null, '(max-width: 782px)');
+    }
+
     public static function segmentedToggle(): void
     {
         AssetConfig::style(
@@ -225,6 +269,48 @@ final class SharedAssets
             'tssg-segmented-toggle', 'segmented-toggle.js',
             ['jquery']
         );
+    }
+
+    /**
+     * A card of a move (x-tssg.move-card), on the move page and on a
+     * page that draws one inside its own flow: the card's stylesheet
+     * and script, with the segmented toggle its questions are
+     * answered on.
+     */
+    public static function move(): void
+    {
+        self::segmentedToggle();
+
+        // A card on the move page is folded to its name and where it
+        // stands until a file is on it or a person opens it.
+        self::sectionCollapse();
+
+        // A file is drawn as the upload component's own tile, on the
+        // move page and on a card drawn alone.
+        self::fileUpload();
+
+        // A card's own panel may hold a list table, which is cards on
+        // a phone (ListAssets::load registers the sheet on a list
+        // page; a card is drawn on pages that are not one).
+        AssetConfig::style('tssg-lists', 'list.css', ['tssg-components']);
+
+        AssetConfig::style(
+            'tssg-move', 'move.css',
+            ['tssg-components', 'tssg-lists', 'tssg-segmented-toggle', 'tssg-section-collapse', 'tssg-file-upload']
+        );
+        AssetConfig::script(
+            'tssg-move', 'move.js',
+            ['jquery', 'tssg-ajax-core', 'tssg-dom-core', 'tssg-segmented-toggle', 'tssg-section-collapse']
+        );
+
+        // Read this file with AI, where the build carries it: paid,
+        // and stripped from the free build with its handler.
+        if (class_exists(MoveLayoutHandler::class)) {
+            AssetConfig::script(
+                'tssg-move-layout', 'move-layout.js',
+                ['jquery', 'tssg-ajax-core', 'tssg-move']
+            );
+        }
     }
 
     public static function amountField(): void

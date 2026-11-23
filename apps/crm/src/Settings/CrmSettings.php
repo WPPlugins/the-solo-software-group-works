@@ -6,7 +6,9 @@ namespace TSSG\Works\Crm\Settings;
 
 defined('ABSPATH') || exit;
 
+use TSSG\Works\Apps\Apps;
 use TSSG\Works\Bootstrap\Access;
+use TSSG\Works\Contracts\TaxRates;
 use TSSG\Works\Controllers\Admin\Abstract\AbstractEditController;
 use TSSG\Works\Crm\Components\DueDatePreset;
 use TSSG\Works\Crm\Model\AbstractProposal;
@@ -197,6 +199,9 @@ final class CrmSettings
     {
         return [
             'billingSettings'         => self::billingSettings(),
+            // Where the tax rate is kept when an app keeps named
+            // rates; null with core's one rate, the tab's own field.
+            'taxManagedAt'            => Apps::provider(TaxRates::class)?->managedAt(),
             // Settings only a paid module reads are drawn where the
             // build carries that module.
             'recurringCarried'        => Access::carries(Access::FEATURE_RECURRING),

@@ -26,6 +26,9 @@ use TSSG\Works\Apps\Apps;
  * wherever the section changes. Core's are:
  *   'main'     - Dashboard and Calendar, first in the nav
  *   'tools'    - Notifiers and Logs
+ * Reports is a core page core places in no bar: an app that has
+ * reports places tssg-reports in its own nav(), last before the
+ * tools (REPORTS.md), and an app without one shows no entry.
  * and the CRM's 'core' (Clients, Proposals, Jobs, Invoices),
  * 'features' (Campaigns, Surveys, Testimonials) and 'tools'
  * (Presets).
@@ -57,6 +60,7 @@ final class HeaderRegistry
     private const TITLE_ICONS = [
         'tssg-works'          => 'dashboard',
         'tssg-calendar'       => 'calendar',
+        'tssg-reports'        => 'report',
         'tssg-messaging-list' => 'message',
         'tssg-logs'           => 'log',
     ];

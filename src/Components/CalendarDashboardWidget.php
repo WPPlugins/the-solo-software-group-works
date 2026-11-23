@@ -30,9 +30,10 @@ use TSSG\Works\Utils\FormatUtils;
  *
  * An empty day says so and names what comes next.
  *
- * Self-resolving, like the feedback widget: the dashboard drops in
- * <x-tssg.calendar-dashboard-widget /> and the constructor reads
- * everything. One week window covers the projects and the day (the
+ * Self-resolving, like the feedback widget: the dashboard's calendar
+ * panel (partials.dashboard-calendar, DashboardController::calendar())
+ * drops in <x-tssg.calendar-dashboard-widget /> and the constructor
+ * reads everything. One week window covers the projects and the day (the
  * selected day always falls inside its own week), and one grouped
  * count gives the strip its dots; then the needs-log count, and the
  * team line or the next item only where they show: about six

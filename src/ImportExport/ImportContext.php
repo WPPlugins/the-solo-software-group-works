@@ -24,6 +24,12 @@ use TSSG\Works\Utils\Crypt;
  * Every write stamps touched, so a run that stops writing is
  * distinguishable from a live one: stage releases idle runs
  * instead of blocking new imports for the state TTL.
+ *
+ * A move stages several files at once, one to a card, and reads
+ * one at a time (MOVE.md, The loop): its state is created without
+ * the active marker, takes it while a card is being read
+ * (activate()) and gives it back when the reading ends (rest()),
+ * with the state kept for the reading that follows.
  */
 final class ImportContext
 {
@@ -35,10 +41,10 @@ final class ImportContext
     // -- Run state ----------------------------------------------------------
 
     /**
-     * Persist a new import run and mark it active.
-     * Returns the run token.
+     * Persist a new import run and mark it active, unless the
+     * caller keeps the marker for later. Returns the run token.
      */
-    public static function createState(array $state): string
+    public static function createState(array $state, bool $active = true): string
     {
         $token = Crypt::urlToken();
 
@@ -46,14 +52,37 @@ final class ImportContext
         $state['touched'] = time();
         $state['user_id'] = get_current_user_id();
         update_option(self::STATE_PREFIX . $token, $state, false);
-        update_option(self::ACTIVE_OPTION, $token, false);
+
+        if ($active) {
+            update_option(self::ACTIVE_OPTION, $token, false);
+        }
 
         return $token;
     }
 
+    /** Mark a run as the one that is running. */
+    public static function activate(string $token): void
+    {
+        update_option(self::ACTIVE_OPTION, $token, false);
+    }
+
+    /**
+     * Give the active marker back with the run's state kept, so
+     * another run may start and this one may be read again.
+     */
+    public static function rest(string $token): void
+    {
+        if (get_option(self::ACTIVE_OPTION) === $token) {
+            delete_option(self::ACTIVE_OPTION);
+        }
+    }
+
     /**
      * Read a run's state, or null when missing or expired.
-     * Expired state is cleared on read.
+     * Expired state is cleared on read, whoever reads it: the hourly
+     * cleanup reads every state with no user signed in, and until
+     * pass 5 of the security review the owner was asked first, so it
+     * cleared none it did not own, which was all of them.
      */
     public static function readState(string $token): ?array
     {
@@ -63,12 +92,12 @@ final class ImportContext
             return null;
         }
 
-        if (!self::ownedByCurrentUser($state)) {
+        if ((time() - (int) ($state['created'] ?? 0)) > self::TTL) {
+            self::clearState($token);
             return null;
         }
 
-        if ((time() - (int) ($state['created'] ?? 0)) > self::TTL) {
-            self::clearState($token);
+        if (!self::ownedByCurrentUser($state)) {
             return null;
         }
 
@@ -100,6 +129,64 @@ final class ImportContext
     {
         $state['touched'] = time();
         update_option(self::STATE_PREFIX . $token, $state, false);
+    }
+
+    /**
+     * The token of every run that has state, live or expired:
+     * CleanupImportFiles reads each to purge what a crashed run left,
+     * and statesOf() to find what one person still has waiting.
+     *
+     * @return list<string>
+     */
+    public static function tokens(): array
+    {
+        global $wpdb;
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+        $names = $wpdb->get_col($wpdb->prepare(
+            'SELECT option_name FROM %i WHERE option_name LIKE %s',
+            $wpdb->options,
+            $wpdb->esc_like(self::STATE_PREFIX) . '%'
+        ));
+
+        return array_map(
+            static fn($name): string => substr((string) $name, strlen(self::STATE_PREFIX)),
+            (array) $names
+        );
+    }
+
+    /**
+     * The runs a person staged and has not cleared, token => state,
+     * oldest first: what a page draws again after a reload, since a
+     * staged file outlives the page it was dropped on by a day. Only
+     * the person's own, and only what has not expired. Nothing is
+     * cleared here: this is read by a page on GET, which writes
+     * nothing, and the hourly cleanup takes what has expired.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public static function statesOf(int $userId): array
+    {
+        $states = [];
+
+        if ($userId <= 0) {
+            return $states;
+        }
+
+        foreach (self::tokens() as $token) {
+            $state = get_option(self::STATE_PREFIX . $token, null);
+
+            if (is_array($state)
+                && (int) ($state['user_id'] ?? 0) === $userId
+                && (time() - (int) ($state['created'] ?? 0)) <= self::TTL
+            ) {
+                $states[$token] = $state;
+            }
+        }
+
+        uasort($states, static fn(array $a, array $b): int => (int) ($a['created'] ?? 0) <=> (int) ($b['created'] ?? 0));
+
+        return $states;
     }
 
     /**
@@ -151,7 +238,12 @@ final class ImportContext
             return null;
         }
 
-        if (self::readState($token) === null) {
+        // Read directly, as idle() does: a run another operator owns is
+        // still a run. Through readState() it answered null for anyone
+        // but its owner and the marker was deleted, so a second admin's
+        // file was read beside the first (security pass 5, R4 P13).
+        $state = get_option(self::STATE_PREFIX . $token, null);
+        if (!is_array($state) || (time() - (int) ($state['created'] ?? 0)) > self::TTL) {
             delete_option(self::ACTIVE_OPTION);
             return null;
         }

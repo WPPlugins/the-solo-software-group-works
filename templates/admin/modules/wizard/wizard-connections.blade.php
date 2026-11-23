@@ -29,14 +29,14 @@
       $stripeSettings     (array)
       $stripeWebhookUrl   (string)
       $twilioCompose      (bool)   the build carries texting and the license covers it
-      $twilioSettings     (array)  sid / auth token / from phone
+      $twilioSettings     (array)  sid / from phone; the auth token is
+                                   read by x-tssg.setting-input itself
       $twilioSettingsUrl  (string)
       $aiCompose          (bool)
       $aiSovereign        (bool)
       $aiManagedPending   (bool)   disclosure not yet answered
       $aiKeysProvider     (string)
       $aiProviderOptions  (array)  slug => label
-      $aiKeys             (array)  slug => stored key
       $aiSettingsUrl      (string)
       $aiAppsCompose      (bool)    the build carries AI app connections
       $aiConnector        (array)   McpSettingsView::admin()
@@ -131,7 +131,6 @@
                             type="password"
                             name="settings[stripe_secret_key]"
                             :label="__('Secret Key', 'the-solo-software-group-works')"
-                            :value="$stripeSettings['stripe_secret_key']"
                             autosaveKey="stripe_secret_key"
                             placeholder="sk_live_..."
                         />
@@ -140,7 +139,6 @@
                             type="password"
                             name="settings[stripe_webhook_secret]"
                             :label="__('Webhook Signing Secret', 'the-solo-software-group-works')"
-                            :value="$stripeSettings['stripe_webhook_secret']"
                             autosaveKey="stripe_webhook_secret"
                             placeholder="whsec_..."
                             :description="__('From the webhook endpoint you create in the Stripe dashboard.', 'the-solo-software-group-works')"

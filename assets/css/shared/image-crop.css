@@ -70,6 +70,19 @@
 
 .tssg-image-crop-modal.is-ready .tssg-image-crop-mount { opacity: 1; }
 
+/* The mount is a stop for Tab (image-crop.js moves the photo or the
+   frame on the arrow keys). The stage clips anything drawn around the
+   mount, so keyboard focus rings the stage instead, on the card's
+   white, where the ring reads over a dark photo too. */
+.tssg-image-crop-mount:focus {
+    outline: none;
+}
+
+.tssg-image-crop-stage:has(> .tssg-image-crop-mount:focus-visible) {
+    outline: 2px solid var(--navy-mid);
+    outline-offset: 2px;
+}
+
 .tssg-image-crop-mount cropper-canvas {
     --theme-color: var(--navy);
 }

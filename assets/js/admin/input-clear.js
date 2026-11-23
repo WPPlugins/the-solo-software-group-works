@@ -14,6 +14,15 @@
  * Skips: textarea, select, checkbox -- these have their own
  * clear patterns (textarea has the corner buttons).
  *
+ * The button needs a wrapper around the input, and wrapping moves
+ * the input in the document, which takes focus from it. So an input
+ * is wrapped before anyone can be in it: on page load, and as it
+ * arrives for one added later (a line card, a redrawn region). One
+ * focused in the very task that added it (a new line's first field)
+ * is wrapped as that task ends and given its focus back; never from
+ * inside the focus event, where jQuery's own focus dispatch throws
+ * on a focus given again.
+ *
  * Requires: jQuery
  */
 
@@ -39,8 +48,12 @@
         let $wrap = $input.parent('.field-input-wrap');
 
         if (!$wrap.length) {
+            const focused = document.activeElement === $input[0];
+
             $input.wrap('<div class="field-input-wrap"></div>');
             $wrap = $input.parent('.field-input-wrap');
+
+            if (focused) $input[0].focus();
         }
 
         let $btn = $wrap.find('.field-clear-btn');
@@ -70,9 +83,17 @@
         $btn.toggleClass('is-visible', hasValue && focused);
     }
 
-    // Show on focus
+    // Show on focus. An input not wrapped yet is left to the end of
+    // the task: the observer wraps it there, or this does.
     $(document).on('focus', SELECTOR, function () {
-        updateVisibility($(this));
+        const $input = $(this);
+
+        if ($input.parent('.field-input-wrap').length) {
+            updateVisibility($input);
+            return;
+        }
+
+        window.setTimeout(function () { updateVisibility($input); }, 0);
     });
 
     // Update as user types
@@ -110,11 +131,26 @@
         $input.trigger('blur');
     });
 
-    // Init on page load
-    $(SELECTOR).each(function () {
-        if (shouldApply($(this))) {
-            getOrCreateButton($(this));
-        }
-    });
+    // Init on page load, then as inputs arrive
+    function prepare($inputs) {
+        $inputs.each(function () {
+            if (shouldApply($(this))) {
+                getOrCreateButton($(this));
+            }
+        });
+    }
+
+    prepare($(SELECTOR));
+
+    if (window.MutationObserver && document.body) {
+        new MutationObserver(function (records) {
+            records.forEach(function (record) {
+                $(record.addedNodes).each(function () {
+                    if (this.nodeType !== 1) return;
+                    prepare($(this).find(SELECTOR).addBack(SELECTOR));
+                });
+            });
+        }).observe(document.body, { childList: true, subtree: true });
+    }
 
 }(jQuery));

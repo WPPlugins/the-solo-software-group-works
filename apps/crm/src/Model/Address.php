@@ -260,7 +260,7 @@ final class Address extends AbstractModel implements RowScoped
         if (!empty($known) && !array_key_exists(strtoupper($v), $known)) {
             return ValidationError::warning(
                 'state',
-                'State code not recognised for the selected country -- saved anyway.'
+                'State code not recognized for the selected country -- saved anyway.'
             );
         }
 

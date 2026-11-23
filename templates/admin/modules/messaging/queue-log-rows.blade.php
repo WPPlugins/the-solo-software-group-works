@@ -26,7 +26,7 @@
                 {{ $row->formattedScheduledFor() }}
             </td>
 
-            <td class="column-send_rule"
+            <td class="column-send_rule tssg-card-wide"
                 data-label="Send Rule">
                 @if($row->isAutomated())
                     <span class="tssg-queue-auto-badge">Automated</span>
@@ -36,17 +36,17 @@
                 @endif
             </td>
 
-            <td class="column-recipient_id{{ $row->recipientType() ? ' tssg-recipient-' . $row->recipientType() : '' }}"
+            <td class="column-recipient_id tssg-card-start{{ $row->recipientType() ? ' tssg-recipient-' . $row->recipientType() : '' }}"
                 data-label="Recipient">
                 {{ $row->recipientLabel() }}
             </td>
 
-            <td class="column-subject_model"
+            <td class="column-subject_model tssg-card-end"
                 data-label="Source">
                 {{ $row->moduleLabel() }}
             </td>
 
-            <td class="column-channel"
+            <td class="column-channel tssg-card-aside"
                 data-label="Channel">
                 {{ $row->channelLabel() }}
             </td>

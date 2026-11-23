@@ -34,7 +34,11 @@
                     <span class="contact-block__chevron is-open" aria-hidden="true">
                         <span class="dashicons dashicons-arrow-right-alt2"></span>
                     </span>
-                    <span class="contact-block__label">Contact</span>
+                    <span class="contact-block__label"
+                          role="button"
+                          tabindex="0"
+                          aria-expanded="true"
+                          aria-controls="__BLOCK_ID__-body">Contact</span>
                 </div>
                 <div class="contact-block__header-right">
                     <button type="button"

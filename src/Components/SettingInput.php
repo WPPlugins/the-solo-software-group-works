@@ -7,6 +7,9 @@ namespace TSSG\Works\Components;
 defined('ABSPATH') || exit;
 
 use TSSG\Works\Vendor\Illuminate\View\Component;
+use TSSG\Works\Repository\SettingsRepository;
+use TSSG\Works\Settings\SettingKeys;
+use TSSG\Works\Settings\Settings;
 
 /**
  * Setting input field.
@@ -16,8 +19,13 @@ use TSSG\Works\Vendor\Illuminate\View\Component;
  * user settings tab (user-settings-save.js) by switching the
  * data attribute via the $saveAttr prop.
  *
- * Password types render with a Show/Hide toggle (setting-reveal.js)
- * so credentials like API keys can be visually verified after save.
+ * A password field is a secret's: it draws x-tssg.secret-input, which
+ * shows a saved key as its last four with Replace and never as a filled
+ * field (security pass 5, D7). The saved key is read here, from the
+ * setting the field saves, as x-tssg.setting-address reads its own
+ * keys, and never from a value handed in, so no caller can put a secret
+ * or a mask on the page. Whether the key may be removed from here, and
+ * by what name, is SettingKeys::REMOVABLE_SECRETS's.
  *
  * Props:
  *   name        - form name (e.g. "settings[stripe_secret_key]")
@@ -49,6 +57,9 @@ class SettingInput extends Component
     public string  $class;
     public string  $saveAttr;
     public bool    $required;
+    public bool    $secretSaved      = false;
+    public string  $secretEnds       = '';
+    public ?string $secretRemoveName = null;
 
     public function __construct(
         string  $name,
@@ -76,14 +87,23 @@ class SettingInput extends Component
         $this->class       = $class;
         $this->saveAttr    = $saveAttr;
         $this->required    = $required;
+
+        if ($this->isSecret()) {
+            $stored = $autosaveKey !== null && $saveAttr === 'autosave-key'
+                ? Settings::string($autosaveKey, '')
+                : '';
+
+            $this->value            = '';
+            $this->secretSaved      = $stored !== '';
+            $this->secretEnds       = SettingsRepository::lastFour($stored);
+            $this->secretRemoveName = $autosaveKey !== null && $saveAttr === 'autosave-key'
+                ? (SettingKeys::REMOVABLE_SECRETS[$autosaveKey] ?? null)
+                : null;
+        }
     }
 
-    /**
-     * Whether to render the Show/Hide toggle.
-     * Currently password type only - the field still autosaves
-     * normally; only the visual masking changes.
-     */
-    public function isRevealable(): bool
+    /** Whether the field is a secret's, drawn by x-tssg.secret-input. */
+    public function isSecret(): bool
     {
         return $this->type === 'password';
     }

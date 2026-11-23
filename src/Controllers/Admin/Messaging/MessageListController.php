@@ -59,6 +59,9 @@ class MessageListController extends AbstractListController
 
     protected function getColumns(): array
     {
+        // On a phone the card reads the title with whether it is on
+        // beside it, then the type and the category (LISTS.md, Cards
+        // on a phone).
         return [
             ['key' => 'title',          'label' => 'Title'],
             ['key' => 'type',           'label' => 'Type'],
@@ -67,6 +70,7 @@ class MessageListController extends AbstractListController
                 'key'      => 'trigger_active',
                 'label'    => 'Status',
                 'callback' => 'triggerStatusLabel',
+                'card'     => 'aside',
             ],
             ['key' => 'updated_at', 'label' => 'Updated'],
         ];

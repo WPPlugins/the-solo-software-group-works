@@ -41,4 +41,21 @@ final class WizardSteps
 
         return array_values(array_diff(self::KEYS, ['license']));
     }
+
+    /**
+     * The step a wizard's address asks for, when it is one of the
+     * wizard's own, else ''. wizard.js mirrors the open step into
+     * ?step=, so a reload returns to it. Read here for core's wizard
+     * and for an app's drawn on the same shell (INSTALL_WIZARD.md,
+     * The shell), each handing in its own keys.
+     *
+     * @param list<string> $keys
+     */
+    public static function requested(array $keys): string
+    {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only query parameter on a capability-gated admin page
+        $requested = sanitize_key($_GET['step'] ?? '');
+
+        return $requested !== '' && in_array($requested, $keys, true) ? $requested : '';
+    }
 }

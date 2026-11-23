@@ -11,7 +11,10 @@ use TSSG\Works\Crm\Repository\InvoiceLineItemRepository;
 
 /**
  * One row per line item, invoice header fields repeated so the
- * file pivots cleanly in a spreadsheet.
+ * file pivots cleanly in a spreadsheet. Each row ends with what the
+ * line was charged in tax (CRM_V2.md, section 11): whether it was
+ * taxed, at what percentage and how much. The three columns close
+ * the row so every earlier column keeps its place.
  */
 final class InvoiceLineItemsPreset extends InvoiceExportPreset
 {
@@ -30,7 +33,7 @@ final class InvoiceLineItemsPreset extends InvoiceExportPreset
         return [
             'Invoice Reference', 'Client', 'Issue Date', 'Status',
             'Item', 'Description', 'Quantity', 'Rate', 'Amount',
-            'Sort Order', 'Currency',
+            'Sort Order', 'Currency', 'Taxable', 'Tax Rate', 'Tax Amount',
         ];
     }
 
@@ -49,6 +52,9 @@ final class InvoiceLineItemsPreset extends InvoiceExportPreset
 
         foreach ($items as $item) {
             [$qty, $rate] = $this->quantityRate($item);
+            // Taxed is the switch and a rate: a taxable line on an
+            // invoice that carries no rate was charged nothing.
+            $taxed = !empty($item->taxable) && (float) ($item->tax_rate ?? 0) > 0;
 
             yield [
                 (string) $invoice->reference_number,
@@ -62,6 +68,9 @@ final class InvoiceLineItemsPreset extends InvoiceExportPreset
                 $this->money($item->amount),
                 (string) (int) ($item->sort_order ?? 0),
                 (string) ($invoice->currency ?? ''),
+                $this->yesNo($taxed ? 1 : 0),
+                $taxed ? $this->percent($item->tax_rate) : '',
+                $this->money($taxed ? $item->tax_amount : 0),
             ];
         }
     }

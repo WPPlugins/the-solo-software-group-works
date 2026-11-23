@@ -148,11 +148,19 @@ abstract class AbstractPublicController
     {
         $value = get_query_var(static::queryVar(), '');
 
+        // Cleaned first, then asked whether anything is left. A value
+        // of one space, or an array, is not empty as it arrives and is
+        // empty once cleaned, and an empty token is no token: a lookup
+        // on '' reads as "the column is null" (Utils\Filter), which
+        // found the newest contact with no link pending and drew its
+        // page for whoever asked.
+        $value = is_string($value) ? sanitize_text_field($value) : '';
+
         if ($value === '') {
             return;
         }
 
-        static::handle(sanitize_text_field($value));
+        static::handle($value);
         exit;
     }
 
@@ -263,6 +271,7 @@ abstract class AbstractPublicController
         // Public pages reflect mutable state (accepted, expired) so they
         // must never be served from a cache.
         nocache_headers();
+        self::guardHeaders();
 
         PublicAssets::base();
         // The page config, with the AJAX nonce, prints once ahead of
@@ -298,6 +307,7 @@ abstract class AbstractPublicController
         string $contentType
     ): void {
         nocache_headers();
+        header('X-Content-Type-Options: nosniff');
         header('Content-Type: ' . $contentType . '; charset=utf-8');
         header('Content-Disposition: attachment; filename="' . $filename . '"');
         header('Content-Length: ' . strlen($content));
@@ -338,11 +348,29 @@ abstract class AbstractPublicController
         }
 
         status_header(200);
+        header('X-Content-Type-Options: nosniff');
         header('Content-Type: ' . $contentType . '; charset=utf-8');
         header('Content-Disposition: ' . $disposition);
         header('Content-Length: ' . strlen($content));
 
         self::writeOutput($content);
+    }
+
+    /**
+     * The three headers every public page answers with. The type it
+     * declares is the type it is (nosniff). Its address is its
+     * credential, the token in the path, so a link followed off the
+     * page to another site carries no Referer (same-origin). And the
+     * page is drawn in this site's own frames only, the admin's
+     * preview among them, never inside another site's
+     * (SAMEORIGIN), where a press could be led. A download carries
+     * the first alone.
+     */
+    private static function guardHeaders(): void
+    {
+        header('X-Content-Type-Options: nosniff');
+        header('Referrer-Policy: same-origin');
+        header('X-Frame-Options: SAMEORIGIN');
     }
 
     /**

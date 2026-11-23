@@ -10,6 +10,7 @@ use Throwable;
 use TSSG\Works\Apps\Apps;
 use TSSG\Works\Bootstrap\Access;
 use TSSG\Works\ImportExport\CalendarExportService;
+use TSSG\Works\Reports\ReportExportService;
 use TSSG\Works\Utils\Crypt;
 use TSSG\Works\Utils\Log;
 
@@ -52,8 +53,12 @@ use TSSG\Works\Utils\Log;
  *           own calendar as .ics is CAP_FIELD, since every staff
  *           member downloads their own schedule; the single-client
  *           vCard download is CAP_CORE (the button sits on the
- *           client view every role can open). Fails closed:
- *           anything not exactly one of those shapes is admin-only.
+ *           client view every role can open). A report's download
+ *           takes the report's own tier, which its exporter answers
+ *           (capabilityFor()) and then checks again with the app
+ *           grant and the license as it runs the report. Fails
+ *           closed: anything not exactly one of those shapes is
+ *           admin-only.
  *
  * Every emitted cell passes CellSanitizer inside the writers, so
  * a client name starting with = can never execute as a formula
@@ -145,6 +150,18 @@ class ExportStreamHandler extends AbstractPublicAjaxHandler
             Log::debug('[ExportStreamHandler] ' . get_class($e) . ': ' . $e->getMessage());
 
             if (!headers_sent()) {
+                // An exporter that restates a check of its own says
+                // which answer a failure is in the exception's code:
+                // 403 for a person it refuses, 404 for a thing that
+                // is not there. Anything else is a request it could
+                // not make sense of.
+                if ($e->getCode() === 403) {
+                    wp_die(esc_html($e->getMessage()), 'Not allowed', ['response' => 403]);
+                }
+                if ($e->getCode() === 404) {
+                    wp_die(esc_html($e->getMessage()), 'Not found', ['response' => 404]);
+                }
+
                 wp_die(
                     esc_html($e->getMessage()),
                     'Export failed',
@@ -195,7 +212,7 @@ class ExportStreamHandler extends AbstractPublicAjaxHandler
             // is no session. Mint already refused a shape the
             // owner could not perform; this catches a role change
             // inside the token's lifetime.
-            if (!user_can($owner, self::requiredCapability($params))) {
+            if (!self::mayExport($params, (int) $owner)) {
                 wp_die(
                     'You do not have permission to export this data.',
                     'Not allowed',
@@ -216,7 +233,7 @@ class ExportStreamHandler extends AbstractPublicAjaxHandler
         // read, then narrowed to the export keys.
         $params = self::whitelist(map_deep(wp_unslash($_GET), 'sanitize_text_field'));
 
-        if (!current_user_can(self::requiredCapability($params))) {
+        if (!self::mayExport($params, get_current_user_id())) {
             wp_die('You do not have permission to export this data.', 'Not allowed', ['response' => 403]);
         }
 
@@ -224,12 +241,44 @@ class ExportStreamHandler extends AbstractPublicAjaxHandler
     }
 
     /**
+     * Whether a person may make an export: its tier
+     * (requiredCapability()) and the grant of the app its exporter
+     * belongs to. The handler sits on the public base, where the
+     * dispatch's own grant check never runs, so the grant is asked
+     * here, at the mint, at the token's read and at the nonce's.
+     * Every export but two is a Works Admin's, who holds every app;
+     * the one it matters for is the single client's vCard, which a
+     * Works User with Books and not the CRM downloaded for any client
+     * id until pass 5.
+     */
+    private static function mayExport(array $params, int $userId): bool
+    {
+        if ($userId <= 0 || !user_can($userId, self::requiredCapability($params))) {
+            return false;
+        }
+
+        $exporter = self::exporter((string) ($params['dataset'] ?? ''));
+
+        return $exporter === null || Apps::holds($exporter, $userId);
+    }
+
+    /**
      * CAP_FIELD for a person's own calendar, CAP_CORE for the
      * single-client vCard; every other shape CAP_ADMIN, including
-     * any other calendar scope or format.
+     * any other calendar scope or format. One rule beside those: an
+     * exporter that declares capabilityFor(array $params) answers for
+     * its own dataset, which is how a report's download follows the
+     * report (ReportExportService). An exporter that declares none
+     * keeps the admin tier.
      */
     private static function requiredCapability(array $params): string
     {
+        $exporter = self::exporter((string) ($params['dataset'] ?? ''));
+
+        if ($exporter !== null && method_exists($exporter, 'capabilityFor')) {
+            return (string) $exporter::capabilityFor($params);
+        }
+
         if (($params['dataset'] ?? '') === 'calendar') {
             return ($params['scope'] ?? '') === 'own' && ($params['format'] ?? '') === 'ics'
                 ? Access::CAP_FIELD
@@ -347,6 +396,7 @@ class ExportStreamHandler extends AbstractPublicAjaxHandler
     /** Core's datasets; each installed app's exportPresets() add theirs. */
     private const EXPORTERS = [
         'calendar' => CalendarExportService::class,
+        'report'   => ReportExportService::class,
     ];
 
     /** The exporter class a dataset streams through, or null for a dataset nothing exports. */
@@ -385,7 +435,7 @@ class ExportStreamHandler extends AbstractPublicAjaxHandler
             return '';
         }
 
-        if (!user_can($owner, self::requiredCapability(self::whitelist($params)))) {
+        if (!self::mayExport(self::whitelist($params), $owner)) {
             Log::debug('[ExportStreamHandler] mint refused for user ' . $owner);
 
             return '';

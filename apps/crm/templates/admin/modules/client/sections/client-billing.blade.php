@@ -30,6 +30,19 @@
             hint="This client is tax exempt" />
     @endif
 
+    {{-- A rate of the client's own (a client in another
+         jurisdiction), where rates are named. Left on the default,
+         the client's documents start at the business default. --}}
+    @if($taxEnabled && $taxRateOptions !== [])
+        <x-tssg.select
+            :model="$model"
+            name="tax_rate_ref"
+            label="Tax Rate"
+            header="Use the default rate"
+            :options="$taxRateOptions"
+            hint="New invoices and proposals for this client start at this rate." />
+    @endif
+
     {{-- Credit notes for this client --}}
     @if(($creditNoteCount ?? 0) > 0)
         <p class="tssg-billing-credit-link">

@@ -9,11 +9,15 @@
     clones when the admin clicks Remove on a settings-mode
     upload.
 
+    The prompt is the zone's control from a keyboard, since a drop
+    needs a pointer: file-upload.js opens the picker on Enter or
+    Space, as a click on the zone does.
+
     Variables:
       $multiple  bool   whether the field accepts multiple files
 --}}
 
-<div class="upload-prompt">
+<div class="upload-prompt" role="button" tabindex="0">
     <span class="dashicons dashicons-upload"></span>
     <p class="upload-text">
         <strong>Click to upload</strong> or drag and drop

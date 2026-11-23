@@ -6,6 +6,7 @@ namespace TSSG\Works\Model;
 
 defined('ABSPATH') || exit;
 
+use TSSG\Works\ImportExport\Move\ImportLinks;
 use TSSG\Works\Repository\AbstractRepository;
 use TSSG\Works\Repository\MessageQueueRepository;
 use TSSG\Works\Service\CalendarReconciler;
@@ -18,6 +19,7 @@ use TSSG\Works\Utils\FormatUtils;
 use TSSG\Works\Utils\ValidationError;
 use TSSG\Works\Utils\Crypt;
 use TSSG\Works\Utils\Log;
+use TSSG\Works\Utils\Lock;
 use TSSG\Works\Crm\Model\AbstractClient;
 
 
@@ -41,7 +43,8 @@ use TSSG\Works\Crm\Model\AbstractClient;
  *     restoreById() goes through restore(), forceDelete()
  *     removes files and queued rows, then the calendar entries
  *     of the record and of the children its delete cascades to,
- *     and re-declares the children it leaves with a NULL key
+ *     and re-declares the children it leaves with a NULL key,
+ *     and takes the record's name out of a move's record of it
  */
 abstract class AbstractModel
 {
@@ -58,6 +61,10 @@ abstract class AbstractModel
      * points at.
      */
     protected static ?string $calendarParentColumn = null;
+
+    /** Seconds promoteFromStored()'s lock may be held, and may be waited for. */
+    private const PROMOTE_LOCK_TTL  = 30;
+    private const PROMOTE_LOCK_WAIT = 5;
 
     protected array $attributes = [];
     protected array $original   = [];
@@ -150,6 +157,30 @@ abstract class AbstractModel
     }
 
     /**
+     * Of a row of column values ready to persist, the ones an UPDATE
+     * writes: those that moved since the record was loaded or last
+     * saved, and any the loaded row never carried or toArray() made
+     * up. A column that did not move stays out of the statement, so
+     * a save cannot put back a value another request changed after
+     * this one read the row (AUTOSAVE.md, Two saves at once).
+     */
+    public function changedColumns(array $data): array
+    {
+        $changed = [];
+
+        foreach ($data as $column => $value) {
+            if (!array_key_exists($column, $this->original)
+                || !array_key_exists($column, $this->attributes)
+                || $this->attributes[$column] !== $this->original[$column]
+            ) {
+                $changed[$column] = $value;
+            }
+        }
+
+        return $changed;
+    }
+
+    /**
      * Whether the field already holds this sanitized value, so
      * writing it would change nothing.
      *
@@ -188,6 +219,21 @@ abstract class AbstractModel
     {
         $val = $this->attributes['deleted_at'] ?? null;
         return $val !== null && $val !== '0000-00-00 00:00:00';
+    }
+
+    /**
+     * Whether this draft is one somebody is meant to come back to,
+     * so the daily cleanup of abandoned drafts passes it over. No
+     * draft is by default: one left unfinished for a day is an
+     * abandoned form. A model answers true for a draft that waits on
+     * purpose (Books' copy of a repeat held for review, an expense
+     * the assistant drafted), which until pass 5 of the security
+     * review was deleted with the abandoned ones a day after it was
+     * made, and the bill it stood for never existed.
+     */
+    public function isKeptDraft(): bool
+    {
+        return false;
     }
 
     /**
@@ -776,6 +822,31 @@ abstract class AbstractModel
      * softDelete() reports true on a row that was already in the
      * trash; the cancel and the forget are then no-ops.
      */
+    /**
+     * Why this record may not be deleted, as the sentence the person
+     * reads, or null when it may (LISTS.md, Bulk Actions Bar). The list
+     * handler answers with it before a delete; a model that refuses
+     * checks it in its own delete() too.
+     */
+    public function deleteRefusal(): ?string
+    {
+        return null;
+    }
+
+    /**
+     * Why the generic autosave may not change this record as it stands,
+     * as the sentence the person reads, or null when it may
+     * (ModelSaveHandler asks it before it reads the field). A record
+     * whose page draws it read-only answers here, so a save aimed at
+     * it by id is refused as its page is: Books' archived accounts,
+     * vendors, bank accounts, tax agencies and rates (security pass 5,
+     * R2 K5, R3 N7).
+     */
+    public function fieldSaveRefusal(): ?string
+    {
+        return null;
+    }
+
     public function delete(): bool
     {
         $deleted = $this->repo()?->softDelete($this->id) ?? false;
@@ -854,7 +925,10 @@ abstract class AbstractModel
      * Hard delete. Files and queued messages are dealt with while
      * the row still exists; the calendar entries only once the
      * delete has gone through, so a refused delete leaves the
-     * record on the calendar.
+     * record on the calendar. A record a move brought in then loses
+     * its name in the record of that move and keeps its key there, so
+     * no name outlives the record and the row is not brought in
+     * again unasked (MOVE.md, The record).
      */
     public function forceDelete(): bool
     {
@@ -865,6 +939,7 @@ abstract class AbstractModel
 
         if ($deleted) {
             $this->cascadeForgetCalendar();
+            ImportLinks::forget(static::class, (int) $this->id);
         }
 
         return $deleted;
@@ -1108,6 +1183,54 @@ abstract class AbstractModel
         $this->save();
 
         return !$this->isDraft();
+    }
+
+    /**
+     * Promote a draft on what its row holds now, not on what this
+     * object read before it saved. Two saves of one draft that
+     * overlap each read the row without the other's field, so neither
+     * finds the criteria met, though the row meets them once both
+     * have landed; the record then stayed a draft and the cleanup
+     * took it a day later (AUTOSAVE.md, Two saves at once).
+     *
+     * The row is read again and taken as this object's state. When
+     * it is ready the promotion runs under a lock and from a second
+     * read, so of two requests that arrive here together one
+     * promotes, through save() and every hook a promotion fires, and
+     * the other finds it done. True when the record is no longer a
+     * draft.
+     */
+    public function promoteFromStored(): bool
+    {
+        if (!$this->isDraft() || !$this->id) {
+            return !$this->isDraft();
+        }
+
+        if (!$this->reload() || !$this->isDraft()) {
+            return !$this->isDraft();
+        }
+        if (!$this->meetsMinimumCriteria()) {
+            return false;
+        }
+
+        $lock = 'tssg_works_promote_' . md5(static::class . ':' . (int) $this->id);
+        if (!Lock::acquire($lock, self::PROMOTE_LOCK_TTL, self::PROMOTE_LOCK_WAIT)) {
+            return false;
+        }
+
+        try {
+            return $this->reload() && $this->promoteIfReady();
+        } finally {
+            Lock::release($lock);
+        }
+    }
+
+    /** Take the row as stored for this object's state; false, and nothing changed, when it is gone. */
+    private function reload(): bool
+    {
+        $row = static::repo()?->findRaw((int) $this->id);
+
+        return is_array($row) && $this->load($row);
     }
 
     /**

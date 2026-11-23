@@ -30,6 +30,12 @@
                 :selected="$result->filters->getValue('is_recurring', '')"
                 placeholder="All Types" />
         @endif
+        {{-- The invoices still owed, by days past their due date:
+             the buckets an aging report reads (CRM_V2.md 8). --}}
+        <x-tssg.filter-dropdown name="due_range" label="Due"
+            :options="$filterOptions['due_range'] ?? []"
+            :selected="$result->filters->getValue('due_range', '')"
+            placeholder="Any Due Date" />
         <x-tssg.filter-dropdown name="created_at_range" label="Date Created"
             :options="$filterOptions['created_at_range'] ?? []"
             :selected="$result->filters->getValue('created_at_range', '')"

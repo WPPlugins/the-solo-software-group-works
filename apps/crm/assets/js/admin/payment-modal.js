@@ -71,7 +71,10 @@ jQuery(function ($) {
         $amount.val(balance > 0 ? balance.toFixed(2) : '');
         $amount.attr('max', balance.toFixed(2));
         $balanceHint.text('Balance due: ' + TSSGFormat.fmtCurrency(balance));
-        $date.val(new Date().toISOString().split('T')[0]);
+        // The site's day, as the server gives it. The browser's UTC
+        // day is tomorrow through an evening west of Greenwich, and
+        // this date is the one the payment is counted on.
+        $date.val($date.attr('data-today') || '');
     }
 
     // Mode-dependent chrome. Re-run after any busy(false), since

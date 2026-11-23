@@ -12,9 +12,11 @@ use TSSG\Works\Utils\UploadProtection;
 /**
  * Hourly purge of import leftovers: staged files, .norm encoding
  * siblings, and .report sidecars older than 24 hours under the
- * private imports directory, plus any expired run-state options
- * a crashed or abandoned run left behind. finalize handles the
- * normal path; this covers the wizard that never returned.
+ * private imports directory, and a working folder of the same age
+ * (an app's, such as Books' accountant package, built there so this
+ * purge reaches it), plus any expired run-state options a crashed or
+ * abandoned run left behind. finalize handles the normal path; this
+ * covers the wizard that never returned.
  */
 class CleanupImportFiles extends AbstractTask
 {
@@ -51,9 +53,23 @@ class CleanupImportFiles extends AbstractTask
         $cutoff  = time() - self::MAX_AGE_SECONDS;
 
         foreach ((array) glob($dir . '/*') as $path) {
-            if (is_file($path) && filemtime($path) < $cutoff) {
+            if (!is_string($path) || filemtime($path) >= $cutoff) {
+                continue;
+            }
+
+            if (is_file($path)) {
                 wp_delete_file($path);
                 $removed++;
+            } elseif (is_dir($path)) {
+                foreach ((array) glob($path . '/*') as $inner) {
+                    if (is_string($inner) && is_file($inner)) {
+                        wp_delete_file($inner);
+                    }
+                }
+                // A folder that is still not empty stays for the next run.
+                if ((glob($path . '/*') ?: []) === [] && rmdir($path)) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- an empty folder in the plugin's private imports directory, emptied by wp_delete_file() above; WP_Filesystem can ask for credentials a cron run has no one to give
+                    $removed++;
+                }
             }
         }
 
@@ -66,22 +82,12 @@ class CleanupImportFiles extends AbstractTask
      */
     private static function purgeState(): int
     {
-        global $wpdb;
-
-        // The prefix is the one ImportContext writes, so a rename
-        // there cannot leave this purge matching nothing again.
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-        $rows = $wpdb->get_col($wpdb->prepare(
-            'SELECT option_name FROM %i WHERE option_name LIKE %s',
-            $wpdb->options,
-            $wpdb->esc_like(ImportContext::STATE_PREFIX) . '%'
-        ));
-
         $removed = 0;
 
-        foreach ((array) $rows as $name) {
-            $token = substr((string) $name, strlen(ImportContext::STATE_PREFIX));
-
+        // The tokens are ImportContext's own to list, by the prefix
+        // it writes, so a rename there cannot leave this purge
+        // matching nothing again.
+        foreach (ImportContext::tokens() as $token) {
             if (ImportContext::readState($token) === null) {
                 $removed++;
             }

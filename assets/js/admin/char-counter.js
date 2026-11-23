@@ -5,15 +5,19 @@
  * Live character counter for textareas.
  *
  * Finds all .tssg-char-counter elements and binds to their target
- * textarea (matched by data-target -> textarea's data-field attribute).
+ * textarea (matched by data-target -> textarea's data-field attribute,
+ * or by data-selector for a field that is not a model field).
  *
  * Status classes applied to the counter based on length thresholds:
  *   (none)   under warn limit
  *   is-warn  at or over warn, under max
  *   is-over  at or over max
+ *   is-near  at or over data-near (warn when absent); a counter that
+ *            carries is-quiet stays hidden until then
  *
  * Segment count is shown for SMS (160 chars per segment) once length
- * exceeds the warn threshold.
+ * exceeds the warn threshold, unless data-segments is "0", the shape
+ * for a field with one hard limit.
  *
  * Requires: jQuery
  */
@@ -23,9 +27,12 @@
 
     function initCounter($counter) {
         var target    = $counter.data('target');
+        var selector  = $counter.data('selector');
         var warn      = parseInt($counter.data('warn'), 10) || 160;
         var max       = parseInt($counter.data('max'),  10) || 1600;
-        var $textarea = $('[data-field="' + target + '"]');
+        var near      = parseInt($counter.data('near'), 10) || warn;
+        var segments  = String($counter.data('segments')) !== '0';
+        var $textarea = selector ? $(selector) : $('[data-field="' + target + '"]');
         if (!$textarea.length) return;
 
         var $current = $counter.find('.tssg-char-current');
@@ -40,8 +47,9 @@
             } else if (len >= warn) {
                 $counter.addClass('is-warn');
             }
+            $counter.toggleClass('is-near', len >= near);
 
-            updateSegments(len);
+            if (segments) updateSegments(len);
         }
 
         function updateSegments(len) {

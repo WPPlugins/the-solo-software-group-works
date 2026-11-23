@@ -215,6 +215,17 @@
         closeDisclosure(APP_GRID_SEL);
     }
 
+    // The room the open menu has: from where it hangs to the foot of
+    // the screen, less a margin. The menu scrolls inside that height
+    // (header.css), so its last rows are in reach on any phone.
+    function fitNavMenu() {
+        const menu = document.querySelector(NAV_MENU_SEL + ' .tssg-nav-menu-dropdown');
+        if (!menu) return;
+
+        const room = Math.max(160, window.innerHeight - menu.getBoundingClientRect().top - 8);
+        menu.style.setProperty('--tssg-menu-room', room + 'px');
+    }
+
     $(function () {
         resetDisclosures();
 
@@ -222,7 +233,24 @@
             if (!this.open) {
                 closeDisclosure(ACCOUNT_SEL);
                 closeDisclosure(APP_GRID_SEL);
+                return;
             }
+
+            fitNavMenu();
+        });
+
+        // The account row opens in place at the foot of the menu:
+        // bring what it opened into view inside the menu's scroll.
+        // A details' toggle does not bubble, so it is bound on the
+        // row itself.
+        $(NAV_MENU_SEL).find(ACCOUNT_SEL).on('toggle', function () {
+            if (this.open && this.scrollIntoView) {
+                this.scrollIntoView({ block: 'nearest' });
+            }
+        });
+
+        $(window).on('resize orientationchange', function () {
+            if ($(NAV_MENU_SEL).is('[open]')) fitNavMenu();
         });
 
         $('#tssg-admin-header').on('click', '[data-app-grid-close]', function () {
@@ -262,61 +290,55 @@
     // hands back the old DOM, so pageshow clears it.
 
     const PENDING_SEL = '.tssg-add-new-btn--direct, '
-        + '.tssg-add-new-option, '
-        + '.tssg-context-done-btn';
+        + '.tssg-add-new-option';
 
-    // The back link marks itself, and only when it leaves this tab:
-    // a modified click opens a new one and the page stays put.
-    const BACK_SEL = '.tssg-context-back';
+    // The back link and Done are real links, so a modified or middle
+    // click keeps its native new-tab behaviour. A plain click asks the
+    // page first (tssg:before-leave, which a page cancels to hold the
+    // person, as the account page does while an account has no name),
+    // then waits for the page's saves and marks the control while it
+    // leaves this tab.
+    const LEAVE_SEL = '.tssg-context-back, #tssg-header-done-btn';
 
     $(document).on('click', PENDING_SEL, function () {
         $(this).addClass('is-pending');
     });
 
     // Leaving an autosave page waits for its saves: a typed value is
-    // still in its debounce, or a request is still out. whenIdle()
-    // sends the first and waits for both. A page without save-core
-    // has nothing to wait for and leaves at once.
+    // still in its debounce, or a request is still out. beforeLeave()
+    // sends the first, waits for both, then sends the page's parting
+    // request if it has one. A page without save-core has nothing to
+    // wait for and leaves at once.
     function afterSaves(go) {
         const save = window.TSSGSave;
 
-        if (save && typeof save.whenIdle === 'function') {
-            save.whenIdle().always(go);
+        if (save && typeof save.beforeLeave === 'function') {
+            save.beforeLeave().always(go);
             return;
         }
 
         go();
     }
 
-    // Done is a button rather than a link, so that it matches every
-    // other action on the context row and stays clear of wp-admin's
-    // anchor styling. Navigation is ours to perform.
-    $(document).on('click', '#tssg-header-done-btn', function () {
-        const url = $(this).attr('data-done-url');
-
-        if (url) {
-            afterSaves(function () { window.location.href = url; });
-        }
-    });
-
-    // The back link is a real link, so a modified or middle click
-    // keeps its native new-tab behaviour. A plain click on a page
-    // that autosaves waits for its saves first.
-    $(document).on('click', BACK_SEL, function (e) {
-        const save = window.TSSGSave;
+    $(document).on('click', LEAVE_SEL, function (e) {
         const href = $(this).attr('href');
 
-        if (!href || !save || typeof save.whenIdle !== 'function') return;
+        if (!href) return;
         if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 
         e.preventDefault();
+
+        const leave = $.Event('tssg:before-leave', { href: href });
+        $(this).trigger(leave);
+        if (leave.isDefaultPrevented()) return;
+
         $(this).addClass('is-pending');
 
         afterSaves(function () { window.location.href = href; });
     });
 
     $(window).on('pageshow', function () {
-        $(PENDING_SEL + ', ' + BACK_SEL).removeClass('is-pending');
+        $(PENDING_SEL + ', ' + LEAVE_SEL).removeClass('is-pending');
     });
 
     // ---------------------------------------------------------------
@@ -683,7 +705,7 @@
             onConfirm: function () {
                 const $label = $btn.find('.tssg-context-action-label');
                 $btn.prop('disabled', true);
-                $label.text('Sending...');
+                window.TSSGAjax.busyLabel($label, 'Sending...');
 
                 TSSGAjax.post('tssg_bulk_resend', { ids: [id] }, { silentFail: true })
                     .done(function (d) {

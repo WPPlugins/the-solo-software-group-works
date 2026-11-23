@@ -2,8 +2,13 @@
 {{-- templates/admin/components/list-display.blade.php --}}
 {{-- Copyright (c) 2026 The Solo Software Group --}}
 
+{{-- Every list on the stack is a table at desktop widths and one
+     card a row on a phone (tssg-list-table--cards, list.css). A list
+     the person only reads (ListDisplay::readOnly()) draws no
+     selection column. --}}
+
 <div class="tssg-list-table-wrapper">
-    <table class="tssg-list-table"
+    <table class="tssg-list-table tssg-list-table--cards{{ $readOnly() ? ' tssg-list-table--readonly' : '' }}"
            id="tssg-list-table"
            data-model-class="{{ $modelClass }}"
            @if($isStandard())

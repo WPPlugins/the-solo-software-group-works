@@ -98,11 +98,7 @@ final class JobTaskHandler extends AbstractLineItemHandler
     private static function toggle(): array
     {
         $taskId = self::requireInt('task_id');
-
-        $task = JobTask::find($taskId);
-        if (!$task) {
-            throw new AjaxException('Task not found.', 404);
-        }
+        $task   = self::loadTask($taskId);
 
         $task->toggleComplete();
 
@@ -139,11 +135,7 @@ final class JobTaskHandler extends AbstractLineItemHandler
     private static function complete(): array
     {
         $taskId = self::requireInt('task_id');
-
-        $task = JobTask::find($taskId);
-        if (!$task) {
-            throw new AjaxException('Task not found.', 404);
-        }
+        $task   = self::loadTask($taskId);
 
         $task->markComplete();
 
@@ -175,10 +167,13 @@ final class JobTaskHandler extends AbstractLineItemHandler
     private static function completeAndNotify(): array
     {
         $taskId = self::requireInt('task_id');
+        $task   = self::loadTask($taskId);
 
-        $task = JobTask::find($taskId);
-        if (!$task) {
-            throw new AjaxException('Task not found.', 404);
+        // A finished task moved its completion stamp and mailed the
+        // client again; its row offers Send to client for a second
+        // notice (security pass 5, R8a by hand).
+        if ($task->isCompleted()) {
+            throw new AjaxException('This task is complete already. Use Send to client to send it again.');
         }
 
         $task->markComplete();
@@ -217,11 +212,7 @@ final class JobTaskHandler extends AbstractLineItemHandler
     private static function sendToClient(): array
     {
         $taskId = self::requireInt('task_id');
-
-        $task = JobTask::find($taskId);
-        if (!$task) {
-            throw new AjaxException('Task not found.', 404);
-        }
+        $task   = self::loadTask($taskId);
 
         if (!$task->isCompleted()) {
             throw new AjaxException(
@@ -256,11 +247,7 @@ final class JobTaskHandler extends AbstractLineItemHandler
     private static function reopen(): array
     {
         $taskId = self::requireInt('task_id');
-
-        $task = JobTask::find($taskId);
-        if (!$task) {
-            throw new AjaxException('Task not found.', 404);
-        }
+        $task   = self::loadTask($taskId);
 
         $task->reopen();
 
@@ -289,5 +276,16 @@ final class JobTaskHandler extends AbstractLineItemHandler
     private static function resolveJob(int $jobId): Project|Service|null
     {
         return Project::find($jobId) ?? Service::find($jobId);
+    }
+
+    /** The task, unless it or its job is in the trash (JobTask::inTrash()). */
+    private static function loadTask(int $taskId): JobTask
+    {
+        $task = JobTask::find($taskId);
+        if (!$task || $task->inTrash()) {
+            throw new AjaxException('Task not found.', 404);
+        }
+
+        return $task;
     }
 }

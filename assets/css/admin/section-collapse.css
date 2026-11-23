@@ -37,3 +37,17 @@
 .section.is-collapsible.is-collapsed > .section-body {
     display: none;
 }
+
+/* The title is the button that toggles the section
+ * (section-collapse.js): it keeps the title's own look,
+ * and shows where the keyboard is.
+ */
+.section-title-toggle {
+    all: unset;
+    cursor: pointer;
+}
+
+.section-title-toggle:focus-visible {
+    outline: 2px solid var(--navy-mid);
+    outline-offset: 3px;
+}

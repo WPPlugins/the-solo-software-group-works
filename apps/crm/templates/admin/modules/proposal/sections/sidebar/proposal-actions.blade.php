@@ -8,7 +8,9 @@
     Tier 1 (primary)  Preview (stable) and Send / Resend, which sits
                       in the #tssg-region-send-action region because
                       its gating follows state that changes without a
-                      reload.
+                      reload. Mark as Sent and Mark as Declined sit
+                      there beside it; the decline modal's shell is
+                      under the panel, outside the region.
     Tier 2 (module)   Change order, duplicate, convert, create job.
                       All need a status only reachable through a
                       reload or a redirect, so none of them refresh.
@@ -205,3 +207,6 @@
     </div>
 
 </x-tssg.sidebar-panel>
+
+{{-- Modal shell, outside the send region so its bindings survive the swaps. --}}
+@include('admin.modules.proposal.partials.proposal-decline-modal')

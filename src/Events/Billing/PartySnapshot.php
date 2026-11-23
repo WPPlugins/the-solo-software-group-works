@@ -11,7 +11,11 @@ defined('ABSPATH') || exit;
  * statement header, a balance panel or a receivable row needs, and
  * nothing from the client's notes, pipeline or history. The
  * display name is decoded once, as UserSettings::displayName()
- * does for people, so a template prints it as is.
+ * does for people, so a template prints it as is. taxRateRef is
+ * the client's own tax rate where they carry one (a client in
+ * another jurisdiction), the key TaxRates::rates() answers as ref;
+ * it stays out of the fingerprint, because the rate a document
+ * charged is the document's own.
  */
 final class PartySnapshot extends AbstractSnapshot
 {
@@ -23,6 +27,7 @@ final class PartySnapshot extends AbstractSnapshot
         public readonly ?string $email,
         public readonly array $billingAddressLines,
         public readonly bool $taxExempt,
+        public readonly ?string $taxRateRef = null,
     ) {
     }
 

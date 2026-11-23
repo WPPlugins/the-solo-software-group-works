@@ -6,6 +6,7 @@ namespace TSSG\Works\Components;
 
 defined('ABSPATH') || exit;
 
+use TSSG\Works\Apps\Apps;
 use TSSG\Works\Vendor\Illuminate\View\Component;
 use TSSG\Works\Utils\Pagination\PaginatedResult;
 
@@ -66,6 +67,7 @@ class ListDisplay extends Component
         'badge_value'  => 'identifier',
         'badge_prefix' => 'text',
         'align'        => 'identifier',
+        'card'         => 'identifier',
         'sortable'     => 'raw',
     ];
 
@@ -89,6 +91,17 @@ class ListDisplay extends Component
         $this->systemIds      = $systemIds;
         $this->rowTemplate    = $rowTemplate;
         $this->backSlug       = $backSlug;
+    }
+
+    /**
+     * Whether the person only reads this list: its records belong to
+     * an app they do not hold (Invoices under Books, for a person
+     * without the CRM). The table then offers no selection, as its
+     * rows offer no delete and no way in (RecordList::opens()).
+     */
+    public function readOnly(): bool
+    {
+        return !Apps::holds($this->modelClass);
     }
 
     /**

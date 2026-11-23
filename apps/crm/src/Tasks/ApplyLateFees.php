@@ -16,12 +16,19 @@ use TSSG\Works\Crm\Service\InvoiceService;
 use TSSG\Works\Settings\SettingKeys;
 use TSSG\Works\Settings\Settings;
 use TSSG\Works\Utils\FormatUtils;
+use TSSG\Works\Database\Transaction;
 use TSSG\Works\Tasks\AbstractTask;
 
 /**
  * Daily late fee application on overdue invoices.
  * Supports flat or percentage fees, optional cap,
  * and 30-day recurring interval.
+ *
+ * A late fee line carries line_kind late_fee and starts not taxable:
+ * a finance charge, not a sale (CRM_V2.md, section 11). The task
+ * knows its own lines by that kind, never by their title, and so
+ * does Books when it posts one; a person may switch a line to
+ * taxable where the state taxes late fees.
  */
 class ApplyLateFees extends AbstractTask
 {
@@ -75,11 +82,26 @@ class ApplyLateFees extends AbstractTask
                 $feeAmount = min($feeAmount, $roomUnderCap);
             }
 
-            self::addLateFeeLineItem($invoice, $feeAmount);
-            InvoiceService::recomputeTotals($invoice);
+            // The line, the totals it changes and the stamp that says a
+            // fee was applied land together or not at all. Written one
+            // after another, a run that stopped between the line and the
+            // stamp left a fee with no stamp, and the next run added it
+            // again (review of 20 November 2026). One invoice that fails
+            // is logged and the rest are still charged.
+            try {
+                Transaction::run(static function () use ($invoice, $feeAmount): void {
+                    self::addLateFeeLineItem($invoice, $feeAmount);
+                    InvoiceService::recomputeTotals($invoice);
 
-            $invoice->last_late_fee_at = current_time('mysql');
-            $invoice->save();
+                    $invoice->last_late_fee_at = current_time('mysql');
+                    if (!$invoice->save()) {
+                        throw new \RuntimeException('the stamp could not be saved');
+                    }
+                });
+            } catch (\Throwable $e) {
+                static::log('Late fee not applied to invoice ' . (int) $invoice->id . ': ' . $e->getMessage());
+                continue;
+            }
 
             $invoice = Invoice::find($invoice->id);
             $client = InvoiceService::resolveClient($invoice->client_id);
@@ -111,6 +133,12 @@ class ApplyLateFees extends AbstractTask
                 ->where('due_date IS NOT NULL')
                 ->filter('due_date', $cutoff, '<')
                 ->where("status IN ('sent','viewed','partial')")
+                // An invoice brought in from another product takes no
+                // late fee until a person turns them on for it.
+                ->filter('chase_held', 0)
+                // A balance a later invoice carries is late there, not
+                // here (Invoice::settledByCarry()).
+                ->where('NOT (carried_into_id IS NOT NULL AND balance_due <= 0.004)')
                 ->sortBy('due_date', 'ASC')
         );
     }
@@ -128,7 +156,7 @@ class ApplyLateFees extends AbstractTask
         $items = (new InvoiceLineItemRepository())->findByInvoice($invoiceId);
         $sum = 0.0;
         foreach ($items as $item) {
-            if (stripos($item->title ?? '', 'Late Fee') === 0) {
+            if ($item->isLateFee()) {
                 $sum += (float) ($item->amount ?? 0);
             }
         }
@@ -150,7 +178,12 @@ class ApplyLateFees extends AbstractTask
         $lineItem->amount = $amount;
         $lineItem->sort_order = $maxSort + 1;
         $lineItem->visible = 1;
-        $lineItem->save();
+        $lineItem->line_kind = InvoiceLineItem::KIND_LATE_FEE;
+        $lineItem->taxable = 0;
+
+        if (!$lineItem->save()) {
+            throw new \RuntimeException('the late fee line could not be saved');
+        }
     }
 
     private static function daysOverdue(Invoice $invoice): int

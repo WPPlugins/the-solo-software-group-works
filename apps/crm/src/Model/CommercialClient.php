@@ -62,7 +62,12 @@ class CommercialClient extends AbstractClient
 
     // -- Draft promotion
 
-    protected function meetsMinimumCriteria(): bool
+    /**
+     * A company name or a DBA, and an email, a phone number or a
+     * contact. A contact counts from the moment it is added, so
+     * ContactHandler asks the promotion again when one is.
+     */
+    public function draftNeeds(): array
     {
         $hasName = !empty(trim($this->dba ?? ''))
                 || !empty(trim($this->company_name ?? ''));
@@ -71,7 +76,20 @@ class CommercialClient extends AbstractClient
                    || !empty(trim($this->phone ?? ''))
                    || $this->hasContacts();
 
-        return $hasName && $hasContact;
+        return self::needsList($hasName, $hasContact);
+    }
+
+    public function draftNeedPhrases(): array
+    {
+        return [
+            self::NEEDS_NAME    => 'a company name',
+            self::NEEDS_CONTACT => 'an email, a phone number or a contact',
+        ];
+    }
+
+    public function draftNameFields(): array
+    {
+        return ['company_name', 'dba'];
     }
 
     // -- Outbound recipient resolution

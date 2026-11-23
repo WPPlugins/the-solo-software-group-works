@@ -8,7 +8,12 @@ defined('ABSPATH') || exit;
 
 use TSSG\Works\Database\Tables\AbstractTable;
 
-/** Preset line items, snapshot-copied to target on apply. */
+/**
+ * Preset line items, snapshot-copied to target on apply. The tax
+ * columns are the invoice line's (InvoiceLineItemTable); a preset's
+ * line seeds the taxable switch of the line it becomes, and carries
+ * the item it was picked from in library_item_id onto that line.
+ */
 final class PresetLineItemTable extends AbstractTable
 {
     protected static function tableSuffix(): string { return 'preset_line_items'; }
@@ -25,7 +30,14 @@ final class PresetLineItemTable extends AbstractTable
             use_quantity_rate  TINYINT(1) NOT NULL DEFAULT 0,
             amount             DECIMAL(12,2) NOT NULL DEFAULT 0.00,
             rate_basis         ENUM('flat','per_visit','per_period') NOT NULL DEFAULT 'flat',
+            taxable            TINYINT(1) NOT NULL DEFAULT 1,
+            tax_rate           DECIMAL(7,4) NOT NULL DEFAULT 0.0000,
+            tax_amount         DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+            tax_base           DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+            tax_rate_ref       VARCHAR(64) NULL,
+            line_kind          VARCHAR(20) NOT NULL DEFAULT 'text',
             sort_order         INT NOT NULL DEFAULT 0,
+            library_item_id    BIGINT UNSIGNED NULL,
 
             created_at         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
             updated_at         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -33,7 +45,8 @@ final class PresetLineItemTable extends AbstractTable
 
             PRIMARY KEY (id),
             INDEX idx_preset   (preset_id),
-            INDEX idx_sort     (sort_order)";
+            INDEX idx_sort     (sort_order),
+            INDEX idx_library_item (library_item_id)";
     }
 
     protected function foreignKeys(\wpdb $wpdb, string $table): void

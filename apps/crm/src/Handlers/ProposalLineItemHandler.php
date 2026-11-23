@@ -11,6 +11,7 @@ use TSSG\Works\Crm\Model\AbstractProposal;
 use TSSG\Works\Crm\Model\ProposalLineItem;
 use TSSG\Works\Crm\Model\ServicePlan;
 use TSSG\Works\Crm\Service\ProposalService;
+use TSSG\Works\Crm\Traits\AppliesLibraryItems;
 use TSSG\Works\Utils\FormatUtils;
 use TSSG\Works\Handlers\AbstractLineItemHandler;
 use TSSG\Works\Handlers\AjaxException;
@@ -25,6 +26,8 @@ use TSSG\Works\Handlers\AjaxException;
  */
 final class ProposalLineItemHandler extends AbstractLineItemHandler
 {
+    use AppliesLibraryItems;
+
     protected static function nonceAction(): string
     {
         return 'tssg_proposal_line_item';
@@ -73,7 +76,7 @@ final class ProposalLineItemHandler extends AbstractLineItemHandler
             return static::setRole();
         }
 
-        return null;
+        return self::itemRoute($actionType);
     }
 
     /**
@@ -98,6 +101,11 @@ final class ProposalLineItemHandler extends AbstractLineItemHandler
         if (!in_array((string) $child->change_role, ['carried', 'removed'], true)) {
             throw new AjaxException('Only carried lines can be removed.');
         }
+
+        // The role is written by save(), past the field's own lock,
+        // so the proposal is asked here: an accepted change order
+        // keeps what it struck and what it carried.
+        self::assertParentOpen((int) $child->proposal_id);
 
         // Already in that role: nothing to write, nothing to revise.
         if ((string) $child->change_role === $role) {
@@ -169,7 +177,7 @@ final class ProposalLineItemHandler extends AbstractLineItemHandler
             'changeRole'       => $role,
             'showRateBasis'    => $showRateBasis,
             'rateBasisOptions' => $showRateBasis ? ProposalLineItem::planRateBases() : [],
-        ], LineItemRow::roleViewData($role)));
+        ], LineItemRow::roleViewData($role), LineItemRow::taxViewData($child), LineItemRow::itemViewData($child)));
     }
 
     /**

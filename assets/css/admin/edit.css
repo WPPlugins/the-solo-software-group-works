@@ -227,7 +227,7 @@
     position: relative;
 }
 
-#poststuff.is-locked #post-body-content > *:not(#tssg-version-history):not(.tssg-notice):not([class*="-banner"]) {
+#poststuff.is-locked #post-body-content > *:not(#tssg-version-history):not(.tssg-notice):not([class*="-banner"]):not(.tssg-lock-open) {
     opacity: 0.55;
 }
 
@@ -274,6 +274,18 @@
     opacity: 1;
     pointer-events: all;
     user-select: text;
+    position: relative;
+    z-index: 11;
+}
+
+/* A region the lock leaves open, lifted out of the overlay as the
+   version history is: the schedule of a paid recurring invoice,
+   which stays a person's to set while it bills. save-core.js lets
+   its fields save; the model's validateField() still decides what
+   each one accepts. */
+#poststuff.is-locked .tssg-lock-open {
+    pointer-events: all;
+    user-select: auto;
     position: relative;
     z-index: 11;
 }

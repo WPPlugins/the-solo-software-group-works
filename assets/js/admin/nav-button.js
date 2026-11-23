@@ -4,10 +4,11 @@
 /**
  * Native-button navigation.
  *
- * Buttons carrying data-nav-href navigate on click. Exists so
- * page-to-page controls can be real button elements: the
- * engine paints its own press highlight on anchors that no
- * CSS property suppresses, while native buttons are immune.
+ * Buttons carrying data-nav-href navigate on click. Exists for the
+ * one control that navigates and must also be disabled, which an
+ * anchor cannot express; every other page-to-page control is an
+ * anchor whose class declares --tssg-shape and --tssg-fg
+ * (components.css, Anchor controls).
  *
  * Requires: jQuery
  */

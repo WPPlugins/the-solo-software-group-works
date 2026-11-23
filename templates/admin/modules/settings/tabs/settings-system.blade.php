@@ -157,16 +157,24 @@
     @include('admin.modules.settings.partials.settings-background-tasks')
 </x-tssg.section>
 
+{{-- One button a wizard, each named for what it sets up: core's own,
+     then the wizard of each installed app that has one (Books). --}}
 <x-tssg.section
     title="Setup"
-    hint="Re-run the guided setup any time. It opens prefilled with current values and never clears anything.">
-    <p>
-        <button type="button"
-                class="tssg-btn tssg-btn-secondary"
-                data-nav-href="{!! esc_url($setupWizardUrl) !!}">
-            Run setup wizard
-        </button>
-    </p>
+    id="tssg-setup-section"
+    hint="Re-run a guided setup any time. It opens with what is already set and never clears anything.">
+    <div class="tssg-btn-row">
+        <a href="{!! esc_url($setupWizardUrl) !!}" class="tssg-btn tssg-btn-secondary">Works setup</a>
+        @foreach($appSetups as $appSetup)
+            <a href="{!! esc_url($appSetup['url']) !!}" class="tssg-btn tssg-btn-secondary">{{ $appSetup['label'] }}</a>
+        @endforeach
+        @if($moveUrl !== '')
+            <a href="{!! esc_url($moveUrl) !!}" class="tssg-btn tssg-btn-secondary">Move from QuickBooks</a>
+        @endif
+    </div>
+    @if($moveUrl !== '')
+        <p class="tssg-btn-row-hint">Coming from QuickBooks? Drop your exports in any order. Each list is checked before anything is imported, and Works keeps a record of what came in, so nothing is added twice.</p>
+    @endif
 </x-tssg.section>
 
 {{-- Version, vendor, and the update controls. The panel asks core

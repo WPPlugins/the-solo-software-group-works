@@ -20,6 +20,7 @@ use TSSG\Works\Crm\Repository\ReceiptRepository;
 use TSSG\Works\Crm\Service\CreditNoteService;
 use TSSG\Works\Crm\Service\InvoiceRefundService;
 use TSSG\Works\Crm\Service\InvoiceService;
+use TSSG\Works\Crm\Service\InvoiceCarryForward;
 use TSSG\Works\Crm\Service\StripeService;
 use TSSG\Works\Crm\Service\StripeSettlement;
 use TSSG\Works\Service\NotificationService;
@@ -74,9 +75,23 @@ final class InvoiceViewController extends AbstractPublicController
         // Back from Stripe Checkout with the session id: settle it now
         // so this page shows the payment without waiting on the
         // webhook. Stripe's answer decides, never the URL.
-        if (StripeSettlement::returnRequested()
-            && StripeSettlement::reconcileReturn($invoice, StripeSettlement::returnSessionId())) {
+        $settled = StripeSettlement::returnRequested()
+            && StripeSettlement::reconcileReturn($invoice, StripeSettlement::returnSessionId());
+
+        if ($settled) {
             $invoice = Invoice::find($invoice->id) ?? $invoice;
+        }
+
+        // A superseded invoice's page belongs to the invoice it was
+        // consolidated into, once that one has gone out to the same
+        // client; a payment settled above has landed there. Until pass
+        // 5 of the security review the old link opened the merged
+        // invoice the moment it was made, unsent and payable, and
+        // followed it to whichever client it was moved to (R7 C5).
+        $live = StripeSettlement::liveInvoice($invoice);
+        if ((int) $live->id !== (int) $invoice->id && self::showsTo($live, $invoice)) {
+            wp_safe_redirect($settled ? add_query_arg('tssg_payment', 'success', $live->publicUrl()) : $live->publicUrl());
+            exit;
         }
 
         if ($invoice->status === Invoice::STATUS_SENT
@@ -118,9 +133,7 @@ final class InvoiceViewController extends AbstractPublicController
     private static function renderInvoicePage(Invoice $invoice): void
     {
         $client  = InvoiceService::resolveClient($invoice->client_id);
-        $contact = $invoice->contact_id
-            ? Contact::find($invoice->contact_id)
-            : null;
+        $contact = Contact::ofClient($invoice->contact_id, $invoice->client_id);
 
         $documentHtml = InvoiceService::renderDocument($invoice);
 
@@ -133,6 +146,14 @@ final class InvoiceViewController extends AbstractPublicController
         $stripeConfigured = StripeService::isConfigured();
         $canPay = $invoice->canRecordPayment()
             && (float) ($invoice->balance_due ?? 0) > 0;
+
+        // A balance carried to a later invoice is paid there, so the
+        // page says which one and links it (BILLING_WORKFLOW.md,
+        // Carry-forward). The client holds both links already.
+        $carrier     = InvoiceCarryForward::carrier($invoice);
+        $carriedInto = $carrier !== null && !empty($carrier->public_token) && self::showsTo($carrier, $invoice)
+            ? ['reference' => (string) $carrier->reference_number, 'url' => $carrier->publicUrl()]
+            : null;
 
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only: picks the notice shown on the return leg from Stripe Checkout; the settlement itself is decided by StripeSettlement from Stripe's answer
         $paymentStatus = sanitize_key($_GET['tssg_payment'] ?? '');
@@ -150,15 +171,14 @@ final class InvoiceViewController extends AbstractPublicController
         // Overpayment credit sourced from this invoice and still available is
         // the client's money. It is refundable through its own affordance that
         // bypasses the refund window, so the general refund cap excludes it and
-        // the two never contend for the same dollars.
+        // the two never contend for the same dollars. A goodwill credit is
+        // counted in neither figure: it is never paid out, so with no other
+        // credit to offer the Account Credit block is not drawn.
         $availableSourcedSum  = CreditNote::sumSourcedFrom(
             (int) $invoice->id,
             CreditNote::STATUS_AVAILABLE
         );
-        $overpaymentCount     = count(CreditNote::findBySourceInvoice(
-            (int) $invoice->id,
-            CreditNote::STATUS_AVAILABLE
-        ));
+        $overpaymentCount     = count(CreditNote::findRefundableFrom((int) $invoice->id));
         $hasOverpaymentCredit = $availableSourcedSum > 0.01 && !$creditPending;
 
         $refundableAmount = $canRequestRefund
@@ -223,6 +243,7 @@ final class InvoiceViewController extends AbstractPublicController
             'paymentRows'           => $paymentRows,
             'stripeConfigured'      => $stripeConfigured,
             'canPay'                => $canPay,
+            'carriedInto'           => $carriedInto,
             'paymentInstructions'   => trim(Settings::string(SettingKeys::PAYMENT_INSTRUCTIONS)),
             'paymentStatus'         => $paymentStatus,
             // On the return trip the payment is usually already on
@@ -270,8 +291,10 @@ final class InvoiceViewController extends AbstractPublicController
         $paymentRepo = new PaymentRepository();
         $receiptRepo = new ReceiptRepository();
 
+        // Receipts by payment, not by invoice: a payment consolidation
+        // moved here keeps the receipt its first invoice issued.
         $payments    = $paymentRepo->findCompletedByInvoice($invoice->id);
-        $allReceipts = $receiptRepo->findByInvoice($invoice->id);
+        $allReceipts = $receiptRepo->findByPaymentIds(array_map(static fn($p): int => (int) $p->id, $payments));
 
         $receiptsByPaymentId = [];
         foreach ($allReceipts as $r) {
@@ -302,5 +325,16 @@ final class InvoiceViewController extends AbstractPublicController
     private static function findByToken(string $token): ?Invoice
     {
         return Invoice::repo()->findByToken($token);
+    }
+
+    /**
+     * Whether a link to $invoice may lead its holder on to $target: the
+     * target is live, has gone out, and bills the same client (R7 C5).
+     */
+    private static function showsTo(Invoice $target, Invoice $invoice): bool
+    {
+        return !$target->isDeleted()
+            && $target->status !== Invoice::STATUS_UNSENT
+            && (int) $target->client_id === (int) $invoice->client_id;
     }
 }

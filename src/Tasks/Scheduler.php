@@ -8,6 +8,7 @@ defined('ABSPATH') || exit;
 
 use TSSG\Works\Apps\Apps;
 use TSSG\Works\Utils\Crypt;
+use TSSG\Works\Utils\Response;
 
 /**
  * Scheduler state and task registry.
@@ -167,6 +168,30 @@ final class Scheduler
     public static function cronUrl(): string
     {
         return home_url('/?tssg_cron=' . self::cronToken());
+    }
+
+    // -- The Background Tasks panel ---------------------------------------
+
+    /**
+     * What the Background Tasks panel shows, on Settings > System and
+     * in the install wizard, which draw the one partial: when a tick
+     * last ran, the run URL, and whether this host holds a page open
+     * for the length of a tick (Response::canFinish()), which the
+     * panel says where it is so.
+     *
+     * @return array{last_run_human: string, url: string, held: bool}
+     */
+    public static function panel(): array
+    {
+        $lastTick = self::lastTick();
+
+        return [
+            'last_run_human' => $lastTick > 0
+                ? human_time_diff($lastTick, time()) . ' ago'
+                : 'Never',
+            'url'            => self::cronUrl(),
+            'held'           => !Response::canFinish(),
+        ];
     }
 
     // -- Internal ----------------------------------------------------------

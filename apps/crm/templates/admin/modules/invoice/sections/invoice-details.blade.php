@@ -13,6 +13,7 @@
       $isCommercial     (bool)
       $isLocked         (bool)
       $statusLabelLower (string)
+      $carriedInto      (array|null)  reference, url, amount: the invoice carrying this one's balance
       $dueDatePreset    (string)
 --}}
 
@@ -20,6 +21,15 @@
 @if($isLocked)
     <div class="tssg-notice tssg-notice-info">
         This invoice is {{ $statusLabelLower }} and cannot be edited.
+    </div>
+@endif
+
+{{-- Carried balance banner: the later invoice the balance moved to --}}
+@if(!empty($carriedInto))
+    <div class="tssg-notice tssg-notice-info">
+        {{ $carriedInto['amount'] }} of this invoice's balance is carried on
+        <a href="{!! esc_url($carriedInto['url']) !!}">{{ $carriedInto['reference'] }}</a>,
+        where the client pays it. It comes back here if that invoice is trashed or loses its Previous Balance line.
     </div>
 @endif
 

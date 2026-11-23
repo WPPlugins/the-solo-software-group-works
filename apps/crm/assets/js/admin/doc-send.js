@@ -22,6 +22,8 @@
  *
  * Expected children:
  *   .tssg-doc-send-btn       Send / Resend button
+ *   .tssg-doc-mark-sent-btn  Mark as Sent, on an invoice or a
+ *                            proposal not yet sent
  *   .tssg-send-feedback      Feedback wrap
  *   .tssg-public-link-wrap   Pre-rendered, hidden until first send;
  *                            JS sets href/data-url and unhides.
@@ -88,6 +90,80 @@ jQuery(function ($) {
         }, function () { doSend($btn); });
     });
 
+    // -- Mark as Sent
+    //
+    // A document the client already has is marked sent with no
+    // email: an invoice issued as it is dated, a proposal put before
+    // the client. The confirm's sentence is the server's, asked for
+    // as the button is pressed and once the page's saves are in, so
+    // it names the dates as they are stored and whether a reminder
+    // would follow. A service plan's mark is interrupted as its send
+    // is, with the provisioning question, and re-posts with the
+    // answer. The page reloads on the answer: the panel, the header
+    // and the lock all change with the status.
+
+    $panel.on('click', '.tssg-doc-mark-sent-btn', function () {
+        var $btn = $(this);
+        if ($btn.prop('disabled')) return;
+
+        var payload = {};
+        payload[config.idParam] = config.modelId;
+
+        function refused(res, textStatus, fallback) {
+            $btn.prop('disabled', false);
+            showFeedback(
+                textStatus === 'error' ? TSSGAjax.message(res, fallback) : 'Network error. Try again.',
+                'error'
+            );
+        }
+
+        function mark(extra) {
+            $btn.prop('disabled', true);
+            showFeedback('Marking as sent...', 'info');
+
+            TSSGAjax.post(config.ajaxAction, $.extend({ action_type: 'mark_sent' }, payload, extra || {}), { silentFail: true })
+                .done(function (d) {
+                    if (d.needs_provision_confirm) {
+                        $btn.prop('disabled', false);
+                        $(document).trigger('tssg:provision-confirm', [
+                            d.preview,
+                            function (fields) {
+                                mark($.extend({ provision_confirmed: 1 }, fields || {}));
+                            },
+                        ]);
+                        return;
+                    }
+
+                    showFeedback(d.message || 'Marked as sent.', 'success');
+                    setTimeout(TSSGDom.reloadPage, 900);
+                })
+                .fail(function (res, textStatus) { refused(res, textStatus, 'Could not mark as sent.'); });
+        }
+
+        function ask() {
+            TSSGAjax.post(config.ajaxAction, $.extend({ action_type: 'mark_sent_ask' }, payload), { silentFail: true })
+                .done(function (d) {
+                    $btn.prop('disabled', false);
+
+                    TSSGAjax.confirmThen({
+                        title:        'Mark as Sent',
+                        message:      d.ask,
+                        confirmLabel: 'Mark as Sent',
+                        confirmClass: 'tssg-modal-btn-primary',
+                    }, function () { mark(); });
+                })
+                .fail(function (res, textStatus) { refused(res, textStatus, 'Could not mark as sent.'); });
+        }
+
+        $btn.prop('disabled', true);
+
+        if (window.TSSGSave && typeof window.TSSGSave.whenIdle === 'function') {
+            window.TSSGSave.whenIdle().always(ask);
+        } else {
+            ask();
+        }
+    });
+
     function doSend($btn, extra) {
         $btn.prop('disabled', true);
         showFeedback('Sending...', 'info');
@@ -128,8 +204,13 @@ jQuery(function ($) {
                     TSSGViewRefresh.refresh(
                         config.refreshAction, refreshPayload, { silentFail: true }
                     );
-                } else {
+                } else if (!d.status || d.status === 'sent') {
                     applySentState($btn, d);
+                } else {
+                    // The send left a status the patch can't draw: an
+                    // invoice its deposits settle reads Paid, and a
+                    // resent Viewed or Partial invoice keeps its own.
+                    setTimeout(TSSGDom.reloadPage, 1200);
                 }
 
                 if (window.TSSGActivity) TSSGActivity.refresh();

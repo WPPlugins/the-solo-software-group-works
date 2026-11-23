@@ -7,7 +7,10 @@ namespace TSSG\Works\Crm\Model;
 defined('ABSPATH') || exit;
 
 use TSSG\Works\Crm\Repository\PresetRepository;
+use TSSG\Works\Crm\Service\DocumentTax;
+use TSSG\Works\Crm\Traits\NamesTaxRate;
 use TSSG\Works\Traits\HasDateFilter;
+use TSSG\Works\Utils\FormatUtils;
 use TSSG\Works\Utils\ValidationError;
 use TSSG\Works\Model\AbstractModel;
 
@@ -30,6 +33,7 @@ use TSSG\Works\Model\AbstractModel;
 class Preset extends AbstractModel
 {
     use HasDateFilter;
+    use NamesTaxRate;
 
     /** Tokens supported in v1 title templates */
     public const TOKENS = [
@@ -52,6 +56,14 @@ class Preset extends AbstractModel
     /** Longest term a preset can name, in months. */
     public const MAX_TERM_MONTHS = 120;
 
+    /**
+     * A page of presets' line figures, read once for the Library's
+     * Lines and Total cells (seedLineFigures()).
+     *
+     * @var array<int, array{lines: int, total: string}|null>
+     */
+    private static array $seededLineFigures = [];
+
     // -- Display title uses 'name' field
 
     protected function displayTitleField(): string
@@ -71,7 +83,7 @@ class Preset extends AbstractModel
         return [
             'name', 'admin_note', 'is_priority', 'title_template',
             'description', 'personal_note', 'terms_override',
-            'tax_rate', 'deposit_amount', 'deposit_is_percent',
+            'tax_rate', 'tax_rate_ref', 'deposit_amount', 'deposit_is_percent',
             'deposit_due', 'expiry_days', 'expiry_reminder_days',
             'followup_days', 'job_type', 'frequency',
             'custom_interval_days', 'service_time', 'duration_hours',
@@ -217,13 +229,70 @@ class Preset extends AbstractModel
             ?->findByPreset($this->id) ?? [];
     }
 
+    // -- The Library's Lines and Total cells
+
+    /**
+     * Seed a page of rows in one grouped read; a preset with no line
+     * is seeded null so its row draws without asking again.
+     *
+     * @param array<int, array{lines: int, total: string}> $figures preset id => its figures
+     * @param int[] $ids every id on the page
+     */
+    public static function seedLineFigures(array $figures, array $ids = []): void
+    {
+        foreach ($ids as $id) {
+            self::$seededLineFigures[(int) $id] = null;
+        }
+        foreach ($figures as $id => $row) {
+            self::$seededLineFigures[(int) $id] = $row;
+        }
+    }
+
+    /** @return array{lines: int, total: string}|null the preset's line figures, or null for a preset with no line */
+    private function lineFigures(): ?array
+    {
+        $id = (int) $this->id;
+        if ($id <= 0) {
+            return null;
+        }
+
+        if (!array_key_exists($id, self::$seededLineFigures)) {
+            self::$seededLineFigures[$id] = PresetLineItem::repo()?->figuresByPresets([$id])[$id] ?? null;
+        }
+
+        return self::$seededLineFigures[$id];
+    }
+
+    /** '3 lines', '1 line', or 'None' for a preset that fills fields alone. */
+    public function linesLabel(): string
+    {
+        $lines = (int) ($this->lineFigures()['lines'] ?? 0);
+
+        return match ($lines) {
+            0       => 'None',
+            1       => '1 line',
+            default => $lines . ' lines',
+        };
+    }
+
+    /** What the preset's lines come to before tax, or '' for a preset with none. */
+    public function linesTotalLabel(): string
+    {
+        $figures = $this->lineFigures();
+
+        return $figures === null ? '' : FormatUtils::currency((float) $figures['total']);
+    }
+
     public function lastUsedLabel(): string
     {
         if (!$this->last_used_at) {
             return 'Never';
         }
 
-        return human_time_diff(strtotime($this->last_used_at))
+        // Both ends on the site's clock, the one last_used_at is
+        // written on; against time() the answer ran off by the
+        // site's offset.
+        return human_time_diff(strtotime($this->last_used_at), strtotime(current_time('mysql')))
             . ' ago';
     }
 
@@ -242,6 +311,10 @@ class Preset extends AbstractModel
         if (!$this->id && !$this->created_by) {
             $this->created_by = get_current_user_id() ?: null;
         }
+
+        // A named rate brings its percentage and a typed percentage
+        // drops the name, as on a document (DocumentTax).
+        DocumentTax::reconcile($this, true);
     }
 
     // -- Draft promotion (presets have no draft tab; always promote)

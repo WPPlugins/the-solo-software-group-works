@@ -8,12 +8,16 @@ defined('ABSPATH') || exit;
 
 use TSSG\Works\Bootstrap\Access;
 use TSSG\Works\Crm\Model\Invoice;
+use TSSG\Works\Crm\Model\InvoiceActivityLog;
 use TSSG\Works\Crm\Model\JobActivityLog;
 use TSSG\Works\Crm\Model\Payment;
 use TSSG\Works\Crm\Model\ServiceVisit;
 use TSSG\Works\Crm\Repository\PaymentRepository;
+use TSSG\Works\Model\ActivityLog;
 use TSSG\Works\Utils\FormatUtils;
+use TSSG\Works\Utils\Lock;
 use TSSG\Works\Utils\Log;
+use TSSG\Works\Utils\StripeAmount;
 
 /**
  * Turns a paid Stripe Checkout Session into a recorded payment.
@@ -32,7 +36,10 @@ use TSSG\Works\Utils\Log;
  * amount_total (a partial payment records as partial), the session's
  * metadata must name the invoice being viewed, and a session already
  * on file is skipped by id, so the webhook and the return trip can
- * both fire and the money is counted once.
+ * both fire and the money is counted once. They fire together more
+ * often than not, so the look and the write are made under a lock on
+ * the session (recordSession()): without it both roads looked before
+ * either wrote, and one payment was recorded twice.
  *
  * The metadata may also name the staff member who took the payment
  * in person (recorded_by: Accept Card Payment, or a card taken in the
@@ -55,6 +62,27 @@ final class StripeSettlement
     /** Per-request memo, keyed by session id, so a page that loads
      *  the invoice twice asks Stripe once. */
     private static array $reconciled = [];
+
+    /**
+     * The claim on a session while it is recorded (recordSession()):
+     * the lock's name before the session id's hash, how long a dead
+     * holder is believed, and how long the second road waits for the
+     * first. Recording a payment writes the receipt and queues the
+     * notices, so the wait is generous; the return trip is a page
+     * somebody is looking at, so it is not longer.
+     */
+    private const SESSION_LOCK = 'tssg_stripe_session_';
+
+    /**
+     * The key this site's session checks are made with, generated once
+     * and kept, and when the site first wrote one (siteCheck()). Not the
+     * WordPress salts, which a security reset rotates under a checkout
+     * in flight.
+     */
+    private const CHECK_KEY_OPTION   = 'tssg_works_stripe_check_key';
+    private const CHECK_SINCE_OPTION = 'tssg_works_stripe_check_since';
+    private const LOCK_TTL     = 60;
+    private const LOCK_WAIT    = 15;
 
     // -- Return trip
 
@@ -122,7 +150,82 @@ final class StripeSettlement
         return self::$reconciled[$sessionId] = $outcome['recorded'];
     }
 
+    // -- Whose session
+
+    /**
+     * The metadata every Checkout Session this site opens carries
+     * beside the invoice's id: a check made from this site's own key and
+     * the invoice id. Every webhook endpoint on a Stripe account
+     * receives every event of the account, each signed with its own
+     * secret, so a signature says the event is Stripe's and not that the
+     * session is this site's. Until pass 5 of the security review a
+     * payment made on another Works site's invoice 12, on the same
+     * account, was recorded on this site's invoice 12, another client's.
+     *
+     * @return array{site_check: string}
+     */
+    public static function sessionMetadata(int $invoiceId): array
+    {
+        add_option(self::CHECK_SINCE_OPTION, time(), '', false);
+
+        return ['site_check' => self::siteCheck($invoiceId)];
+    }
+
+    private static function siteCheck(int $invoiceId): string
+    {
+        $key = (string) get_option(self::CHECK_KEY_OPTION, '');
+        if ($key === '') {
+            $key = bin2hex(random_bytes(32));
+            if (!add_option(self::CHECK_KEY_OPTION, $key, '', false)) {
+                $key = (string) get_option(self::CHECK_KEY_OPTION, $key);
+            }
+        }
+
+        return substr(hash_hmac('sha256', 'stripe-session|' . $invoiceId, $key), 0, 32);
+    }
+
+    /**
+     * Whether a settled session is one this site opened for the
+     * invoice it names. A session with no check is one opened before
+     * this site wrote checks, or another site's: it is taken only when
+     * it was opened before this site's first check, and a Checkout
+     * Session lives a day at most, so that window closes.
+     */
+    private static function isThisSitesSession(array $metadata, array $session, int $invoiceId): bool
+    {
+        $check = is_scalar($metadata['site_check'] ?? null) ? (string) $metadata['site_check'] : '';
+        if ($check !== '') {
+            return hash_equals(self::siteCheck($invoiceId), $check);
+        }
+
+        $since   = (int) get_option(self::CHECK_SINCE_OPTION, 0);
+        $created = is_numeric($session['created'] ?? null) ? (int) $session['created'] : 0;
+
+        return $since === 0 || ($created > 0 && $created < $since);
+    }
+
     // -- Shared settlement
+
+    /**
+     * The invoice a payment for $invoice belongs on: $invoice itself, or,
+     * for one superseded by a merge, the invoice it was consolidated
+     * into, followed for at most ten hops. A superseded invoice with no
+     * forward link comes back as it is.
+     */
+    public static function liveInvoice(Invoice $invoice): Invoice
+    {
+        $current = $invoice;
+
+        for ($hop = 0; $hop < 10 && $current->status === Invoice::STATUS_SUPERSEDED; $hop++) {
+            $next = (int) ($current->consolidated_into_id ?? 0) > 0 ? Invoice::find((int) $current->consolidated_into_id) : null;
+            if (!$next instanceof Invoice) {
+                break;
+            }
+            $current = $next;
+        }
+
+        return $current;
+    }
 
     /**
      * Record the payment a Checkout Session represents, once.
@@ -149,8 +252,11 @@ final class StripeSettlement
         $metadata  = is_array($session['metadata'] ?? null) ? $session['metadata'] : [];
         $invoiceId = is_scalar($metadata['invoice_id'] ?? null) ? absint($metadata['invoice_id']) : 0;
 
-        if (!$invoiceId) {
-            return self::outcome(false, false, 400, 'Missing invoice_id in metadata');
+        // A session another integration or another site opened is
+        // answered 200, so Stripe does not retry it for days, and left
+        // alone.
+        if (!$invoiceId || !self::isThisSitesSession($metadata, $session, $invoiceId)) {
+            return self::outcome(true, false, 200, 'Not a session this site opened');
         }
 
         // Settlement gate: a delayed payment method completes checkout
@@ -168,17 +274,49 @@ final class StripeSettlement
             return self::outcome(true, false, 200, 'Already processed');
         }
 
-        $invoice = Invoice::find($invoiceId);
+        $named = Invoice::find($invoiceId);
 
-        if (!$invoice) {
+        if (!$named) {
             return self::outcome(false, false, 400, 'Invoice not found');
         }
 
         $amountCents = is_numeric($session['amount_total'] ?? null) ? (int) $session['amount_total'] : 0;
-        $amount      = round($amountCents / 100, 2);
+        $amount      = StripeAmount::fromStripe($amountCents, $named->effectiveCurrency());
 
         if ($amount <= 0) {
             return self::outcome(false, false, 400, 'Missing amount_total');
+        }
+
+        // A session settled in another currency than the invoice's is
+        // not booked as the invoice's: its figure would be read in the
+        // wrong units (a payer's local currency, where the account
+        // offers one). The owner records it by hand from Stripe.
+        $paidIn = is_string($session['currency'] ?? null) ? strtoupper(sanitize_key($session['currency'])) : '';
+        if ($paidIn !== '' && $paidIn !== strtoupper($named->effectiveCurrency())) {
+            ActivityLog::recordAdmin(
+                $named,
+                InvoiceActivityLog::ACTION_STRIPE_UNRECORDED,
+                'A Stripe payment (session ' . $sessionId . ') was taken in ' . $paidIn . ', not this invoice\'s ' . strtoupper($named->effectiveCurrency())
+                    . ', and was not recorded. Check the amount in Stripe and record it on the invoice by hand.'
+            );
+
+            return self::outcome(true, false, 200, 'Paid in ' . $paidIn . '; payment not recorded');
+        }
+
+        // A checkout opened before a merge pays the invoice the original
+        // was consolidated into; a cancelled one has nowhere to go and
+        // is logged for the owner, answered 200 so Stripe stops retrying.
+        $invoice = self::liveInvoice($named);
+
+        if (in_array($invoice->status, [Invoice::STATUS_CANCELLED, Invoice::STATUS_SUPERSEDED], true)) {
+            ActivityLog::recordAdmin(
+                $named,
+                InvoiceActivityLog::ACTION_STRIPE_UNRECORDED,
+                'Stripe payment of ' . FormatUtils::currency($amount, $named->effectiveCurrency()) . ' (session ' . $sessionId . ') arrived after this invoice was '
+                    . strtolower($invoice->statusLabel()) . ' and was not recorded. Refund it in Stripe or record it on the invoice that replaced this one.'
+            );
+
+            return self::outcome(true, false, 200, 'Invoice is ' . $invoice->status . '; payment not recorded');
         }
 
         $recordedBy = self::facilitator($metadata);
@@ -187,15 +325,46 @@ final class StripeSettlement
         $intent   = $session['payment_intent'] ?? null;
         $intentId = StripeService::id(is_array($intent) ? ($intent['id'] ?? null) : $intent, 'pi_');
 
-        $result = InvoiceService::recordPayment($invoice, [
-            'amount'                => $amount,
-            'method'                => Payment::METHOD_STRIPE,
-            'stripe_session_id'     => $sessionId,
-            'stripe_payment_intent' => $intentId !== '' ? $intentId : null,
-            'paid_at'               => current_time('mysql'),
-            'recorded_by'           => $recordedBy,
-            'method_detail'         => $intentId !== '' ? self::paymentDetail($session) : null,
-        ]);
+        // Asked of Stripe before the claim below, so the lock is never
+        // held across a call out.
+        $detail = $intentId !== '' ? self::paymentDetail($session) : null;
+
+        // The claim. "Is it on file" and "write it" are two steps, and
+        // Stripe sends the webhook as it sends the payer back, so both
+        // roads reach here together and each passed the first step
+        // before either took the second: one payment, two rows, the
+        // invoice credited twice. The lock makes the two steps one. The
+        // road that arrives second waits for the first to finish and
+        // then finds the payment on file; one that cannot get the lock
+        // in time records nothing and answers 503, which Stripe retries.
+        $lock = self::SESSION_LOCK . md5($sessionId);
+
+        if (!Lock::acquire($lock, self::LOCK_TTL, self::LOCK_WAIT)) {
+            return self::outcome(false, false, 503, 'Another request is recording this session');
+        }
+
+        try {
+            if ((new PaymentRepository())->findByStripeSessionId($sessionId)) {
+                return self::outcome(true, false, 200, 'Already processed');
+            }
+
+            // The invoice as it stands now: the wait may have been on
+            // another payment of this same invoice.
+            $invoice = Invoice::find((int) $invoice->id) ?? $invoice;
+
+            $result = InvoiceService::recordPayment($invoice, [
+                'amount'                => $amount,
+                'method'                => Payment::METHOD_STRIPE,
+                'stripe_session_id'     => $sessionId,
+                'stripe_payment_intent' => $intentId !== '' ? $intentId : null,
+                'paid_at'               => current_time('mysql'),
+                'recorded_by'           => $recordedBy,
+                'method_detail'         => $detail,
+                'allow_beyond_balance'  => true,
+            ]);
+        } finally {
+            Lock::release($lock);
+        }
 
         if (!$result['success']) {
             return self::outcome(false, false, 500, 'Payment recording failed: ' . ($result['message'] ?? ''));

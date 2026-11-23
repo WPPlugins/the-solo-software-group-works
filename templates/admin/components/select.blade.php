@@ -14,6 +14,7 @@
         class="{{ $inputClass() }}"
         @if($searchable) data-searchable="true" @endif
         @if($emptyText) data-empty-text="{{ $emptyText }}" @endif
+        @if($remoteAction) data-remote-action="{{ $remoteAction }}" data-remote-min="{{ $remoteMin }}" @endif
         @if($addNewJson()) data-add-new='{{ $addNewJson() }}' @endif
         @if($disabled) disabled @endif
         {{ $attributes }}>
@@ -23,12 +24,25 @@
         @endif
 
         @foreach($options as $optionValue => $text)
-            <option
-                value="{{ $optionValue }}"
-                {{ $value() == $optionValue
-                    ? 'selected' : '' }}>
-                {{ $text }}
-            </option>
+            @if(is_array($text))
+                <optgroup label="{{ $optionValue }}">
+                    @foreach($text as $groupValue => $groupText)
+                        <option
+                            value="{{ $groupValue }}"
+                            {{ $value() == $groupValue
+                                ? 'selected' : '' }}>
+                            {{ $groupText }}
+                        </option>
+                    @endforeach
+                </optgroup>
+            @else
+                <option
+                    value="{{ $optionValue }}"
+                    {{ $value() == $optionValue
+                        ? 'selected' : '' }}>
+                    {{ $text }}
+                </option>
+            @endif
         @endforeach
 
         @if($creatable)

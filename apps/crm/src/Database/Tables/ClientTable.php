@@ -63,6 +63,7 @@ final class ClientTable extends AbstractTable
             currency               CHAR(3) NULL,
             tax_exempt             TINYINT(1) NOT NULL DEFAULT 0,
             tax_exempt_note        TEXT NULL,
+            tax_rate_ref           VARCHAR(64) NULL,
 
             notes                  TEXT NULL,
             status                 ENUM('lead','active','inactive','archived') DEFAULT 'active',

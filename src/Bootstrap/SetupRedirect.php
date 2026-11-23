@@ -25,9 +25,10 @@ use TSSG\Works\Settings\SettingKeys;
  *
  * An app that needs setting up after install names its wizard in
  * setupWizard() and the setting that records it in
- * setupCompletedKey(); an admin entering that app before it ran
- * is sent to the wizard once per visit (APPS.md, Wizards). No app
- * needs it at 2.0.0; Books brings the first.
+ * setupCompletedKey() (APPS.md, Wizards). Until that setting is
+ * set the app's own pages are closed: the gate sends a Works
+ * Admin to the wizard and anyone else to the dashboard, where
+ * the app's card says who sets it up. Books brings the first.
  */
 final class SetupRedirect
 {
@@ -83,35 +84,61 @@ final class SetupRedirect
     }
 
     /**
-     * An admin on a Works page of the active app, whose own setup
-     * has not run, is sent to that app's wizard. The nudge is
-     * remembered per person and app in a transient (uninstall.php
-     * deletes the tssg_ transients with the rest), so it fires once
-     * per visit rather than on every page.
+     * The gate, then the nudge. A page one app alone owns cannot
+     * work while that app's setup has not finished, so it is closed
+     * to everyone who may enter the app: a Works Admin is sent to
+     * the wizard, with nothing remembered, since the page stays
+     * closed however often it is asked for; anyone else is sent to
+     * the dashboard under that app, whose own card says who sets it
+     * up. The wizard's page is never redirected. A person who may not
+     * enter the app is left to the page's own refusal, and a page
+     * two apps share or a core container stays open.
+     *
+     * Otherwise an admin on a Works page under an active app whose
+     * setup has not run is sent to its wizard once in twelve hours.
+     * That nudge is remembered per person and app in a transient
+     * (uninstall.php deletes the tssg_ transients with the rest).
      */
     private static function intoApp(): void
     {
         $page = sanitize_key((string) ($GLOBALS['plugin_page'] ?? ''));
 
-        if (!str_starts_with($page, 'tssg-') || !current_user_can(Access::CAP_ADMIN)) {
+        if (!str_starts_with($page, 'tssg-')) {
+            return;
+        }
+
+        $owner = Apps::ownerOf($page);
+
+        if ($owner !== null && Apps::needsSetup($owner) && Access::hasApp($owner)) {
+            $setup = Apps::setupOf($owner);
+
+            if ($page === $setup['slug']) {
+                return;
+            }
+
+            if (current_user_can(Access::CAP_ADMIN)) {
+                wp_safe_redirect($setup['url']);
+                exit;
+            }
+
+            Apps::switchTo($owner);
+            wp_safe_redirect(AppSwitch::homeUrl());
+            exit;
+        }
+
+        if (!current_user_can(Access::CAP_ADMIN)) {
             return;
         }
 
         $slug = Apps::active();
-        $app  = Apps::get($slug);
 
-        if ($app === null) {
+        if ($slug === '' || !Apps::needsSetup($slug)) {
             return;
         }
 
-        $wizard = $app::setupWizard();
-        $key    = $app::setupCompletedKey();
+        $setup = Apps::setupOf($slug);
 
-        if ($wizard === null || $key === '' || !defined($wizard . '::SLUG') || Settings::bool($key, false)) {
-            return;
-        }
-
-        if ($page === $wizard::SLUG || $page === 'tssg-setup') {
+        if ($page === $setup['slug'] || $page === 'tssg-setup') {
             return;
         }
 
@@ -123,7 +150,7 @@ final class SetupRedirect
 
         set_transient($nudge, 1, self::NUDGE_TTL);
 
-        wp_safe_redirect(admin_url('admin.php?page=' . $wizard::SLUG));
+        wp_safe_redirect($setup['url']);
         exit;
     }
 }

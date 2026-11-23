@@ -101,6 +101,19 @@ abstract class AbstractController
     }
 
     /**
+     * The list this page sits under, '' for a page that is a list of
+     * its own or stands alone. An edit page answers its list, a view
+     * and an activity page the list their back link leads to.
+     * AdminMenu hands the answer to the registry, so an app that
+     * places the list in its bar wears the pages under it
+     * (Apps::wears(); APPS.md, Shared pages).
+     */
+    public function underSlug(): string
+    {
+        return '';
+    }
+
+    /**
      * The page callback register() hands WordPress: the app grant
      * restated, then the page's own render(). Final, so no page can
      * register a way around it. refuseWithoutApp() has answered a
@@ -120,19 +133,7 @@ abstract class AbstractController
      */
     public function appAllowed(): bool
     {
-        $owners = Apps::ownersOf($this->pageSlug());
-
-        if ($owners === []) {
-            return true;
-        }
-
-        foreach ($owners as $slug) {
-            if (Access::hasApp($slug)) {
-                return true;
-            }
-        }
-
-        return false;
+        return Apps::opens($this->pageSlug());
     }
 
     /**
@@ -145,6 +146,24 @@ abstract class AbstractController
     {
         if ($this->appAllowed()) {
             return;
+        }
+
+        // A record under a list the person's own app places (an invoice
+        // from Books' Invoices, for a person without the CRM): say whose
+        // it is and lead back to that list.
+        $list  = Apps::listAbove($this->pageSlug());
+        $owner = Apps::get(Apps::ownersOf($this->pageSlug())[0] ?? '');
+
+        if ($list !== '' && $owner !== null) {
+            wp_die(
+                esc_html('This record is kept in Works ' . $owner::LABEL . ', which your account does not have. A Works Admin can add it.'),
+                'Access denied',
+                [
+                    'response'  => 403,
+                    'link_url'  => esc_url(admin_url('admin.php?page=' . $list)),
+                    'link_text' => 'Back to the list',
+                ]
+            );
         }
 
         wp_die('This page belongs to an app you do not have access to.', 'Access denied', [

@@ -104,6 +104,8 @@
                         <div class="file-info">
                             <span class="file-name">{{ $file['title'] ?? $file['name'] }}</span>
                             <span class="dashicons dashicons-edit file-name-edit-icon"
+                                  role="button"
+                                  tabindex="0"
                                   data-file-id="{{ $file['id'] }}"
                                   title="Edit name"></span>
                         </div>
@@ -148,6 +150,8 @@
         <div class="file-info">
             <span class="file-name">__FILE_NAME__</span>
             <span class="dashicons dashicons-edit file-name-edit-icon"
+                  role="button"
+                  tabindex="0"
                   data-file-id="__FILE_ID__"
                   title="Edit name"></span>
         </div>
@@ -177,6 +181,8 @@
         <div class="file-info">
             <span class="file-name">__FILE_NAME__</span>
             <span class="dashicons dashicons-edit file-name-edit-icon"
+                  role="button"
+                  tabindex="0"
                   data-file-id="__FILE_ID__"
                   title="Edit name"></span>
         </div>

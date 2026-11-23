@@ -35,9 +35,9 @@ use TSSG\Works\Service\UpdateStatus;
 use TSSG\Works\Tasks\Scheduler;
 use TSSG\Works\Handlers\ExportStreamHandler;
 use TSSG\Works\Handlers\FileUploadHandler;
+use TSSG\Works\ImportExport\Move\Move;
 use TSSG\Works\Crm\Repository\ContactRepository;
 use TSSG\Works\Crm\Repository\ResidentialClientRepository;
-use TSSG\Works\Repository\SettingsRepository;
 
 /**
  * Main Settings Controller
@@ -180,7 +180,6 @@ class SettingsController
                 'aiModeDescription'     => $this->aiProviderView()['modeDescription'],
                 'aiKeysProvider'        => $this->aiProviderView()['keysProvider'],
                 'aiProviderOptions'     => $hasAi ? AISettings::PROVIDER_OPTIONS : [],
-                'aiKeys'                => $this->aiProviderView()['keys'],
                 'aiManagedLine'         => $this->aiProviderView()['managedLine'],
             'aiManagedPending'      => Acknowledgements::managedPending(),
             'legalAcceptedOn'       => Acknowledgements::legalAcceptedOn(),
@@ -194,7 +193,7 @@ class SettingsController
                 'mmsSettingsUrl'        => Settings::sectionUrl('communication', 'tssg-text-messages'),
                 'twilioFromPhoneHint'   => $this->twilioFromPhoneHint(),
                 'stripeWebhookUrl'      => home_url('/?tssg_stripe_webhook=1'),
-                'cron'                  => $this->getCronStatus(),
+                'cron'                  => Scheduler::panel(),
                 'upgradeError'          => $this->upgradeErrorView(),
                 'countries'             => Countries::all(),
                 'smsConsentUrl'         => class_exists(SmsConsentController::class)
@@ -207,6 +206,10 @@ class SettingsController
                 'staffOptinSummary'     => $this->staffOptinSummary($staffOptin),
                 'teamUsers'             => $this->getTeamUsers(),
                 'setupWizardUrl'        => admin_url('admin.php?page=tssg-setup'),
+                'appSetups'             => $this->appSetups(),
+                // Offered while an installed app hands the move a card.
+                // The way back leads to this tab, where the button is.
+                'moveUrl'               => Move::cards(Move::QUICKBOOKS) !== [] ? Move::url(self::SLUG, 'system') : '',
                 'about'                 => UpdateStatus::current(),
                 'aboutUrl'              => Vendor::ABOUT_URL,
                 'license'               => $license,
@@ -292,6 +295,32 @@ class SettingsController
         }
 
         return $this->appTabs;
+    }
+
+    /**
+     * The setup wizard of each installed app that has one, for the
+     * System tab's Setup row: "Books setup" beside core's own, so
+     * the row says which wizard each button opens. An app the person
+     * does not hold, or whose wizard they may not open, has none.
+     *
+     * @return list<array{label: string, url: string}>
+     */
+    private function appSetups(): array
+    {
+        $setups = [];
+
+        foreach (Apps::forUser() as $slug) {
+            $app   = Apps::get($slug);
+            $setup = Apps::setupOf($slug);
+
+            if ($app === null || $setup === null || !Apps::opens($setup['slug'])) {
+                continue;
+            }
+
+            $setups[] = ['label' => $app::LABEL . ' setup', 'url' => $setup['url']];
+        }
+
+        return $setups;
     }
 
     /**
@@ -435,10 +464,7 @@ class SettingsController
     {
         return [
             SettingKeys::STRIPE_PUBLISHABLE_KEY => Settings::get(SettingKeys::STRIPE_PUBLISHABLE_KEY, ''),
-            SettingKeys::STRIPE_SECRET_KEY      => $this->maskedSecret(SettingKeys::STRIPE_SECRET_KEY),
-            SettingKeys::STRIPE_WEBHOOK_SECRET  => $this->maskedSecret(SettingKeys::STRIPE_WEBHOOK_SECRET),
             SettingKeys::TWILIO_ACCOUNT_SID     => Settings::get(SettingKeys::TWILIO_ACCOUNT_SID, ''),
-            SettingKeys::TWILIO_AUTH_TOKEN      => $this->maskedSecret(SettingKeys::TWILIO_AUTH_TOKEN),
             SettingKeys::TWILIO_FROM_PHONE      => Settings::get(SettingKeys::TWILIO_FROM_PHONE, ''),
         ];
     }
@@ -515,7 +541,6 @@ class SettingsController
                 'modeOptions'     => [],
                 'modeDescription' => '',
                 'keysProvider'    => '',
-                'keys'            => [],
                 'managedPending'  => false,
                 'managedLine'     => '',
             ];
@@ -549,13 +574,6 @@ class SettingsController
                 ? 'Managed is included with Sovereign. Switch to your own keys or connectors any time; failures never switch modes for you.'
                 : Access::featureLine(Access::FEATURE_MANAGED_AI) . ' ' . AISettings::MANAGED_LOCKED_NOTE,
             'keysProvider'    => AISettings::keysProvider(),
-            'keys'            => [
-                'anthropic' => $this->maskedSecret(SettingKeys::AI_KEY_ANTHROPIC),
-                'openai'    => $this->maskedSecret(SettingKeys::AI_KEY_OPENAI),
-                'gemini'    => $this->maskedSecret(SettingKeys::AI_KEY_GEMINI),
-                'groq'      => $this->maskedSecret(SettingKeys::AI_KEY_GROQ),
-                'xai'       => $this->maskedSecret(SettingKeys::AI_KEY_XAI),
-            ],
             'managedPending'  => Acknowledgements::managedPending(),
             'managedLine'     => $sovereign
                 ? (Acknowledgements::managedPending()
@@ -650,27 +668,17 @@ class SettingsController
         return $hint;
     }
 
+    /**
+     * The license panel's data. The key is carried as its last four
+     * alone (LicenseService::statusPayload(), x-tssg.secret-input):
+     * encryption at rest defends the database and nothing else if the
+     * page then ships the key, where a password input hides pixels and
+     * not the DOM. The Integrations and AI tabs' keys are read by
+     * x-tssg.setting-input itself, the same way.
+     */
     private function getLicenseData(): array
     {
-        return array_merge(
-            LicenseService::statusPayload(),
-            ['key' => SettingsRepository::mask(LicenseService::storedKey())]
-        );
-    }
-
-    /**
-     * A stored secret as the browser may see it.
-     *
-     * Encryption at rest defends the database. It defends nothing
-     * if the settings page then ships every decrypted key into the
-     * HTML on each load, where a password input hides pixels and
-     * not the DOM. The mask keeps the last four characters so a
-     * field still says which key is in it, and the write path
-     * treats a returned mask as no edit at all.
-     */
-    private function maskedSecret(string $key): string
-    {
-        return SettingsRepository::mask((string) Settings::get($key, ''));
+        return LicenseService::statusPayload();
     }
 
     /**
@@ -700,18 +708,6 @@ class SettingsController
                 . 'to work texts yet. They will not be texted until they do.';
 
         return $lead . $unreachable;
-    }
-
-    private function getCronStatus(): array
-    {
-        $lastTick = Scheduler::lastTick();
-
-        return [
-            'last_run_human' => $lastTick > 0
-                ? human_time_diff($lastTick, time()) . ' ago'
-                : 'Never',
-            'url'            => Scheduler::cronUrl(),
-        ];
     }
 
     /**

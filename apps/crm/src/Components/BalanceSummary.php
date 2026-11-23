@@ -7,6 +7,7 @@ namespace TSSG\Works\Crm\Components;
 defined('ABSPATH') || exit;
 
 use TSSG\Works\Vendor\Illuminate\View\Component;
+use TSSG\Works\Crm\Service\DocumentTax;
 use TSSG\Works\Data\Currencies;
 use TSSG\Works\Settings\Settings;
 use TSSG\Works\Settings\SettingKeys;
@@ -37,6 +38,14 @@ use TSSG\Works\Utils\FormatUtils;
  *   multi_currency_enabled - shows the currency override
  *   tax_enabled            - shows the tax row
  *
+ * The tax row is one rate for the document (CRM_V2.md, section 11).
+ * Where an app keeps named rates (TaxRates, through DocumentTax) the
+ * row leads with a select, each rate by name with its percentage and
+ * then Other, which shows the percentage field; with core's one
+ * unnamed rate the row is the percentage field alone, as in 1.x. A
+ * rate's name is this editor's and never a public document's, so
+ * view mode prints the amount and no name.
+ *
  * Usage (invoice edit):
  *   <x-tssg.balance-summary :model="$model" :show-payments="true"
  *       promo-target-type="invoice"
@@ -58,7 +67,11 @@ class BalanceSummary extends Component
     public string  $promoPublicToken;
     public float   $amountRefunded;
     public float   $reopeningRefunds;
+    public array   $creditOnAccount;
     public array   $appliedCredits;
+
+    /** @var list<array{ref: string, label: string, percent: string}>|null read once per render */
+    private ?array $namedRates = null;
 
     public function __construct(
         mixed  $model,
@@ -69,7 +82,8 @@ class BalanceSummary extends Component
         string $promoPublicToken = '',
         float  $amountRefunded   = 0.0,
         float  $reopeningRefunds = 0.0,
-        array  $appliedCredits   = []
+        array  $appliedCredits   = [],
+        array  $creditOnAccount  = []
     ) {
         $this->model            = $model;
         $this->mode             = $mode;
@@ -80,6 +94,7 @@ class BalanceSummary extends Component
         $this->amountRefunded   = $amountRefunded;
         $this->reopeningRefunds = $reopeningRefunds;
         $this->appliedCredits   = $appliedCredits;
+        $this->creditOnAccount  = $creditOnAccount;
     }
 
     public function isEdit(): bool
@@ -117,7 +132,56 @@ class BalanceSummary extends Component
 
     public function taxEnabled(): bool
     {
-        return Settings::bool(SettingKeys::TAX_ENABLED, true);
+        return DocumentTax::isEnabled();
+    }
+
+    // -- Tax rate selector (edit mode)
+
+    /**
+     * The named rates on offer, each with its percentage as the
+     * field shows it; none with core's one unnamed rate.
+     *
+     * @return list<array{ref: string, label: string, percent: string}>
+     */
+    public function namedRates(): array
+    {
+        if ($this->namedRates !== null) {
+            return $this->namedRates;
+        }
+
+        $this->namedRates = [];
+        foreach (DocumentTax::namedRates() as $rate) {
+            $this->namedRates[] = [
+                'ref'     => $rate['ref'],
+                'label'   => $rate['label'],
+                'percent' => DocumentTax::plain($rate['percent']),
+            ];
+        }
+
+        return $this->namedRates;
+    }
+
+    public function hasNamedRates(): bool
+    {
+        return $this->namedRates() !== [];
+    }
+
+    /**
+     * The named rate the record holds, when it is one on offer; ''
+     * is Other: a typed percentage, or a rate no longer offered,
+     * whose percentage the field then shows.
+     */
+    public function selectedRateRef(): string
+    {
+        $ref = trim((string) ($this->model->tax_rate_ref ?? ''));
+
+        foreach ($this->namedRates() as $rate) {
+            if ($rate['ref'] === $ref) {
+                return $ref;
+            }
+        }
+
+        return '';
     }
 
     // -- Currency override field

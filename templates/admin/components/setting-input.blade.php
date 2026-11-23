@@ -10,31 +10,20 @@
         @endif
     </th>
     <td class="setting-field">
-        @if($isRevealable())
-            {{-- Secret inputs opt out of password managers so autosave never triggers save-credential prompts. --}}
-            <div class="tssg-revealable">
-                <input
-                    type="{{ $type }}"
-                    id="{{ $id }}"
-                    name="{{ $name }}"
-                    value="{{ $value }}"
-                    autocomplete="off"
-                    data-lpignore="true"
-                    data-1p-ignore
-                    data-bwignore
-                    @if($placeholder) placeholder="{{ $placeholder }}" @endif
-                    @if($autosaveKey) data-{{ $saveAttr }}="{{ $autosaveKey }}" @endif
-                    class="{{ $class }} @if($autosaveKey) autosave-setting @endif"
-                    {{ $attributes }}>
-
-                <button type="button"
-                        class="tssg-btn-inline tssg-reveal-toggle"
-                        data-target="{{ $id }}"
-                        aria-label="Show value"
-                        aria-pressed="false">
-                    Show
-                </button>
-            </div>
+        @if($isSecret())
+            {{-- A secret's field: a saved key is its last four and Replace. --}}
+            <x-tssg.secret-input
+                :id="$id"
+                :label="$label"
+                :saved="$secretSaved"
+                :ends="$secretEnds"
+                :name="$name"
+                :autosave-key="$autosaveKey"
+                :save-attr="$saveAttr"
+                :placeholder="$placeholder"
+                :input-class="$class"
+                :remove-name="$secretRemoveName"
+            />
         @else
             <input
                 type="{{ $type }}"

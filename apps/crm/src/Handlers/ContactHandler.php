@@ -31,6 +31,16 @@ use TSSG\Works\Handlers\HandlesSaveSequence;
  * edits change how the commercial client resolves its
  * outbound recipient, so the sidebar attributes must follow
  * without a reload.
+ *
+ * Every response carries client_draft as well: whether the client
+ * is still a draft and how many contacts it has, for the notice on
+ * its page that says what a draft still needs (ClientDraftNotice).
+ * A contact added or saved asks the client's promotion again
+ * first, because a business client's criteria read its contacts
+ * (CommercialClient::draftNeeds()): a company entered by its name
+ * and a contact with a phone number stayed a draft until one of
+ * the company's own fields was saved, and the cleanup took it a
+ * day later when none was.
  */
 final class ContactHandler extends AbstractAjaxHandler
 {
@@ -88,14 +98,17 @@ final class ContactHandler extends AbstractAjaxHandler
             RequestSmsOptinTrigger::afterContactPhoneChange($contact);
         }
 
+        // After the sends above: an email on the primary contact
+        // promotes through the welcome, which must fire once.
+        $state = self::clientState((int) $contact->client_id, true);
+
         return self::mergeWarning([
-            'message'         => 'Saved.',
-            'field'           => $field,
-            'contact_id'      => $contactId,
-            'status_html'     => ContactStatus::renderFor($contact, $field, false, (int) $contact->id),
-            'sent_message'    => SentNotifierLog::message(),
-            'recipient_state' => self::recipientState((int) $contact->client_id),
-        ], $result);
+            'message'      => 'Saved.',
+            'field'        => $field,
+            'contact_id'   => $contactId,
+            'status_html'  => ContactStatus::renderFor($contact, $field, false, (int) $contact->id),
+            'sent_message' => SentNotifierLog::message(),
+        ] + $state, $result);
     }
 
     private static function add(): array
@@ -117,11 +130,10 @@ final class ContactHandler extends AbstractAjaxHandler
         $contact = $client->addContact();
 
         return [
-            'contact_id'      => $contact->id,
-            'is_primary'      => $contact->isPrimary(),
-            'sort_order'      => $contact->sort_order,
-            'recipient_state' => self::recipientState($clientId),
-        ];
+            'contact_id' => $contact->id,
+            'is_primary' => $contact->isPrimary(),
+            'sort_order' => $contact->sort_order,
+        ] + self::clientState($clientId, true);
     }
 
     private static function delete(): array
@@ -132,6 +144,13 @@ final class ContactHandler extends AbstractAjaxHandler
         $contact = Contact::find($contactId);
         if (!$contact) {
             throw new AjaxException('Contact not found.', 404);
+        }
+
+        // The contact's own client decides, never the one posted beside
+        // it: a mismatch promoted another client's first contact and
+        // left this one with none (security pass 5, R7 C8).
+        if ((int) $contact->client_id !== $clientId) {
+            throw new AjaxException('That contact is not this client\'s.', 400);
         }
 
         $wasPrimary = $contact->isPrimary();
@@ -149,10 +168,9 @@ final class ContactHandler extends AbstractAjaxHandler
         }
 
         return [
-            'contact_id'      => $contactId,
-            'new_primary'     => $newPrimaryId,
-            'recipient_state' => self::recipientState($clientId),
-        ];
+            'contact_id'  => $contactId,
+            'new_primary' => $newPrimaryId,
+        ] + self::clientState($clientId);
     }
 
     private static function setPrimary(): array
@@ -165,6 +183,12 @@ final class ContactHandler extends AbstractAjaxHandler
             throw new AjaxException('Contact not found.', 404);
         }
 
+        // As delete(): a mismatch cleared the other client's primary
+        // and then failed, leaving it with none (R7 C8).
+        if ((int) $contact->client_id !== $clientId) {
+            throw new AjaxException('That contact is not this client\'s.', 400);
+        }
+
         $repo   = new ContactRepository();
         $result = $repo->setPrimary($clientId, $contactId);
 
@@ -173,10 +197,9 @@ final class ContactHandler extends AbstractAjaxHandler
         }
 
         return [
-            'contact_id'      => $contactId,
-            'message'         => 'Primary contact updated.',
-            'recipient_state' => self::recipientState($clientId),
-        ];
+            'contact_id' => $contactId,
+            'message'    => 'Primary contact updated.',
+        ] + self::clientState($clientId);
     }
 
     /**
@@ -244,13 +267,36 @@ final class ContactHandler extends AbstractAjaxHandler
     }
 
     /**
-     * Deliverability snapshot for the client's send-notifier
-     * gating attributes. Null when the client cannot resolve.
+     * What the client's page keeps in step after a contact changed:
+     * recipient_state, the deliverability snapshot for the
+     * send-notifier gating, and client_draft, whether the client is
+     * still a draft and how many contacts it has. Both are null when
+     * the client cannot resolve.
+     *
+     * $settle asks the client's promotion again before either is
+     * read, for the two actions that can complete a draft: a contact
+     * added and a contact saved.
+     *
+     * @return array{recipient_state: ?array, client_draft: ?array{draft: bool, contacts: int}}
      */
-    private static function recipientState(int $clientId): ?array
+    private static function clientState(int $clientId, bool $settle = false): array
     {
         $client = CommercialClient::find($clientId);
 
-        return $client ? $client->recipientState() : null;
+        if (!$client) {
+            return ['recipient_state' => null, 'client_draft' => null];
+        }
+
+        if ($settle) {
+            $client->promoteIfReady();
+        }
+
+        return [
+            'recipient_state' => $client->recipientState(),
+            'client_draft'    => [
+                'draft'    => $client->isDraft(),
+                'contacts' => $client->contactCount(),
+            ],
+        ];
     }
 }

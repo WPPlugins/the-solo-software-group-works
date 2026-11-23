@@ -1,0 +1,1041 @@
+/*
+ * assets/css/admin/taxes.css
+ * Copyright (c) 2026 The Solo Software Group
+ *
+ * The Taxes module's screens (modules/taxes.md 4): the Taxes page's
+ * tabs and their rows, the Not assigned panel, and the modals. Draws
+ * on the tokens of admin.css, the list framework's classes in
+ * list.css, core's stat strip and the pill tones of ledger.css;
+ * nothing here names a colour that has a token.
+ */
+
+/* -- The Sales tax tab */
+
+.tssg-taxes-strip {
+    margin: 4px 0 12px;
+}
+
+.tssg-taxes-empty {
+    max-width: 640px;
+}
+
+.tssg-taxes-empty .tssg-btn {
+    margin-top: 12px;
+}
+
+.tssg-tax-period-name {
+    font-weight: 600;
+    color: var(--navy);
+    text-decoration: none;
+}
+
+.tssg-tax-period-name:hover,
+.tssg-tax-period-name:focus {
+    color: var(--navy-mid);
+    text-decoration: underline;
+}
+
+/* An agency's name is the longest thing in the row: it takes the
+   room the list's 150px cell would cut. */
+.tssg-taxes .tssg-list-table .column-agency {
+    max-width: 300px;
+}
+
+.tssg-taxes .column-collected,
+.tssg-taxes .column-adjustments,
+.tssg-taxes .column-carried,
+.tssg-taxes .column-net_due,
+.tssg-taxes .column-tax,
+.tssg-taxes-amount {
+    font-variant-numeric: tabular-nums;
+}
+
+.tssg-taxes .column-net_due {
+    font-weight: 600;
+}
+
+.tssg-taxes .column-due_on.is-overdue {
+    color: var(--error-text);
+    font-weight: 600;
+}
+
+/* A period's state, in the tones it moves through: waiting on the
+   calendar, to do, filed and still owed, and settled. */
+.tssg-badge.tssg-badge-tax-in_progress { background: var(--fog); color: var(--text-secondary); }
+.tssg-badge.tssg-badge-tax-to_file     { background: var(--gold-pale); color: var(--gold-text); }
+.tssg-badge.tssg-badge-tax-filed       { background: var(--tint-teal); color: var(--teal-text); }
+.tssg-badge.tssg-badge-tax-paid        { background: var(--teal-pale); color: var(--teal-text); }
+.tssg-badge.tssg-badge-tax-nothing_due { background: var(--fog); color: var(--text-muted); }
+
+/* The row's one action, a small button. */
+.tssg-tax-row-actions {
+    white-space: nowrap;
+}
+
+.tssg-tax-row-actions .tssg-btn {
+    padding: 3px 10px;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+/* What a waiting period reads where its button would be. It wraps,
+   so the column stays as wide as a button and the table as wide as
+   it was. */
+.tssg-tax-row-waits {
+    white-space: normal;
+}
+
+/* -- The Not assigned panel */
+
+.tssg-tax-unassigned {
+    border-left: 3px solid var(--warning);
+}
+
+.tssg-taxes-table-wrapper {
+    margin-top: 8px;
+}
+
+.tssg-tax-unassigned .tssg-taxes-table {
+    min-width: 0;
+}
+
+/* The reason is a sentence: it wraps, and its row grows with it. */
+.tssg-tax-unassigned .tssg-taxes-table tbody tr {
+    height: auto;
+    max-height: none;
+}
+
+.tssg-tax-unassigned .tssg-taxes-table tbody td {
+    max-height: none;
+}
+
+.tssg-tax-unassigned .tssg-taxes-table td.column-reason {
+    max-width: 420px;
+    white-space: normal;
+    text-align: left;
+}
+
+.tssg-tax-unassigned .tssg-taxes-table th:last-child {
+    text-align: left;
+}
+
+.tssg-tax-unassigned tr.is-ready .column-reason {
+    color: var(--teal-text);
+}
+
+/* The line that offers the ended periods with nothing due in one
+   step: core's notice, its sentence beside its button. */
+.tssg-taxes-nothing-due {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    flex-wrap: wrap;
+    margin-right: 20px;
+}
+
+.tssg-taxes-nothing-due p {
+    flex: 1 1 280px;
+}
+
+/* Before setup: the tax invoices already charged. */
+.tssg-taxes-loose {
+    color: var(--warning-text);
+}
+
+.tssg-taxes-subhead {
+    margin: 16px 0 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.tssg-taxes-lines {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.tssg-taxes-lines li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--smoke);
+    font-size: 13px;
+}
+
+.tssg-taxes-lines li:last-child {
+    border-bottom: 0;
+}
+
+/* -- The modals: the filing, setup, rate and agency fields */
+
+.tssg-taxes-modal-field {
+    margin-top: 12px;
+}
+
+.tssg-taxes-modal-field > label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 4px;
+}
+
+.tssg-taxes-modal .form-row {
+    display: flex;
+    gap: 12px;
+}
+
+.tssg-taxes-modal .form-col {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.tssg-taxes-amount-wrap {
+    display: flex;
+    align-items: center;
+    border: 1.5px solid var(--control-border);
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.tssg-taxes-amount-symbol {
+    padding: 8px 10px;
+    background: var(--fog);
+    color: var(--text-secondary);
+    font-weight: 600;
+    border-right: 1px solid var(--smoke);
+}
+
+.tssg-taxes-amount-wrap.is-percent .tssg-taxes-amount-symbol {
+    border-right: 0;
+    border-left: 1px solid var(--smoke);
+}
+
+.tssg-taxes-amount-wrap input.widefat {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.tssg-taxes-amount-wrap:focus-within {
+    border-color: var(--teal);
+}
+
+/* The period's figures: a label and its amount per line, a rate's
+   parts indented under the sales they split, the net due last. */
+.tssg-tax-figures {
+    margin: 10px 0 4px;
+    padding: 8px 12px;
+    background: var(--fog);
+    border-radius: 6px;
+}
+
+.tssg-tax-figures:empty {
+    display: none;
+}
+
+.tssg-tax-figure {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    padding: 3px 0;
+    font-size: 13px;
+}
+
+.tssg-tax-figure dt {
+    min-width: 0;
+    color: var(--text-secondary);
+}
+
+/* A long part name wraps; its figures stay on one line. */
+.tssg-tax-figure dd {
+    flex: 0 0 auto;
+    margin: 0;
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.tssg-tax-figure.is-part {
+    padding-left: 12px;
+    font-size: 12px;
+}
+
+.tssg-tax-figure.is-part dd {
+    color: var(--text-secondary);
+}
+
+.tssg-tax-figure.is-total {
+    margin-top: 4px;
+    padding-top: 7px;
+    border-top: 1px solid var(--smoke);
+    font-weight: 600;
+}
+
+.tssg-tax-figure.is-total dt {
+    color: var(--text-primary);
+}
+
+.tssg-tax-difference {
+    padding: 10px 12px;
+    background: var(--gold-pale);
+    border-radius: 6px;
+}
+
+.tssg-tax-difference > label {
+    color: var(--gold-text);
+}
+
+.tssg-tax-filing-note {
+    margin-top: 14px;
+}
+
+/* -- The Rates tab: two groups in the chart's mould (the group head
+      and the table are ledger.css's) */
+
+/* The Live / Archived toggle, the segmented toggle's radio variant in
+   a GET form (the chart's). */
+.tssg-taxes-view {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 4px 0 12px;
+}
+
+.tssg-taxes-view .tssg-segmented-toggle {
+    margin: 0;
+}
+
+.tssg-taxes .tssg-taxes-group-table td,
+.tssg-taxes .tssg-taxes-group-table thead th {
+    text-align: left;
+}
+
+.tssg-taxes .tssg-taxes-group-table td.text-right,
+.tssg-taxes .tssg-taxes-group-table thead th.text-right {
+    text-align: right;
+}
+
+/* What a rate is made of is a sentence: it wraps. */
+.tssg-taxes-group-table tbody tr {
+    height: auto;
+    max-height: none;
+}
+
+.tssg-taxes-group-table td {
+    max-height: none;
+}
+
+.tssg-taxes-group-table td.column-name,
+.tssg-taxes-group-table td.column-made_of {
+    max-width: 420px;
+    white-space: normal;
+}
+
+.tssg-taxes-group-table .column-next_due.is-overdue {
+    color: var(--error-text);
+    font-weight: 600;
+}
+
+.tssg-taxes-group-table .tssg-badge {
+    margin-left: 6px;
+}
+
+.tssg-badge.tssg-badge-tax-default {
+    background: var(--teal-pale);
+    color: var(--teal-text);
+}
+
+/* The group head's Add button carries the header's Add New look;
+   .tssg-wrap button:focus would drop its shadow while focused. */
+.tssg-wrap .tssg-taxes-add:focus {
+    box-shadow: var(--shadow-sm);
+}
+
+/* The agency modal opens over the rate modal: one step up, as core's
+   confirm modal sits over a form modal. */
+#tssg-tax-agency-modal {
+    z-index: 10000001;
+}
+
+/* -- The 1099s and Year-end tabs */
+
+/* The tab's own bar: the year (core's x-tssg.show-select) at the
+   left, the tab's one action at the right, both on the select's
+   baseline (the group head's shape). */
+.tssg-taxes-bar {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 8px 16px;
+    flex-wrap: wrap;
+    margin: 4px 0 12px;
+}
+
+.tssg-wrap .tssg-taxes-export:focus {
+    box-shadow: var(--shadow-sm);
+}
+
+/* The 1099 list's two views, as plain links under the bar. */
+.tssg-taxes-views {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    margin: 0 0 12px;
+}
+
+.tssg-taxes-view-link {
+    padding-bottom: 3px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-decoration: none;
+    border-bottom: 2px solid transparent;
+}
+
+.tssg-taxes-view-link:hover,
+.tssg-taxes-view-link:focus {
+    color: var(--navy);
+}
+
+.tssg-taxes-view-link.is-active {
+    color: var(--navy);
+    border-bottom-color: var(--gold);
+}
+
+.tssg-tax-1099-table tbody tr {
+    height: auto;
+    max-height: none;
+}
+
+.tssg-taxes .tssg-tax-1099-table td,
+.tssg-taxes .tssg-tax-1099-table thead th {
+    max-width: none;
+    max-height: none;
+    text-align: left;
+}
+
+.tssg-taxes .tssg-tax-1099-table td.text-right,
+.tssg-taxes .tssg-tax-1099-table thead th.text-right {
+    text-align: right;
+}
+
+.tssg-tax-1099-table .column-paid,
+.tssg-tax-1099-table .column-by_card {
+    font-variant-numeric: tabular-nums;
+}
+
+.tssg-tax-1099-table .tssg-badge {
+    margin-left: 6px;
+}
+
+.tssg-tax-1099-table .column-tax_id .tssg-badge,
+.tssg-tax-1099-table .column-form .tssg-badge {
+    margin-left: 0;
+}
+
+.tssg-badge.tssg-badge-tax-missing {
+    background: var(--warning-pale);
+    color: var(--warning-text);
+}
+
+.tssg-tax-1099-under {
+    color: var(--text-muted);
+}
+
+.tssg-taxes-note {
+    margin-top: 12px;
+}
+
+/* Schedule C: the line number, its label and three figures, the year
+   as invoiced, the year as paid and last year; a line opens to its
+   accounts, whose two figures sit under the year's. */
+.tssg-tax-c {
+    min-width: 640px;
+    border: 1px solid var(--smoke);
+    border-radius: 8px;
+}
+
+.tssg-tax-c-row {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr) 120px 120px 120px;
+    align-items: baseline;
+    gap: 12px;
+    padding: 9px 14px;
+    border-bottom: 1px solid var(--smoke);
+}
+
+.tssg-tax-c-head {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    background: var(--fog);
+    border-radius: 8px 8px 0 0;
+}
+
+/* A figure and its heading end on the same edge. */
+.tssg-tax-c .text-right {
+    text-align: right;
+}
+
+.tssg-tax-c-line > summary {
+    cursor: pointer;
+    list-style: none;
+}
+
+.tssg-tax-c-line > summary::-webkit-details-marker {
+    display: none;
+}
+
+.tssg-tax-c-line > summary:hover {
+    background: var(--fog);
+}
+
+.tssg-tax-c-no {
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted);
+}
+
+.tssg-tax-c-label {
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.tssg-tax-c-line > summary .tssg-tax-c-label::after {
+    content: "\25B8";
+    margin-left: 8px;
+    font-weight: 400;
+    color: var(--text-faint);
+}
+
+.tssg-tax-c-line[open] > summary .tssg-tax-c-label::after {
+    content: "\25BE";
+}
+
+.tssg-tax-c-last {
+    color: var(--text-muted);
+}
+
+.tssg-tax-c-line.is-unmapped .tssg-tax-c-label {
+    color: var(--warning-text);
+}
+
+.tssg-tax-c-accounts {
+    margin: 0;
+    padding: 4px 14px 8px 74px;
+    list-style: none;
+    border-bottom: 1px solid var(--smoke);
+    background: var(--fog);
+}
+
+.tssg-tax-c-accounts li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 120px 120px 120px;
+    gap: 12px;
+    padding: 4px 0;
+    font-size: 13px;
+}
+
+.tssg-tax-c-accounts .tssg-taxes-amount {
+    text-align: right;
+}
+
+.tssg-tax-c-total {
+    border-bottom: 0;
+    font-weight: 600;
+}
+
+.tssg-taxes-year-end .tssg-info-grid {
+    margin-bottom: 12px;
+}
+
+/* -- The period page */
+
+/* The figures on the page: the modal's list, at the section's width. */
+.tssg-tax-figures-page {
+    max-width: 560px;
+    margin-top: 0;
+}
+
+.tssg-tax-filed-line {
+    margin: 0 0 12px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+/* The lines behind the figures: a plain table, its sentences wrapping,
+   scrolling sideways inside its card where it has to. */
+.tssg-taxes-scroll {
+    overflow-x: auto;
+}
+
+.tssg-tax-lines {
+    min-width: 520px;
+}
+
+.tssg-tax-lines tbody tr {
+    height: auto;
+    max-height: none;
+}
+
+.tssg-tax-lines td,
+.tssg-tax-lines th {
+    max-width: none;
+    max-height: none;
+    padding: 9px 12px;
+    text-align: left;
+}
+
+.tssg-tax-lines td.text-right,
+.tssg-tax-lines th.text-right {
+    text-align: right;
+}
+
+/* -- The rate page */
+
+.tssg-tax-rate-percent {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 38px;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-primary);
+}
+
+.tssg-tax-rate-default {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 4px;
+}
+
+/* A rate's parts: one row each, the name and what it is paid to at
+   the left, the part's moves at the right. */
+.tssg-tax-parts {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid var(--smoke);
+    border-radius: 8px;
+}
+
+.tssg-tax-part {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 16px;
+    flex-wrap: wrap;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--smoke);
+}
+
+.tssg-tax-part:last-child {
+    border-bottom: 0;
+}
+
+.tssg-tax-part-main {
+    flex: 1 1 260px;
+    min-width: 0;
+}
+
+.tssg-tax-part-label {
+    display: block;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.tssg-tax-part-meta {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.tssg-tax-part-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.tssg-tax-part-actions .tssg-btn {
+    padding: 3px 10px;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+/* -- The agency page's sidebar lists */
+
+.tssg-taxes-amount.is-overdue {
+    color: var(--error-text);
+    font-weight: 600;
+}
+
+/* The sidebar is narrow: a rate's name and the agency's part of it
+   each take a line. */
+#tssg-tax-agency-rates-panel .tssg-taxes-lines li {
+    flex-direction: column;
+    gap: 2px;
+}
+
+#tssg-tax-agency-rates-panel .tssg-taxes-amount {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.tssg-taxes-panel-foot {
+    margin: 10px 0 0;
+    font-size: 12px;
+}
+
+/* -- The Taxes settings tab: the 1099 thresholds (the Mileage rates
+      table's mould; the settings page carries no list stylesheet, so
+      the table is drawn here) */
+
+.tssg-tax-thresholds-wrapper {
+    max-width: 640px;
+    margin-bottom: 12px;
+}
+
+.tssg-tax-thresholds-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.tssg-tax-thresholds-table th,
+.tssg-tax-thresholds-table td {
+    padding: 8px;
+    border-bottom: 1px solid var(--smoke);
+    text-align: left;
+    vertical-align: middle;
+}
+
+.tssg-tax-thresholds-table th {
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.tssg-tax-thresholds-table .text-right {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.tssg-tax-threshold-note {
+    display: block;
+    font-size: 11px;
+    color: var(--warning-text);
+}
+
+.tssg-tax-thresholds-table .tssg-tax-threshold-actions {
+    white-space: nowrap;
+    text-align: right;
+}
+
+/* Edit is core's link drawn on a button (button.tssg-link). */
+.tssg-tax-threshold-actions .tssg-link {
+    font-size: 12px;
+}
+
+/* -- The Taxes due panel on the dashboard (modules/taxes.md 10): the
+      Bills due panel's card, a short list in it. */
+
+.tssg-taxes-due {
+    width: 100%;
+    box-sizing: border-box;
+    margin-bottom: 32px;
+    padding: 20px;
+    background: var(--white);
+    border: 1.5px solid var(--smoke);
+    border-radius: var(--radius);
+    text-align: left;
+}
+
+.tssg-taxes-due__header {
+    margin-bottom: 12px;
+}
+
+.tssg-taxes-due__heading {
+    margin: 0 0 4px !important;
+    padding: 0 !important;
+    border: none !important;
+    font-family: var(--font-display) !important;
+    font-size: 22px !important;
+    font-style: italic;
+    font-weight: 600 !important;
+    color: var(--navy);
+}
+
+.tssg-taxes-due__subheading {
+    margin: 0;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.tssg-taxes-due__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.tssg-taxes-due__row {
+    margin: 0;
+    border-top: 1px solid var(--smoke);
+}
+
+/* The row names its colour as --tssg-fg, so a row that keeps focus
+   after a tap does not turn gold (expenses.css, Bills due). */
+.tssg-taxes-due__link {
+    --tssg-fg: var(--text-primary);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+        "agency amount"
+        "period due";
+    gap: 2px 12px;
+    padding: 10px 0;
+    color: var(--tssg-fg);
+    text-decoration: none;
+}
+
+.tssg-taxes-due__more {
+    margin: 0;
+    padding: 8px 0 2px;
+    border-top: 1px solid var(--smoke);
+    font-size: 12px;
+}
+
+/* The returns with nothing to pay, as one sentence and the link that
+   files them: the row's rule above it, the label's own tone. */
+.tssg-taxes-due__nothing {
+    margin: 0;
+    padding: 12px 0;
+    border-top: 1px solid var(--smoke);
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--text-secondary);
+}
+
+.tssg-taxes-due__link:hover .tssg-taxes-due__agency,
+.tssg-taxes-due__link:focus .tssg-taxes-due__agency {
+    color: var(--navy-mid);
+    text-decoration: underline;
+}
+
+.tssg-taxes-due__agency {
+    grid-area: agency;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tssg-taxes-due__period {
+    grid-area: period;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.tssg-taxes-due__due {
+    grid-area: due;
+    justify-self: end;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.tssg-taxes-due__row.is-overdue .tssg-taxes-due__due {
+    color: var(--error-text);
+    font-weight: 600;
+}
+
+.tssg-taxes-due__amount {
+    grid-area: amount;
+    justify-self: end;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+}
+
+.tssg-taxes-due__footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px 16px;
+    margin-top: 4px;
+    padding-top: 12px;
+    border-top: 1px solid var(--smoke);
+}
+
+.tssg-taxes-due__total {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+}
+
+.tssg-taxes-due__total strong {
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+    color: var(--navy);
+}
+
+.tssg-taxes-due__all {
+    font-size: 13px;
+}
+
+@media (min-width: 783px) {
+    .tssg-taxes-due__link {
+        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto auto;
+        grid-template-areas: "agency period due amount";
+        align-items: baseline;
+        gap: 12px;
+    }
+
+    .tssg-taxes-due__due {
+        justify-self: start;
+    }
+}
+
+/* -- Activity badges (the Taxes activity page) */
+
+.tssg-badge.tssg-badge-action-period_filed,
+.tssg-badge.tssg-badge-action-period_paid,
+.tssg-badge.tssg-badge-action-assigned {
+    background: var(--tint-teal);
+    color: var(--teal-text);
+}
+
+.tssg-badge.tssg-badge-action-period_reopened,
+.tssg-badge.tssg-badge-action-payment_undone,
+.tssg-badge.tssg-badge-action-part_changed,
+.tssg-badge.tssg-badge-action-part_ended,
+.tssg-badge.tssg-badge-action-rate_default {
+    background: var(--tint-gold);
+    color: var(--gold-text);
+}
+
+.tssg-badge.tssg-badge-action-agency_created,
+.tssg-badge.tssg-badge-action-agency_edited,
+.tssg-badge.tssg-badge-action-agency_archived,
+.tssg-badge.tssg-badge-action-agency_restored,
+.tssg-badge.tssg-badge-action-rate_created,
+.tssg-badge.tssg-badge-action-rate_renamed,
+.tssg-badge.tssg-badge-action-rate_archived,
+.tssg-badge.tssg-badge-action-rate_restored,
+.tssg-badge.tssg-badge-action-part_added,
+.tssg-badge.tssg-badge-action-part_removed {
+    background: var(--smoke);
+    color: var(--text-secondary);
+}
+
+/* -- Phone */
+
+@media (max-width: 782px) {
+    /* The strip stays in view while the periods scroll, under the
+       admin bar. */
+    .tssg-taxes-strip {
+        position: sticky;
+        top: 46px;
+        z-index: 4;
+        margin: 0 -12px 12px;
+        padding: 8px 12px;
+        background: var(--white);
+    }
+
+    /* The tables are core's cards on a phone (list.css, Cards on a
+       phone). A period reads its agency with its state beside it,
+       the period, then the due date and the net due, and its action
+       under them; the other figures are on its page. */
+
+    .tssg-tax-row-actions .tssg-btn {
+        margin-top: 6px;
+        padding: 6px 14px;
+        font-size: 13px;
+    }
+
+    .tssg-taxes-modal .form-row {
+        flex-direction: column;
+        gap: 0;
+    }
+
+    .tssg-taxes-nothing-due {
+        margin-right: 0;
+    }
+
+    /* Schedule C fits the phone with nothing scrolling sideways: a
+       line's label has the row, and the three figures sit under it in
+       thirds, each under its own heading. */
+    .tssg-tax-c {
+        min-width: 0;
+    }
+
+    .tssg-tax-c-row {
+        grid-template-columns: 26px repeat(3, minmax(0, 1fr));
+        gap: 2px 10px;
+        padding: 9px 12px;
+    }
+
+    .tssg-tax-c-row > :nth-child(2) {
+        grid-column: 2 / -1;
+    }
+
+    .tssg-tax-c-row > :nth-child(3) {
+        grid-column: 2;
+    }
+
+    .tssg-tax-c-row > :nth-child(4) {
+        grid-column: 3;
+    }
+
+    .tssg-tax-c-row > :nth-child(5) {
+        grid-column: 4;
+    }
+
+    .tssg-tax-c-head > :nth-child(2) {
+        display: none;
+    }
+
+    /* An account's name has the row and its two figures sit under
+       the year's, as a line's do. */
+    .tssg-tax-c-accounts {
+        padding-left: 48px;
+        padding-right: 12px;
+    }
+
+    .tssg-tax-c-accounts li {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 2px 10px;
+    }
+
+    .tssg-tax-c-accounts li > :first-child {
+        grid-column: 1 / -1;
+    }
+
+    /* Under a label the figures start where it does. */
+    .tssg-tax-c .text-right,
+    .tssg-tax-c-accounts .tssg-taxes-amount {
+        text-align: left;
+    }
+
+    /* A part's name and its figures each take their own line. */
+    .tssg-tax-figure.is-part {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0;
+    }
+
+    .tssg-tax-figure.is-part dd {
+        text-align: left;
+        white-space: normal;
+    }
+
+    .tssg-tax-part-actions .tssg-btn {
+        padding: 6px 12px;
+        font-size: 13px;
+    }
+}

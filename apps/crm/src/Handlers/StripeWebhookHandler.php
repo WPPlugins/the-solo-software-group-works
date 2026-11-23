@@ -7,11 +7,15 @@ namespace TSSG\Works\Crm\Handlers;
 defined('ABSPATH') || exit;
 
 use TSSG\Works\Crm\Model\Invoice;
+use TSSG\Works\Crm\Model\InvoiceActivityLog;
 use TSSG\Works\Crm\Repository\PaymentRepository;
 use TSSG\Works\Crm\Service\InvoiceRefundService;
 use TSSG\Works\Crm\Service\StripeService;
 use TSSG\Works\Crm\Service\StripeSettlement;
 use TSSG\Works\Handlers\AbstractWebhookHandler;
+use TSSG\Works\Model\ActivityLog;
+use TSSG\Works\Utils\FormatUtils;
+use TSSG\Works\Utils\StripeAmount;
 
 /**
  * Stripe webhook handler.
@@ -77,6 +81,14 @@ final class StripeWebhookHandler extends AbstractWebhookHandler
 
         if (!is_string($type) || $type === '' || !is_array($object)) {
             static::respond(400, 'Invalid event');
+            return;
+        }
+
+        // An event of the other mode than the saved key's is answered
+        // and set aside: a test payment is not money on a live site.
+        $live = StripeService::keyIsLive();
+        if ($live !== null && array_key_exists('livemode', $event) && (bool) $event['livemode'] !== $live) {
+            static::respond(200, 'Event of the other mode ignored');
             return;
         }
 
@@ -187,7 +199,7 @@ final class StripeWebhookHandler extends AbstractWebhookHandler
             }
 
             $amountCents = is_numeric($stripeRefund['amount'] ?? null) ? (int) $stripeRefund['amount'] : 0;
-            $amount      = round($amountCents / 100, 2);
+            $amount      = StripeAmount::fromStripe($amountCents, $invoice->effectiveCurrency());
 
             if ($amount <= 0) {
                 continue;
@@ -206,11 +218,27 @@ final class StripeWebhookHandler extends AbstractWebhookHandler
                 'source'           => 'webhook',
             ]);
 
+            if (!empty($result['already'])) {
+                continue;
+            }
+
             if ($result['success']) {
                 $processed++;
                 static::log('Refund recorded: ' . $refundId . ', $' . $amount);
             } else {
                 static::log('Refund failed: ' . $refundId . ' - ' . ($result['message'] ?? ''));
+
+                // The money has left the Stripe account, so a refund the
+                // invoice will not take is said on the invoice, as a
+                // payment it will not take is (StripeSettlement). Until
+                // pass 5 of the security review it was one debug line
+                // and Stripe was told the event was handled (R9 S5).
+                ActivityLog::recordAdmin(
+                    $invoice,
+                    InvoiceActivityLog::ACTION_STRIPE_UNRECORDED,
+                    'A refund of ' . FormatUtils::currency($amount, $invoice->effectiveCurrency()) . ' made in Stripe (' . $refundId . ') was not recorded: '
+                        . ($result['message'] ?? 'the invoice refused it') . ' Check it in Stripe and record it on the invoice by hand.'
+                );
             }
 
             // Re-fetch invoice for updated state before next refund

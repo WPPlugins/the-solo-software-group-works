@@ -12,19 +12,35 @@
              @if($percentField) data-percent-field="{{ $percentField }}" @endif>
             <div class="field-input-wrap tssg-amount-input-wrap">
                 <span class="tssg-amount-symbol tssg-amount-prefix" aria-hidden="true">$</span>
-                <input type="text"
-                       id="{{ $settingKey }}"
-                       name="settings[{{ $settingKey }}]"
-                       value="{{ $displayValue() }}"
-                       data-autosave-key="{{ $settingKey }}"
-                       class="widefat autosave-setting"
-                       placeholder="{{ $placeholder }}"
-                       inputmode="decimal">
+                {{-- A value another screen keeps is shown, not edited:
+                     no autosave wiring, so nothing posts it. --}}
+                @if($managedAt)
+                    <input type="text"
+                           id="{{ $settingKey }}"
+                           value="{{ $displayValue() }}"
+                           class="widefat"
+                           placeholder="{{ $placeholder }}"
+                           readonly
+                           aria-readonly="true">
+                @else
+                    <input type="text"
+                           id="{{ $settingKey }}"
+                           name="settings[{{ $settingKey }}]"
+                           value="{{ $displayValue() }}"
+                           data-autosave-key="{{ $settingKey }}"
+                           class="widefat autosave-setting"
+                           placeholder="{{ $placeholder }}"
+                           inputmode="decimal">
+                @endif
                 <span class="tssg-amount-symbol tssg-amount-suffix" aria-hidden="true">%</span>
             </div>
         </div>
 
-        @if($description)
+        @if($managedAt)
+            <p class="description">
+                <a class="tssg-link" href="{!! esc_url($managedAt['url']) !!}">{{ $managedAt['label'] }}</a>
+            </p>
+        @elseif($description)
             <p class="description">{{ $description }}</p>
         @endif
 

@@ -5,9 +5,8 @@
  * Settings page styles. Loaded by SettingsAssets on
  * settings/setup pages only, not globally.
  *
- * Covers the reveal toggle (password/secret inputs), the
- * shared inline utility button, the shared status pill, the
- * dual-presentation checkbox rows, settings amount fields,
+ * Covers the shared inline utility button, the shared status
+ * pill, the dual-presentation checkbox rows, settings amount fields,
  * the Twilio inbound webhook copy panel, the background
  * tasks panel, the Team tab table, and the My Profile
  * calendar feed panel.
@@ -72,26 +71,6 @@
 .tssg-panel-action .description {
     margin: 0;
     text-align: center;
-}
-
-/* ==================== REVEAL TOGGLE ==================== */
-/* Show/hide for password and secret setting inputs. */
-
-.tssg-revealable {
-    display: inline-flex;
-    align-items: stretch;
-    gap: 6px;
-    max-width: 100%;
-}
-
-.tssg-revealable input {
-    flex: 1 1 auto;
-    min-width: 0;
-}
-
-.tssg-reveal-toggle {
-    flex: 0 0 auto;
-    min-width: 64px;
 }
 
 /* ==================== SHARED STATUS PILL ==================== */
@@ -188,12 +167,11 @@
 
 /* -- Background tasks panel (System tab) -- */
 
+/* Run now and Regenerate URL each stand in core's button row,
+   centered, with the line about them under them (COMPONENTS.md, A
+   row of buttons). */
 .tssg-cron-panel .tssg-cron-status {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin: 12px 0;
+    margin: 12px 0 0;
 }
 
 /* ==================== ABOUT PANEL ==================== */
@@ -219,37 +197,9 @@
     letter-spacing: 0.01em;
 }
 
-.tssg-about-panel .tssg-about-actions {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin: 14px 0 8px;
-}
-
-/* withBusy swaps "Check for updates" for the shorter "Checking..."
-   and .tssg-btn sizes to its content, so the button shrank on
-   click. A floor wide enough for the idle label holds it still,
-   the same fix the staff opt-in button carries. */
-.tssg-about-panel .tssg-about-actions .tssg-btn {
-    min-width: 160px;
-    text-align: center;
-}
-
-.tssg-about-panel #tssg-about-checked {
-    margin: 0;
-}
-
 .tssg-about-vendor {
     margin: 6px 0 4px;
     font-size: 14px;
-}
-
-.tssg-cron-regenerate {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-top: 4px;
 }
 
 /* ==================== SETTINGS AMOUNT FIELDS ==================== */
@@ -585,8 +535,15 @@
         color: var(--text-secondary);
     }
 
-    .tssg-team-table td.tssg-team-col-wp::before {
-        content: 'WordPress role: ';
+    /* The head is not drawn here, so each value after the member's
+       name follows its column's label, as a key value on a list card
+       does (LISTS.md, Cards on a phone). */
+    .tssg-team-table td[data-label]:not([data-label=""])::before {
+        content: attr(data-label);
+        margin-right: 6px;
+        font-size: 12px;
+        font-weight: 400;
+        color: var(--text-muted);
     }
 
     .tssg-role-assignment {
@@ -660,11 +617,6 @@ tr.is-owner .tssg-make-owner {
     border-radius: var(--radius-pill);
     font-size: 11px;
     font-weight: 600;
-}
-
-/* License panel actions read as a matched set. */
-#tssg-license-panel .tssg-btn {
-    min-width: 118px;
 }
 
 /* -- Usage meters ------------------------------------------------------ */
@@ -797,16 +749,11 @@ tr.is-owner .tssg-make-owner {
     display: block;
 }
 
+/* The actions row is core's button row (COMPONENTS.md, A row of
+   buttons), so its shown state is the row's own grid. */
 .tssg-calendar-feed[data-feed-state="on"] .tssg-calendar-feed-actions,
 .tssg-calendar-feed[data-feed-state="link"] .tssg-calendar-feed-actions {
-    display: flex;
-}
-
-.tssg-calendar-feed-actions {
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin: 12px 0;
+    display: grid;
 }
 
 .tssg-calendar-feed-steps {

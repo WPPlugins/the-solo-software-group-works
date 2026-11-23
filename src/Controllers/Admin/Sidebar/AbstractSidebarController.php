@@ -39,6 +39,13 @@ abstract class AbstractSidebarController
      * resolveRecipient produced (contact, client, or WP user).
      * Empty strings when there is nothing to show.
      *
+     * The confirm tells the sender who gets the message, so it
+     * takes the admin-facing identity where the recipient has one
+     * (recipientFullLabel(): "Jane Smith of Acme Corp", or the
+     * company by its own name) ahead of the name the message
+     * greets, which for a company with no named contact is the
+     * "Acme Corp Team" persona.
+     *
      * @return array{name: string, email: string}
      */
     protected function sendRecipient(?object $recipient): array
@@ -47,9 +54,12 @@ abstract class AbstractSidebarController
             return ['name' => '', 'email' => ''];
         }
 
-        $name = method_exists($recipient, 'recipientName')
-            ? (string) $recipient->recipientName()
-            : (method_exists($recipient, 'fullName') ? (string) $recipient->fullName() : '');
+        $name = match (true) {
+            method_exists($recipient, 'recipientFullLabel') => (string) $recipient->recipientFullLabel(),
+            method_exists($recipient, 'recipientName')      => (string) $recipient->recipientName(),
+            method_exists($recipient, 'fullName')           => (string) $recipient->fullName(),
+            default                                         => '',
+        };
 
         return [
             'name'  => trim($name),

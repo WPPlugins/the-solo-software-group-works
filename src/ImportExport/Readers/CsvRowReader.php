@@ -15,16 +15,18 @@ use RuntimeException;
 /**
  * Streaming CSV reader.
  *
- * Encoding: UTF-8 BOM stripped; UTF-16 LE/BE detected by BOM and
- * converted (Outlook exports these); anything failing a UTF-8
- * check falls back latin-1 -> UTF-8. Conversion writes a .norm
- * sibling once in the same protected directory and reads from it
- * on every chunk; finalize and the cleanup task delete it with
- * the staged file. Delimiter is sniffed from the header line
- * (comma, semicolon, tab). CRLF and LF both parse.
+ * Encoding: the file is read as UTF-8 through Utf8File, which
+ * strips a BOM and converts UTF-16 and latin-1 once into a .norm
+ * sibling. Delimiter is sniffed from the file's first lines (comma,
+ * semicolon, tab), not from its first alone: a report opens on its
+ * title lines, and a company's name may hold a semicolon and no
+ * comma. CRLF and LF both parse.
  */
 final class CsvRowReader implements RowReader
 {
+    /** How many of the file's first lines the delimiter is read from. */
+    private const SNIFF_LINES = 20;
+
     private string $path;
     private string $delimiter;
 
@@ -33,13 +35,9 @@ final class CsvRowReader implements RowReader
 
     public function __construct(string $path)
     {
-        $this->path = $this->normalizedPath($path);
+        $this->path = Utf8File::path($path);
 
-        $handle = $this->open();
-        $line   = fgets($handle) ?: '';
-        fclose($handle);
-
-        $this->delimiter = $this->sniffDelimiter($line);
+        $this->delimiter = self::delimiterOf($this->path);
         $this->headers   = $this->readHeaderRow();
     }
 
@@ -116,48 +114,76 @@ final class CsvRowReader implements RowReader
         return array_map(fn ($c) => trim((string) $c), $cells);
     }
 
-    private function sniffDelimiter(string $headerLine): string
-    {
-        $counts = [
-            ','  => substr_count($headerLine, ','),
-            ';'  => substr_count($headerLine, ';'),
-            "\t" => substr_count($headerLine, "\t"),
-        ];
-        arsort($counts);
-
-        $best = array_key_first($counts);
-
-        return $counts[$best] > 0 ? $best : ',';
-    }
-
     /**
-     * Return a UTF-8 path for the source: the file itself when it
-     * is already clean, otherwise a converted .norm sibling
-     * (created once, reused across chunks).
+     * The delimiter a file's first lines agree on, outside quotes: the
+     * one that parts the most of them into the same number of cells.
+     * A list's header line says it alone. A report's first line is a
+     * title, which holds no delimiter or one of its own, and the
+     * header and the rows under it outvote it. A file of amounts
+     * written with a decimal comma holds more commas than
+     * semicolons, yet its header holds none, so its lines agree on
+     * the semicolon. A tie goes to the delimiter that makes more
+     * cells, then to the comma; a file with none is read by commas.
+     * Public for a reader that parts the file's lines itself and has
+     * to part them as this one does (Books' statement reader).
      */
-    private function normalizedPath(string $path): string
+    public static function delimiterOf(string $path): string
     {
-        $norm = $path . '.norm';
-        if (file_exists($norm)) {
-            return $norm;
+        $perLine = [',' => [], ';' => [], "\t" => []];
+        $handle  = fopen($path, 'rb');
+        $read    = 0;
+
+        while ($handle !== false && $read < self::SNIFF_LINES && ($line = fgets($handle)) !== false) {
+            $read++;
+            $counts = [',' => 0, ';' => 0, "\t" => 0];
+            $quoted = false;
+
+            foreach (str_split($line) as $char) {
+                if ($char === '"') {
+                    $quoted = !$quoted;
+                } elseif (!$quoted && isset($counts[$char])) {
+                    $counts[$char]++;
+                }
+            }
+
+            foreach ($counts as $delimiter => $count) {
+                if ($count > 0) {
+                    $perLine[$delimiter][] = $count;
+                }
+            }
+        }
+        if ($handle !== false) {
+            fclose($handle);
         }
 
-        $raw = (string) file_get_contents($path);
+        $best  = ',';
+        $lines = 0;
+        $cells = 0;
 
-        if (str_starts_with($raw, "\xFF\xFE")) {
-            $converted = mb_convert_encoding(substr($raw, 2), 'UTF-8', 'UTF-16LE');
-        } elseif (str_starts_with($raw, "\xFE\xFF")) {
-            $converted = mb_convert_encoding(substr($raw, 2), 'UTF-8', 'UTF-16BE');
-        } elseif (str_starts_with($raw, "\xEF\xBB\xBF")) {
-            $converted = substr($raw, 3);
-        } elseif (!mb_check_encoding($raw, 'UTF-8')) {
-            $converted = mb_convert_encoding($raw, 'UTF-8', 'ISO-8859-1');
-        } else {
-            return $path;
+        foreach ($perLine as $delimiter => $counts) {
+            if ($counts === []) {
+                continue;
+            }
+
+            // How many lines share the count most of them have, and
+            // that count, the larger where two are as common: the
+            // lines of one table part alike.
+            $count  = 0;
+            $agreed = 0;
+            foreach (array_count_values($counts) as $value => $times) {
+                if ($times > $agreed || ($times === $agreed && $value > $count)) {
+                    $count  = (int) $value;
+                    $agreed = (int) $times;
+                }
+            }
+
+            if ($agreed > $lines || ($agreed === $lines && $count > $cells)) {
+                $best  = $delimiter;
+                $lines = $agreed;
+                $cells = $count;
+            }
         }
 
-        file_put_contents($norm, $converted);
-
-        return $norm;
+        return $best;
     }
 }

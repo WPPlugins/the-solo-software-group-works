@@ -10,7 +10,7 @@
 
     {{-- Header section: name, admin note, priority flag, title template --}}
     <x-tssg.section title="Preset Details" id="tssg-preset-header"
-        hint="Library settings for this preset. The title template applies to proposals, jobs, and invoices on apply.">
+        hint="A preset is a whole proposal, job or invoice saved to start from. Its lines come next, then what each kind of document adds to them. The title template names the document on apply.">
 
         <x-tssg.field
             :model="$model"
@@ -40,6 +40,31 @@
             hint="Tokens: {client_name}, {today}, {month}, {year}, {service_title}. If any token cannot resolve yet (e.g. no client picked), the title stays blank and resolves automatically once the missing context is filled in." />
 
     </x-tssg.section>
+
+    {{-- The lines stand on their own under the details, open, since
+         they are what makes a preset a document: inside Common Fields
+         they sat behind a section that opens closed. --}}
+    <x-tssg.line-item-section
+        title="Line Items"
+        section-id="tssg-preset-line-items-section"
+        ajax-action="tssg_preset_line_item"
+        parent-id-name="preset_id"
+        :parent-id="(int) $model->id"
+        add-label="Line Item"
+        :empty="empty($lineItems)"
+        :hint="$showPlanSection
+            ? 'The lines this preset puts on a proposal or an invoice. Pick an item from the Library on a line, or type one of its own. Rate basis matters on a service plan: Per visit multiplies the rate by the visits in each billing period; Per period bills the amount every period.'
+            : 'The lines this preset puts on a proposal or an invoice. Pick an item from the Library on a line, or type one of its own.'"
+    >
+        @foreach($lineItems as $item)
+            <x-tssg.line-item-row
+                :item="$item"
+                :show-financials="true"
+                :show-rate-basis="$showPlanSection"
+                :all-rate-bases="true"
+                placeholder="e.g. Standard mow" />
+        @endforeach
+    </x-tssg.line-item-section>
 
     {{-- Common section: shared by Proposal + Invoice, plus description for Job --}}
     @include('admin.modules.preset.sections.preset-common')

@@ -32,7 +32,7 @@ final class RecipientResolver
      */
     public static function forContact(?object $client, mixed $contactId): ?object
     {
-        $contact = self::namedContact($contactId);
+        $contact = self::namedContact($contactId, $client);
         if ($contact) {
             return $contact;
         }
@@ -63,15 +63,15 @@ final class RecipientResolver
         );
     }
 
-    /** The named contact, when it exists and can receive email. */
-    private static function namedContact(mixed $contactId): ?Contact
+    /**
+     * The named contact, when it is the client's own and can receive
+     * email. A contact of another client, or one taken off the
+     * client, is no recipient of this client's record
+     * (Contact::ofClient(); security pass 5, R8a F5).
+     */
+    private static function namedContact(mixed $contactId, ?object $client): ?Contact
     {
-        $contactId = (int) $contactId;
-        if ($contactId <= 0) {
-            return null;
-        }
-
-        $contact = Contact::find($contactId);
+        $contact = Contact::ofClient($contactId, $client->id ?? 0);
 
         return ($contact && !empty($contact->email)) ? $contact : null;
     }

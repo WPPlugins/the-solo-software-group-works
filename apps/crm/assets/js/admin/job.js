@@ -73,7 +73,7 @@ jQuery(function ($) {
     function doStatusChange($btn, action) {
         var newStatus = statusMap[action];
         var originalHtml = $btn.html();
-        $btn.prop('disabled', true).text('Saving...');
+        window.TSSGAjax.busyLabel($btn.prop('disabled', true), 'Saving...');
 
         tracked(TSSGAjax.post('tssg_autosave_field', {
             model_class: modelClass,
@@ -119,7 +119,7 @@ jQuery(function ($) {
     // three or the server's question is silently dropped.
     function doChangeOrder($btn, proposalId, force, recurringConfirmed, carryFlatDiscount) {
         var originalHtml = $btn.html();
-        $btn.prop('disabled', true).text('Creating...');
+        window.TSSGAjax.busyLabel($btn.prop('disabled', true), 'Creating...');
 
         var payload = { proposal_id: proposalId };
         if (force)              payload.force = 1;
@@ -197,7 +197,7 @@ jQuery(function ($) {
     // fresh standalone proposal instead of amending the template.
     function doStandaloneCharge($btn, proposalId) {
         var originalHtml = $btn.html();
-        $btn.prop('disabled', true).text('Creating...');
+        window.TSSGAjax.busyLabel($btn.prop('disabled', true), 'Creating...');
 
         TSSGAjax.post('tssg_proposal_standalone', {
             proposal_id: proposalId,
@@ -534,7 +534,7 @@ jQuery(function ($) {
     // the region is re-bound after each swap.
     function postBilling(action, data, $btn) {
         var originalHtml = $btn.html();
-        $btn.prop('disabled', true).text('Working...');
+        window.TSSGAjax.busyLabel($btn.prop('disabled', true), 'Working...');
 
         TSSGAjax.post(action, data, { silentFail: true })
             .done(function (d) {
@@ -561,7 +561,7 @@ jQuery(function ($) {
     // toast that posts the matching reverse action and swaps again.
     function postBillingWithUndo(action, data, $btn, undoMessage, undoAction, undoData) {
         var originalHtml = $btn.html();
-        $btn.prop('disabled', true).text('Working...');
+        window.TSSGAjax.busyLabel($btn.prop('disabled', true), 'Working...');
 
         TSSGAjax.post(action, data, { silentFail: true })
             .done(function (d) {

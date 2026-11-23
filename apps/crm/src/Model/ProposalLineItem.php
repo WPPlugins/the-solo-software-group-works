@@ -73,6 +73,32 @@ class ProposalLineItem extends AbstractLineItem
         return $this->changeRole() === 'removed';
     }
 
+    /**
+     * A change order's carried and removed lines are what was agreed
+     * before it: the editor draws them read-only with no delete, and
+     * "Previously agreed" is summed from them, so an edited carried
+     * amount read as what was always agreed. Every writer is held
+     * here, set_role aside, which is how a line moves between the two
+     * (security pass 5, R7 C4).
+     */
+    public function validateField(string $key, mixed $value): true|ValidationError
+    {
+        if (($this->isCarried() || $this->isRemoved()) && $key !== 'change_role') {
+            return ValidationError::validation($key, 'This line is what was agreed before the change order. Change it on the change order\'s own lines.');
+        }
+
+        return parent::validateField($key, $value);
+    }
+
+    public function deleteRefusal(): ?string
+    {
+        if ($this->isCarried() || $this->isRemoved()) {
+            return 'This line is what was agreed before the change order. Mark it removed instead.';
+        }
+
+        return parent::deleteRefusal();
+    }
+
     // -- Parent lock
 
     public function parentIsLocked(): bool
@@ -87,6 +113,13 @@ class ProposalLineItem extends AbstractLineItem
     public function parentLockReason(): string
     {
         return 'This proposal is accepted and its line items cannot be changed. Raise an addendum for new or removed scope.';
+    }
+
+    public function documentClientId(): ?int
+    {
+        $proposal = $this->proposal_id ? AbstractProposal::resolveById((int) $this->proposal_id) : null;
+
+        return $proposal !== null && $proposal->client_id ? (int) $proposal->client_id : null;
     }
 
     // -- Sanitizers and validators

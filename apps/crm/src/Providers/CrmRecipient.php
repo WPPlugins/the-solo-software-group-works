@@ -26,7 +26,10 @@ final class CrmRecipient implements Recipient
     {
         $client = AbstractClient::resolveById($partyId);
 
-        if (!$client || $client->isDeleted()) {
+        // A draft is no client yet, as CrmParty::find() answers it: no
+        // address or consent state of one is handed over by id
+        // (security pass 5, R7 C9).
+        if (!$client || $client->isDeleted() || $client->isDraft()) {
             return null;
         }
 

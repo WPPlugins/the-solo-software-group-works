@@ -56,7 +56,10 @@
     font-weight: 600;
 }
 
-.tssg-tab-button:focus-visible {
+/* Written under the nav so it outranks the plugin's own
+   .tssg-wrap button:focus-visible (components.css), whose faint
+   shadow ring otherwise replaced this outline on every settings tab. */
+.tssg-tabs-nav .tssg-tab-button:focus-visible {
     outline: 2px solid var(--navy-mid);
     outline-offset: 2px;
 }
@@ -123,6 +126,22 @@
     .tssg-tabs-nav.is-scroll-end {
         -webkit-mask-image: none;
         mask-image: none;
+    }
+
+    /* Scrolled away from its start the strip cuts a pill at its left
+       edge too, so that edge fades as the right one does, the wizard
+       rail's rule (tabs.js sets is-scrolled): a label cut short reads
+       as more that way, not as a label that does not fit. */
+    .tssg-tabs-nav.is-scrolled {
+        -webkit-mask-image: linear-gradient(to right,
+            transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%);
+        mask-image: linear-gradient(to right,
+            transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%);
+    }
+
+    .tssg-tabs-nav.is-scrolled.is-scroll-end {
+        -webkit-mask-image: linear-gradient(to right, transparent 0, #000 28px);
+        mask-image: linear-gradient(to right, transparent 0, #000 28px);
     }
 
     .tssg-tab-button {

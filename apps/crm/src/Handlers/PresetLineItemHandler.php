@@ -7,8 +7,10 @@ namespace TSSG\Works\Crm\Handlers;
 defined('ABSPATH') || exit;
 
 use TSSG\Works\Bootstrap\Access;
+use TSSG\Works\Crm\Components\LineItemRow;
 use TSSG\Works\Crm\Model\AbstractLineItem;
 use TSSG\Works\Crm\Model\PresetLineItem;
+use TSSG\Works\Crm\Traits\AppliesLibraryItems;
 use TSSG\Works\Utils\FormatUtils;
 use TSSG\Works\Handlers\AbstractLineItemHandler;
 
@@ -18,6 +20,8 @@ use TSSG\Works\Handlers\AbstractLineItemHandler;
  */
 final class PresetLineItemHandler extends AbstractLineItemHandler
 {
+    use AppliesLibraryItems;
+
     protected static function nonceAction(): string
     {
         return 'tssg_preset_line_item';
@@ -53,6 +57,12 @@ final class PresetLineItemHandler extends AbstractLineItemHandler
         return 'line item';
     }
 
+    /** The Item field's two routes; a preset's lines have no other. */
+    protected static function customRoutes(string $actionType): ?array
+    {
+        return self::itemRoute($actionType);
+    }
+
     protected static function afterSave(object $child, string $field, array $payload): array
     {
         $payload['amount'] = $child->computeAmount();
@@ -68,7 +78,7 @@ final class PresetLineItemHandler extends AbstractLineItemHandler
      */
     protected static function renderNewRow(object $child): string
     {
-        return tssg_works_render_view('admin.components.line-item-row', [
+        return tssg_works_render_view('admin.components.line-item-row', array_merge([
             'item'             => $child,
             'showFinancials'   => static::showFinancials(),
             'newLabel'         => ucfirst(static::childLabel()),
@@ -77,6 +87,6 @@ final class PresetLineItemHandler extends AbstractLineItemHandler
             'badge'            => null,
             'showRateBasis'    => Access::carries(Access::FEATURE_SERVICE_PLANS),
             'rateBasisOptions' => AbstractLineItem::rateBases(),
-        ]);
+        ], LineItemRow::taxViewData($child), LineItemRow::itemViewData($child)));
     }
 }

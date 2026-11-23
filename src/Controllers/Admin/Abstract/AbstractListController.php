@@ -14,6 +14,7 @@ use TSSG\Works\Utils\FilterCollection;
 use TSSG\Works\Utils\Pagination\PaginatedResult;
 use TSSG\Works\Utils\Pagination\Paginator;
 use TSSG\Works\Utils\Pagination\SortCriteria;
+use TSSG\Works\Apps\Apps;
 use TSSG\Works\Bootstrap\Access;
 use TSSG\Works\Components\ListDisplay;
 use TSSG\Works\Crm\Model\AbstractClient;
@@ -138,7 +139,8 @@ abstract class AbstractListController extends AbstractController
             'listActions'    => $this->getListActions(),
             'showDrafts'     => $this->hasDrafts,
             'showTrash'      => $this->hasTrash,
-            'canDelete'      => Access::can(Access::deleteCapabilityForModel($this->modelClass())),
+            'canDelete'      => Access::can(Access::deleteCapabilityForModel($this->modelClass()))
+                && Apps::holds($this->modelClass()),
             'canHardDelete'  => Access::canHardDelete(),
             'flashNotice'    => $this->resolveFlashNotice(),
         ];
@@ -305,7 +307,9 @@ abstract class AbstractListController extends AbstractController
             return ['default' => 0, 'drafts' => 0, 'trash' => 0];
         }
 
-        $emptyFilters = new FilterCollection();
+        // The viewer's own rows where the model scopes its lists by
+        // person, as the rows themselves are (Paginator::fromGlobals()).
+        $emptyFilters = Paginator::scopeToViewer($modelClass, new FilterCollection());
 
         $counts = [
             'default' => $repo->countFiltered($emptyFilters, 'default'),
@@ -332,7 +336,6 @@ abstract class AbstractListController extends AbstractController
             return [];
         }
 
-        $empty  = new FilterCollection();
         $counts = [];
 
         foreach ($this->tabs() as $key => $cfg) {
@@ -342,9 +345,20 @@ abstract class AbstractListController extends AbstractController
                 continue;
             }
 
+            // A tab the person may not read, or of an app they do not
+            // hold, counts as empty, as the strip's AJAX refresh counts it
+            // (ListHandler::handleTabCounts()); the first render had
+            // counted every row (security pass 5, R4 P10).
+            if (!current_user_can(Access::readCapabilityForModel($modelClass)) || !Apps::holds($modelClass)) {
+                $counts[$key] = 0;
+                continue;
+            }
+
+            // Each tab counts its own model, narrowed to the viewer's
+            // rows where that model scopes its lists by person.
             $repo = $modelClass::repo();
             $counts[$key] = $repo
-                ? $repo->countFiltered($empty, 'default')
+                ? $repo->countFiltered(Paginator::scopeToViewer($modelClass, new FilterCollection()), 'default')
                 : 0;
         }
 

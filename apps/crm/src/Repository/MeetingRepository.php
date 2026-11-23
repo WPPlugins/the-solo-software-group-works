@@ -162,7 +162,8 @@ final class MeetingRepository extends AbstractRepository
             $this->db->prepare(
                 'UPDATE %i AS m
                  INNER JOIN %i AS j ON j.id = m.job_id
-                 SET m.host_user_id = j.assigned_to
+                 SET m.host_user_id = j.assigned_to,
+                     m.updated_at = m.updated_at
                  WHERE m.host_user_id IS NULL
                    AND j.assigned_to > 0',
                 $this->table,

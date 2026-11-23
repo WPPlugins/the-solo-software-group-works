@@ -78,13 +78,13 @@
                 columns. Tokens and verification data never export.
             </p>
 
-        </div>
-
-        <div class="tssg-modal-footer">
             <div class="tssg-send-feedback" id="tssg-client-export-feedback" style="display:none">
                 <span class="tssg-send-feedback-msg"></span>
             </div>
 
+        </div>
+
+        <div class="tssg-modal-footer">
             <button type="button" class="tssg-modal-btn tssg-modal-btn-ghost" id="tssg-client-export-cancel">Cancel</button>
             <button type="button" class="tssg-modal-btn tssg-modal-btn-primary" id="tssg-client-export-download">Download</button>
         </div>

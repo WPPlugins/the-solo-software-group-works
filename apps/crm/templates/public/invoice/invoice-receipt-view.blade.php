@@ -19,7 +19,7 @@
         {{ $documentHtml }}
     </div>
 
-    <div class="iv-receipt-actions">
+    <div class="tssg-btn-row iv-receipt-actions">
         <button type="button" class="iv-print-btn tssg-print-btn">
             Print Receipt
         </button>

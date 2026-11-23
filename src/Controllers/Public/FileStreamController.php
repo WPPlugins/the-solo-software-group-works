@@ -6,6 +6,8 @@ namespace TSSG\Works\Controllers\Public;
 
 defined('ABSPATH') || exit;
 
+use TSSG\Works\Apps\Apps;
+use TSSG\Works\Bootstrap\Access;
 use TSSG\Works\Repository\FileRepository;
 
 /**
@@ -21,7 +23,8 @@ use TSSG\Works\Repository\FileRepository;
  *
  * Access is granted to anyone presenting the file's unguessable
  * per-file token, the same posture as the proposal and invoice
- * public pages. Files are read from disk by attachment id, so the
+ * public pages, except for an app that keeps its files to staff
+ * (mayStream()). Files are read from disk by attachment id, so the
  * webserver never serves them directly and no real path is exposed.
  *
  * Supports HTTP Range and ETag revalidation so browser PDF viewers,
@@ -50,13 +53,55 @@ final class FileStreamController extends AbstractPublicController
         );
     }
 
+    /**
+     * A file of an app that keeps its files to staff
+     * (AbstractApp::STAFF_FILES) streams only to a signed-in person
+     * who may enter the app and read the record's model; anyone else,
+     * a token holder included, meets the same not found as a bad
+     * token. Every other file keeps the token-only posture.
+     */
+    private static function mayStream(string $attachableType): bool
+    {
+        if (Apps::staffFilesOwnerOf($attachableType) === null) {
+            return true;
+        }
+
+        return is_user_logged_in()
+            && Access::mayReachFiles($attachableType)
+            && current_user_can(Access::readCapabilityForModel($attachableType));
+    }
+
+    /**
+     * And the row: a staff-only file streams only where its record may
+     * be viewed (Access::canActOn()), as the file handlers ask, so a
+     * Servicer who saw another person's receipt link is not served it
+     * (security pass 5, R5 U7, with P5-05).
+     */
+    private static function mayStreamRecord(string $attachableType, int $attachableId): bool
+    {
+        if (Apps::staffFilesOwnerOf($attachableType) === null) {
+            return true;
+        }
+
+        $record = class_exists($attachableType) && method_exists($attachableType, 'findAny')
+            ? $attachableType::findAny($attachableId)
+            : null;
+
+        return $record !== null && Access::canActOn($record, 'view');
+    }
+
     protected static function handle(string $token): void
     {
         $file = (new FileRepository())->findByAccessToken($token);
 
-        if (!$file) {
+        if (!$file || !self::mayStream((string) $file->attachable_type)
+            || !self::mayStreamRecord((string) $file->attachable_type, (int) $file->attachable_id)) {
             self::notFound();
         }
+
+        // A staff-only file is revalidated on every use, so a sign-out
+        // ends it on that device; the ETag keeps it cheap (R5 U7).
+        $cache = Apps::staffFilesOwnerOf((string) $file->attachable_type) === null ? 'private, max-age=86400' : 'private, no-cache';
 
         $path = get_attached_file((int) $file->attachment_id);
 
@@ -72,7 +117,7 @@ final class FileStreamController extends AbstractPublicController
         if (self::notModified($etag)) {
             status_header(304);
             header('ETag: ' . $etag);
-            header('Cache-Control: private, max-age=86400');
+            header('Cache-Control: ' . $cache);
             exit;
         }
 
@@ -91,7 +136,7 @@ final class FileStreamController extends AbstractPublicController
         header('Content-Length: ' . $length);
         header('Accept-Ranges: bytes');
         header('ETag: ' . $etag);
-        header('Cache-Control: private, max-age=86400');
+        header('Cache-Control: ' . $cache);
         header(
             'Content-Disposition: ' . self::disposition($mime) . '; '
             . self::dispositionFilename($file)

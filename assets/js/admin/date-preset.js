@@ -83,6 +83,11 @@
 
         if ($base.length) {
             $base.on('change', function () {
+                // A base date whose year is still being typed moves
+                // nothing: thirty days from the year 202 is no due
+                // date, and was saved as an empty one.
+                if (window.TSSGDom.unfinishedYear($base.val())) return;
+
                 var preset = $preset.val();
                 if (preset && preset !== 'custom') $preset.trigger('change');
             });

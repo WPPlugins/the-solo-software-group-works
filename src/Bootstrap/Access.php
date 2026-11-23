@@ -143,7 +143,7 @@ final class Access
     public const GRANT_PREFIX_APP = 'tssg_works_app_';
 
     /** The abilities canActOn() answers for. */
-    private const ABILITIES = ['view', 'log', 'manage'];
+    private const ABILITIES = ['view', 'edit', 'log', 'manage'];
 
     /**
      * Model class to tier, core's models; each app's modelCaps()
@@ -163,6 +163,9 @@ final class Access
         Model\MessageQueue::class    => self::CAP_ADMIN,
         Model\InboundSmsLog::class   => self::CAP_ADMIN,
         Model\ActivityLog::class     => self::CAP_ADMIN,
+
+        // The record of a move, written by a card's run alone
+        Model\ImportLink::class      => self::CAP_ADMIN,
     ];
 
     /**
@@ -179,10 +182,10 @@ final class Access
      * Specific action handlers to tier, core's handlers; each
      * app's handlerCaps() adds its own. Model-dispatched handlers
      * (ModelSaveHandler, FileActionHandler, FileUploadHandler,
-     * ActivityRefreshHandler) resolve their tier from the posted
-     * model instead, through capabilityForFieldPath() where a
-     * Servicer may write, and are intentionally absent so a
-     * removed override fails closed.
+     * ActivityRefreshHandler, TestSendHandler) resolve their tier
+     * from the posted model instead, through
+     * capabilityForFieldPath() where a Servicer may write, and are
+     * intentionally absent so a removed override fails closed.
      */
     private const HANDLER_CAPS = [
         // Field: the floor every staff account shares
@@ -195,6 +198,9 @@ final class Access
         // Every staff account reads its own schedule; the gate is
         // CalendarService's scope narrowing and canActOn() in detail.
         Handlers\CalendarHandler::class         => self::CAP_FIELD,
+        // Arranging one's own dashboard; DashboardHandler holds the
+        // app to one the person may enter.
+        Handlers\DashboardHandler::class        => self::CAP_FIELD,
 
         // Core: client work
         Handlers\ZipLookupHandler::class        => self::CAP_CORE,
@@ -207,24 +213,29 @@ final class Access
         Handlers\AiConnectorHandler::class      => self::CAP_CORE,
         Handlers\AIUndoHandler::class           => self::CAP_CORE,
         Handlers\AIConfirmHandler::class        => self::CAP_CORE,
+        // Explain on a report: the door. The report's own app grant,
+        // tier and license feature are ReportRunner's, inside.
+        Handlers\ReportExplainHandler::class    => self::CAP_CORE,
 
         // Admin: settings, notifiers, logs, team
         Handlers\SettingsSaveHandler::class     => self::CAP_ADMIN,
         Handlers\TwilioVerifyHandler::class     => self::CAP_ADMIN,
         Handlers\CronActionHandler::class       => self::CAP_ADMIN,
         Handlers\ResetToDefaultHandler::class   => self::CAP_ADMIN,
-        Handlers\TestSendHandler::class         => self::CAP_ADMIN,
         Handlers\BulkResendHandler::class       => self::CAP_ADMIN,
         Handlers\QueueCancelHandler::class      => self::CAP_ADMIN,
         Handlers\TeamRoleHandler::class         => self::CAP_ADMIN,
         Handlers\LicenseHandler::class          => self::CAP_ADMIN,
         Handlers\UpdateHandler::class           => self::CAP_ADMIN,
         Handlers\InstallWizardHandler::class    => self::CAP_ADMIN,
+        Handlers\AppSetupHandler::class         => self::CAP_ADMIN,
         Handlers\AiConnectionTestHandler::class => self::CAP_ADMIN,
         Handlers\AiUsageRefreshHandler::class   => self::CAP_ADMIN,
         Handlers\AiConnectorAdminHandler::class => self::CAP_ADMIN,
         Handlers\ImportHandler::class           => self::CAP_ADMIN,
         Handlers\ExportStreamHandler::class     => self::CAP_ADMIN,
+        Handlers\MoveHandler::class             => self::CAP_ADMIN,
+        Handlers\MoveLayoutHandler::class       => self::CAP_ADMIN,
     ];
 
     /**
@@ -241,12 +252,17 @@ final class Access
      * and Logs sit in the tools section but are admin data), so
      * the mapping lives here. Settings is field because every
      * staff account, a Servicer included, has My Profile there;
-     * the admin tabs gate themselves inside the page.
+     * the admin tabs gate themselves inside the page. Reports is
+     * the door alone, at the core tier: each report's own tier, app
+     * grant and license feature are ReportRunner's to check.
      */
     private const NAV_CAPS = [
         'tssg-works'          => self::CAP_FIELD,
         'tssg-calendar'       => self::CAP_FIELD,
         'tssg-settings'       => self::CAP_FIELD,
+        'tssg-reports'        => self::CAP_CORE,
+        // The move from another product is an import, a Works Admin's.
+        'tssg-move'           => self::CAP_ADMIN,
         'tssg-messaging-list' => self::CAP_ADMIN,
         'tssg-logs'           => self::CAP_ADMIN,
         // The one Pro page on the free build: only the owner buys.
@@ -567,6 +583,23 @@ final class Access
     }
 
     /**
+     * Whether a person may touch the files of a record of this class:
+     * always, unless the class belongs to an app that keeps its files
+     * to staff (AbstractApp::STAFF_FILES), when they must be able to
+     * enter that app. The tier still comes from the model; this is the
+     * app's door, which core's own file handlers would otherwise skip
+     * (an app's handlers meet it in HandlesAjaxDispatch::doDispatch()).
+     * Apps whose files reach clients are left as they are, since their
+     * shared pages admit any owner's grant.
+     */
+    public static function mayReachFiles(string $modelClass, ?int $userId = null): bool
+    {
+        $app = Apps::staffFilesOwnerOf($modelClass);
+
+        return $app === null || self::hasApp($app, $userId);
+    }
+
+    /**
      * Whether a person may enter an app. WordPress administrators
      * and the admin tier hold every app; everyone else needs the
      * field tier (so a plain subscriber never qualifies) and the
@@ -640,11 +673,16 @@ final class Access
      *
      * Row-level only: the tier check stays the caller's, so a
      * page or handler still asks for its capability first. The
-     * abilities are view, log and manage; anything else is
+     * abilities are view, edit, log and manage; anything else is
      * refused. A record that implements RowScoped answers for its
      * own rows (the CRM's visits, logs, services and their jobsite
      * addresses say who leads, who is assigned and what manage
-     * covers); any other record is unscoped.
+     * covers; a Books trip says whose it is); any other record is
+     * unscoped. edit is a field change through the autosave path,
+     * which ModelSaveHandler asks of every record it writes, so a
+     * record that lets a tier read its own rows and change them
+     * answers view and edit alike, and one that is never trashed
+     * or restored by hand refuses manage alone.
      *
      * Scoping is never inside find(). Scheduled tasks run on the
      * shutdown of whatever request comes in, a Servicer's page load
@@ -725,6 +763,30 @@ final class Access
     public static function deleteCapabilityForModel(string $modelClass): string
     {
         $caps = self::map('deleteCaps', self::DELETE_CAPS);
+
+        if (isset($caps[$modelClass])) {
+            return $caps[$modelClass];
+        }
+
+        foreach ($caps as $class => $cap) {
+            if (is_subclass_of($modelClass, $class)) {
+                return $cap;
+            }
+        }
+
+        return self::capabilityForModel($modelClass);
+    }
+
+    /**
+     * Tier for a model's list reads (ListHandler's partials and
+     * counts). An app may open a list to a tier below the one that
+     * writes it, as Books does for the chart of accounts, which a
+     * Works Manager reads and a Works Admin edits; a model missing
+     * from readCaps() reads at its access tier.
+     */
+    public static function readCapabilityForModel(string $modelClass): string
+    {
+        $caps = self::map('readCaps');
 
         if (isset($caps[$modelClass])) {
             return $caps[$modelClass];

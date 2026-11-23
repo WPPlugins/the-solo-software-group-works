@@ -140,6 +140,20 @@ final class AIUsageLogRepository extends AbstractRepository
     }
 
     /**
+     * Rows one feature has written since a datetime, whoever they are
+     * logged to: what a structured call made with nobody at the
+     * keyboard is held to in a day (StructuredCall::unattendedDenial()).
+     */
+    public function featureCountSince(string $feature, string $since): int
+    {
+        $query = $this->query()
+            ->filter('tool_name', $feature)
+            ->wherePrepared('created_at >= %s', $since);
+
+        return $this->executeCount($query);
+    }
+
+    /**
      * Turns one user has run since a datetime: the web and SMS
      * channels, where a row is a turn.
      */

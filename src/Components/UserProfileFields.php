@@ -10,6 +10,7 @@ use TSSG\Works\Vendor\Illuminate\View\Component;
 use TSSG\Works\Bootstrap\Access;
 use TSSG\Works\Service\StaffSmsConsent;
 use TSSG\Works\Settings\UserSettings;
+use TSSG\Works\Utils\FormatUtils;
 
 /**
  * CRM profile fields for the current user.
@@ -89,7 +90,7 @@ class UserProfileFields extends Component
         $this->smsHasPhone   = trim(UserSettings::phone($userId)) !== '';
         $this->smsOptedIn    = $stamp !== '';
         $this->smsStatusLine = $stamp !== ''
-            ? 'You agreed on ' . wp_date('F j, Y', strtotime($stamp)) . '.'
+            ? 'You agreed on ' . FormatUtils::date($stamp, 'F j, Y') . '.'
             : '';
 
         $this->identityHint = Access::can(Access::CAP_ADMIN)

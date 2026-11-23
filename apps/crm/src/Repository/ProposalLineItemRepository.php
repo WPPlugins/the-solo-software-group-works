@@ -7,6 +7,7 @@ namespace TSSG\Works\Crm\Repository;
 defined('ABSPATH') || exit;
 
 use TSSG\Works\Crm\Model\ProposalLineItem;
+use TSSG\Works\Crm\Repository\Traits\WritesLineTax;
 use TSSG\Works\Repository\Traits\HasOrderedChildren;
 use TSSG\Works\Repository\AbstractRepository;
 
@@ -19,6 +20,7 @@ use TSSG\Works\Repository\AbstractRepository;
 final class ProposalLineItemRepository extends AbstractRepository
 {
     use HasOrderedChildren;
+    use WritesLineTax;
 
     protected string $table = 'tssg_crm_proposal_line_items';
     protected ?string $modelClass = ProposalLineItem::class;
@@ -58,6 +60,7 @@ final class ProposalLineItemRepository extends AbstractRepository
             $clone->created_at  = null;
             $clone->updated_at  = null;
             $clone->deleted_at  = null;
+            $clone->copyTaxFrom($item);
 
             if ($clone->save()) {
                 $count++;
@@ -94,6 +97,7 @@ final class ProposalLineItemRepository extends AbstractRepository
             $clone->created_at      = null;
             $clone->updated_at      = null;
             $clone->deleted_at      = null;
+            $clone->copyTaxFrom($item);
 
             if ($clone->save()) {
                 $count++;

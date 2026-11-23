@@ -102,9 +102,7 @@ class File extends AbstractModel
 
     public function deleteWithAttachment(): bool
     {
-        if ($this->attachment_id) {
-            wp_delete_attachment($this->attachment_id, true);
-        }
+        $this->destroyAttachment();
 
         return $this->delete();
     }
@@ -116,11 +114,34 @@ class File extends AbstractModel
      */
     public function forceDelete(): bool
     {
-        if ($this->attachment_id) {
-            wp_delete_attachment($this->attachment_id, true);
-        }
+        $this->destroyAttachment();
 
         return parent::forceDelete();
+    }
+
+    /**
+     * The WordPress attachment goes with the last row that names it.
+     * One attachment can hang on two records: a receipt's image is on
+     * its inbox item and on the expense drafted from it
+     * (AbstractModel::attachFile() with the item's attachment). Until
+     * pass 5 of the security review each row destroyed the attachment
+     * as it went, so discarding the draft expense took the receipt's
+     * only image, and a receipt trashed after its expense posted took
+     * the expense's.
+     */
+    private function destroyAttachment(): void
+    {
+        $attachmentId = (int) ($this->attachment_id ?? 0);
+        if ($attachmentId <= 0) {
+            return;
+        }
+
+        $repo = self::repo();
+        if ($repo instanceof FileRepository && $repo->sharesAttachment($attachmentId, (int) ($this->id ?? 0))) {
+            return;
+        }
+
+        wp_delete_attachment($attachmentId, true);
     }
 
     public static function forModel(string $modelClass, int $modelId): array

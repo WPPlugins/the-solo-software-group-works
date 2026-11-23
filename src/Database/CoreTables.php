@@ -9,16 +9,17 @@ defined('ABSPATH') || exit;
 use TSSG\Works\Database\Tables as T;
 
 /**
- * The platform's seventeen tables, in creation order. Foreign keys
+ * The platform's eighteen tables, in creation order. Foreign keys
  * set the order: a key between two tables is added by the one
  * created second, since it cannot point at a table that does not
  * exist yet. Settings first; messages before the log that keys to
  * them; the AI tables; the OAuth tables behind AI app connections
  * (clients before the grants and codes that key to them, tokens
- * after the grants); and last the calendar entries and their
- * sequence floors, which hold no keys at all. No platform table
- * keys to an app table, so Tables::all() may append each app's
- * tables() after these.
+ * after the grants); the calendar entries and their sequence
+ * floors, which hold no keys at all; and last the record of a move,
+ * which names a record of any app by class and id and so keys to
+ * none of their tables. No platform table keys to an app table, so
+ * Tables::all() may append each app's tables() after these.
  */
 final class CoreTables
 {
@@ -40,5 +41,6 @@ final class CoreTables
         T\AIOAuthTokenTable::class,
         T\CalendarEntryTable::class,
         T\CalendarSequenceTable::class,
+        T\ImportLinkTable::class,
     ];
 }

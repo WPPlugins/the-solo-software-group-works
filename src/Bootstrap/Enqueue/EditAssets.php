@@ -60,6 +60,8 @@ final class EditAssets
             'tssg-edit-trash-banner', 'edit-trash-banner.js',
             ['jquery', 'tssg-ajax-core', 'tssg-list-ops-core']
         );
+        // The activity timeline's refresh, and the redraw of every app
+        // panel marked data-panel-refresh (REFRESH.md, App panel pattern).
         AssetConfig::script(
             'tssg-activity-refresh', 'activity-refresh.js',
             ['jquery', 'tssg-ajax-core', 'tssg-list-ops-core']

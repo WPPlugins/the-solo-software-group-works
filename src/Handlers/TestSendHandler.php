@@ -12,27 +12,33 @@ defined('ABSPATH') || exit;
 
 use TSSG\Works\Crm\Model\Campaign;
 use TSSG\Works\Crm\Service\CampaignSendService;
+use TSSG\Works\Model\AbstractMessage;
 use TSSG\Works\Service\NotificationService;
 
 /**
- * Send a test of the current notifier template to the
- * logged-in admin. Thin wrapper around
- * NotificationService::test() -- the service handles model
- * load, sample context, render, dispatch, and log writing.
+ * Send a test of the notifier template or the campaign on the page
+ * to the person who asked. Thin wrapper: NotificationService::test()
+ * and CampaignSendService::test() load, render over sample context
+ * and send through NotificationService::testRendered(), which is
+ * what keeps a test on the asker's own channels.
  *
- * model_class was accepted and ignored while notifiers were the
- * only thing worth previewing. It now routes: campaigns render
- * through their own service, because their bodies carry promo
- * offers and audience-free sample context that the notifier path
- * knows nothing about. Both land on the operator's own channels
- * via NotificationService::testRendered.
+ * A campaign renders through its own service, because its body
+ * carries a promo offer and audience-free sample context that the
+ * notifier path knows nothing about.
+ *
+ * The tier is the tier of what is tested (security pass 5, D17): a
+ * campaign is a Works Manager's, as sending it is, and a notifier
+ * template stays a Works Admin's. capability() reads it from the
+ * posted class and handle() routes on the same class, refusing a
+ * class that is neither, so no class can lower the tier of a test
+ * it does not lead to. Before, any class but a campaign fell through
+ * to the notifier path, which a per-class tier would have opened.
  *
  * The class is read through requireModelClass, which undoes the
- * slashes WordPress adds to POST input. Read raw, the escaped
- * name matches nothing, so every campaign test fell through to
- * the notifier path and looked up a template by the campaign's
- * id: a missing template read as "Template not found", and one
- * that happened to share the id was sent instead.
+ * slashes WordPress adds to POST input and refuses a class of an app
+ * the person may not enter. Read raw, the escaped name matched
+ * nothing, so every campaign test fell through to the notifier path
+ * and looked up a template by the campaign's id.
  */
 final class TestSendHandler extends AbstractAjaxHandler
 {
@@ -46,14 +52,29 @@ final class TestSendHandler extends AbstractAjaxHandler
         return ['tssg_test_send_template' => 'handle'];
     }
 
+    /**
+     * The posted model's own tier (Access::capabilityForModel()): a
+     * campaign's for a campaign, a notifier's for a template. A
+     * missing or unknown class fails closed to the admin tier, and
+     * the action then reports the real error.
+     */
+    protected static function capability(): string
+    {
+        return self::capabilityFromPostedModel();
+    }
+
     public static function handle(): array
     {
         $modelId    = self::requireInt('model_id');
         $modelClass = self::requireModelClass();
 
-        $result = is_a($modelClass, Campaign::class, true) && class_exists(CampaignSendService::class)
-            ? CampaignSendService::test($modelId)
-            : NotificationService::test($modelId);
+        if (is_a($modelClass, Campaign::class, true) && class_exists(CampaignSendService::class)) {
+            $result = CampaignSendService::test($modelId);
+        } elseif (is_a($modelClass, AbstractMessage::class, true)) {
+            $result = NotificationService::test($modelId);
+        } else {
+            throw new AjaxException('Only a notifier or a campaign sends a test.');
+        }
 
         if (!$result['success']) {
             throw new AjaxException(

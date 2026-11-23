@@ -12,6 +12,8 @@
  *   - Adjustment mode
  *   - Single receipt resend (sidebar)
  *   - Duplicate invoice
+ *   - Turn on reminders and late fees, on an invoice that was brought
+ *     in from another product and is held
  *   - Send notifier dropdown (delegated to TSSGNotifierDropdown)
  *
  * The money-state action buttons, payment history, activity, refund
@@ -54,8 +56,22 @@
         focusCustom:  true,
     });
 
+    // A due date before the issue date is kept and said, never
+    // refused. The line under the control follows the two dates as
+    // they are saved: the preset writes the due date before either
+    // save answers, so a preset that moves with the issue date never
+    // shows it.
+    $(document).on('tssg:field-saved', function (e, data) {
+        if (!data || $.inArray(data.field, ['issue_date', 'due_date']) === -1) return;
+
+        var issue = $('[data-field="issue_date"]').val();
+        var due   = $('[data-field="due_date"]').val();
+
+        $('#tssg-due-date-warning').prop('hidden', !(issue && due && due < issue));
+    });
+
     // ======================================================================
-    // LIVE TOTALS RECOMPUTE (with extras: paid, deposit, credits)
+    // LIVE TOTALS RECOMPUTE (with extras: paid, deposit, credits, carried)
     //
     // Wrapped so it can re-run after a view refresh swaps the totals
     // payment rows (which hold #tssg-balance-due and the paid/credit
@@ -80,7 +96,23 @@
                     // CSS, so read the value from data-amount, not the text.
                     credits += parseFloat($(this).data('amount')) || 0;
                 });
-                return Math.max(t.total - amountPaid + refunded - depositApplied - credits, 0);
+                // A balance a later invoice carries is asked for there
+                // (the Carried row), so it comes off here as the server
+                // takes it off.
+                var carried        = parseFloat($('#tssg-carried-forward').attr('data-amount')) || 0;
+                var balance        = Math.max(t.total - amountPaid + refunded - depositApplied - credits - carried, 0);
+
+                // Credit drawn from this invoice that the money above the
+                // total no longer covers is owed back here, as the server
+                // counts it (INVOICES.md, Left short).
+                var $due  = $('#tssg-balance-due');
+                var drawn = parseFloat($due.attr('data-drawn')) || 0;
+                if (drawn > 0) {
+                    var received = parseFloat($due.attr('data-received')) || 0;
+                    balance += Math.max(drawn - Math.max(received - (t.total - carried), 0), 0);
+                }
+
+                return balance;
             },
         });
     }
@@ -319,20 +351,34 @@
     }
 
     function showOverpaymentPrompt(invoiceId, data, itemIds) {
-        // The adjustment is already applied by the time this runs:
-        // the server removed the items and recomputed before it could
-        // report an overpayment. Only the refund is still a choice,
-        // so the dismiss label says so rather than implying an undo.
-        var msg = 'Invoice adjusted. Total changed from ' + data.old_total
-                + ' to ' + data.new_total + '. The client has now paid '
-                + TSSGFormat.fmtCurrency(data.overpayment)
-                + ' more than the invoice is worth. Refund the difference?';
+        // The adjustment is already applied by the time this runs: the
+        // server removed the items and recomputed before it reported the
+        // credit on account. Keeping it, or closing the prompt, leaves
+        // usable credit; only a refund is still a choice.
+        var held = TSSGFormat.fmtCurrency(data.overpayment);
+        var msg  = 'Invoice adjusted. Total changed from ' + data.old_total
+                 + ' to ' + data.new_total + '. ' + data.reference + ' now holds '
+                 + held + ' more than it asks for.';
+
+        if (!(data.refundable > 0)) {
+            TSSGModal.alert({
+                title:   'Credit on Account After Adjustment',
+                message: msg + ' It stays on the client\'s account as credit on account.',
+                onClose: function () { TSSGDom.reloadPage(); },
+            });
+            return;
+        }
+
+        msg += ' Refund it, or keep it on the client\'s account to use on another invoice?';
+        if (data.refundable < data.overpayment) {
+            msg += ' The rest is deposit money: refund it on the deposit invoice.';
+        }
 
         TSSGModal.confirm({
-            title:        'Overpayment After Adjustment',
+            title:        'Credit on Account After Adjustment',
             message:      msg,
-            confirmLabel: 'Issue Refund',
-            cancelLabel:  'Don\'t Refund',
+            confirmLabel: 'Refund ' + TSSGFormat.fmtCurrency(data.refundable),
+            cancelLabel:  'Keep on Account',
             confirmClass: 'tssg-modal-btn-primary',
             onConfirm: function () {
                 if (data.has_stripe) {
@@ -393,6 +439,29 @@
     });
 
     // ======================================================================
+    // REMINDERS AND LATE FEES HELD
+    //
+    // The notice on an invoice the move brought in. Its one button
+    // releases the hold; the region is redrawn without the notice.
+    // Document-delegated: the notice lives in a refreshed region.
+    // ======================================================================
+
+    $(document).on('click', '[data-invoice-chase-release]', function () {
+        var $btn      = $(this);
+        var invoiceId = $btn.data('invoice-id');
+
+        if (!invoiceId || $btn.prop('disabled')) return;
+
+        window.TSSGAjax.busyLabel($btn.prop('disabled', true), 'Turning on...');
+
+        TSSGAjax.post('tssg_invoice_chase_release', { invoice_id: invoiceId })
+            .done(function () {
+                TSSGViewRefresh.refresh('tssg_invoice_view_refresh', { invoice_id: invoiceId }, { silentFail: true });
+            })
+            .fail(function () { $btn.prop('disabled', false).text('Turn on reminders and late fees'); });
+    });
+
+    // ======================================================================
     // DUPLICATE INVOICE
     //
     // Document-delegated: the button lives in the actions panel, which
@@ -415,12 +484,75 @@
 
     function doDuplicate($btn, invoiceId) {
         var originalHtml = $btn.html();
-        $btn.prop('disabled', true).text('Duplicating...');
+        window.TSSGAjax.busyLabel($btn.prop('disabled', true), 'Duplicating...');
 
         TSSGAjax.post('tssg_invoice_duplicate', { invoice_id: invoiceId })
             .done(function (d) { window.location.href = d.edit_url; })
             .fail(function () { $btn.prop('disabled', false).html(originalHtml); });
     }
+
+    // ======================================================================
+    // CANCEL INVOICE
+    //
+    // A sent invoice with nothing on it is called off. The server is
+    // asked as the button is pressed and once the page's saves are in:
+    // it answers with the confirm's sentence, or with the sentence that
+    // says why this invoice cannot be cancelled and what to do instead,
+    // which is shown as it is. The page reloads on the cancel: the
+    // status, the lock and every panel change with it.
+    //
+    // Document-delegated: the button lives in a refreshed region.
+    // ======================================================================
+
+    $(document).on('click', '#tssg-invoice-cancel-btn', function () {
+        var $btn      = $(this);
+        var invoiceId = $btn.data('invoice-id');
+
+        if (!invoiceId || $btn.prop('disabled')) return;
+
+        function refused(res, textStatus) {
+            $btn.prop('disabled', false);
+
+            TSSGModal.alert({
+                title:   'Cannot Cancel',
+                message: textStatus === 'error'
+                    ? TSSGAjax.message(res, 'This invoice could not be cancelled.')
+                    : 'Network error. Try again.',
+            });
+        }
+
+        function cancel() {
+            $btn.prop('disabled', true);
+
+            TSSGAjax.post('tssg_invoice_send', { action_type: 'cancel', invoice_id: invoiceId }, { silentFail: true })
+                .done(TSSGDom.reloadPage)
+                .fail(refused);
+        }
+
+        function ask() {
+            TSSGAjax.post('tssg_invoice_send', { action_type: 'cancel_ask', invoice_id: invoiceId }, { silentFail: true })
+                .done(function (d) {
+                    $btn.prop('disabled', false);
+
+                    TSSGAjax.confirmThen({
+                        title:        'Cancel Invoice',
+                        message:      d.ask,
+                        confirmLabel: 'Cancel Invoice',
+                        cancelLabel:  'Keep Invoice',
+                        confirmClass: 'tssg-modal-btn-danger',
+                    }, cancel);
+                })
+                .fail(refused);
+        }
+
+        $btn.prop('disabled', true);
+
+        if (window.TSSGSave && typeof window.TSSGSave.whenIdle === 'function') {
+            window.TSSGSave.whenIdle().always(ask);
+        } else {
+            ask();
+        }
+    });
 
     // ======================================================================
     // SEND NOTIFIER (invoice-context dropdown)

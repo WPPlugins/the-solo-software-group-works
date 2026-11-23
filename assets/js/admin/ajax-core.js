@@ -12,9 +12,12 @@
  *
  * Public API (window.TSSGAjax):
  *   post(action, payload, opts)        POST returning a thenable
+ *   beacon(action, payload)            the same write as a beacon, for a
+ *                                      page that is going; no answer
  *   confirmThen(modalOpts, fn, onCancel)  TSSGModal.confirm + callback
  *   confirmPost(modalOpts, action, payload, opts)  shorthand
  *   withBusy($btn, busyText, fn)       run fn while button is busy
+ *   busyLabel($el, text)               a busy label at the control's own size
  *   networkErrorAlert(textStatus)      standard network/timeout alert
  *   ajaxUrl()                          resolved admin-ajax URL
  *   nonce(action)                      nonce from tssgNonces map
@@ -88,17 +91,42 @@
         window.alert(msg);
     }
 
-    function post(action, payload, opts) {
-        opts = opts || {};
-
-        // Every call carries its handler's nonce and the public-AJAX
-        // nonce: a handler that also serves client pages verifies the
-        // latter beside the record token, whoever the caller is.
-        var body = $.extend({
+    // Every call carries its handler's nonce and the public-AJAX
+    // nonce: a handler that also serves client pages verifies the
+    // latter beside the record token, whoever the caller is.
+    function bodyFor(action, payload) {
+        return $.extend({
             action:      action,
             nonce:       nonce(action),
             _tssg_nonce: nonce('tssg_public_ajax'),
         }, payload || {});
+    }
+
+    /**
+     * Send a write the page cannot wait for. A request started while
+     * a page unloads is dropped with it; a beacon is delivered after
+     * the page has gone. Carries what post() carries, flat values
+     * only, and nothing comes back. False when the browser has no
+     * beacon or refused this one.
+     */
+    function beacon(action, payload) {
+        if (!window.navigator || !window.navigator.sendBeacon) return false;
+
+        var body = bodyFor(action, payload);
+        var form = new window.FormData();
+
+        Object.keys(body).forEach(function (key) {
+            var value = body[key];
+            form.append(key, value === null || value === undefined ? '' : String(value));
+        });
+
+        return window.navigator.sendBeacon(ajaxUrl(), form);
+    }
+
+    function post(action, payload, opts) {
+        opts = opts || {};
+
+        var body = bodyFor(action, payload);
 
         var doneFns   = [];
         var failFns   = [];
@@ -134,7 +162,9 @@
                         networkErrorAlert(textStatus);
                     }
                 }
-                run(failFns,   [res, textStatus]);
+                // The request rides third, for a caller that words a
+                // refusal no envelope came with by its status.
+                run(failFns,   [res, textStatus, jqXHR]);
                 run(alwaysFns, [res, textStatus]);
             });
 
@@ -191,10 +221,83 @@
     }
 
     /**
+     * Set a busy label on a control at the size the control has, and
+     * answer the function that lifts the pin. The width is pinned
+     * first; a label too wide for it is taken back, and the control
+     * keeps its own words behind its disabled look while it waits.
+     * $el is the control, or the label inside one.
+     */
+    function pinnedLabel($el, text) {
+        var $control = $el.closest('button, a');
+        if (!$control.length) $control = $el;
+
+        var control = $control.get(0);
+        var before  = $el.html();
+
+        // Nothing to pin on a control that is not drawn: its size is
+        // whatever it has when it shows.
+        if (!control.offsetWidth) {
+            $el.html(text);
+            return function () {};
+        }
+
+        // Measured with its own words, then with the busy ones, both
+        // before the browser paints: a busy label that would need
+        // more room than the control has is taken back.
+        var inline = control.style.width;
+        var own    = $control.width();
+
+        $el.html(text);
+        if ($control.width() > own + 0.5) {
+            $el.html(before);
+        }
+        $control.width(own);
+
+        return function () {
+            control.style.width = inline;
+        };
+    }
+
+    /**
+     * Give a control its busy label without changing its size: no
+     * button grows or shrinks because its words did. For a caller
+     * that restores the control itself, so it only swaps this in for
+     * the .text() it had; the pin lifts by itself the next time the
+     * control's words or its disabled state change, which is that
+     * restore. text is set as html, as withBusy sets it. Returns
+     * $el, so it chains where the .text() did.
+     */
+    function busyLabel($el, text) {
+        if (!$el || !$el.length) return $el;
+
+        var release = pinnedLabel($el, text);
+        var control = $el.closest('button, a').get(0) || $el.get(0);
+
+        if (!window.MutationObserver) {
+            release();
+            return $el;
+        }
+
+        // A caller may disable the control just after naming it
+        // busy. What changes in this same turn is not its restore.
+        var settled  = false;
+        var observer = new MutationObserver(function () {
+            if (!settled) return;
+            observer.disconnect();
+            release();
+        });
+        observer.observe(control, { attributes: true, attributeFilter: ['disabled'], childList: true, characterData: true, subtree: true });
+        window.setTimeout(function () { settled = true; }, 0);
+
+        return $el;
+    }
+
+    /**
      * Run fn while $btn is disabled and shows busyText. Restores
      * the original html on completion. busyText is set via .html()
-     * so icons or markup survive. fn must return a thenable; if it
-     * doesn't, the button restores immediately so it never sticks.
+     * so icons or markup survive, at the size the button has
+     * (pinnedLabel()). fn must return a thenable; if it doesn't, the
+     * button restores immediately so it never sticks.
      */
     function withBusy($btn, busyText, fn) {
         if (!$btn || !$btn.length) return fn();
@@ -205,11 +308,13 @@
             $btn.data('busy-original-html', originalHtml);
         }
 
-        $btn.prop('disabled', true).html(busyText);
+        $btn.prop('disabled', true);
+        var release = pinnedLabel($btn, busyText);
 
         function restore() {
             $btn.prop('disabled', false).html(originalHtml);
             $btn.removeData('busy-original-html');
+            release();
         }
 
         var t = fn();
@@ -223,9 +328,11 @@
 
     window.TSSGAjax = {
         post:              post,
+        beacon:            beacon,
         confirmThen:       confirmThen,
         confirmPost:       confirmPost,
         withBusy:          withBusy,
+        busyLabel:         busyLabel,
         networkErrorAlert: networkErrorAlert,
         ajaxUrl:           ajaxUrl,
         nonce:             nonce,

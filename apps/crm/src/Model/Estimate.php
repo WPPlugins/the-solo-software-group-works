@@ -60,7 +60,7 @@ class Estimate extends AbstractProposal
     protected function editableFields(): array
     {
         return array_merge(parent::editableFields(), [
-            'currency', 'tax_rate', 'discount_amount',
+            'currency', 'tax_rate', 'tax_rate_ref', 'discount_amount',
             'discount_is_percent'
         ]);
     }

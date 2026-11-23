@@ -227,21 +227,22 @@
 
                 @foreach($resolvedActions() as $action)
                     @if($action['type'] === 'done')
-                        {{-- A button, like every other action on this row.
-                             As the lone anchor it was the only one wp-admin's
-                             own a:focus and a:active rules could reach, which
-                             squared its corners on tap. header.js navigates.
-                             The url is raw-echoed: esc_url encodes & for
-                             display, and re-escaping it would break the
-                             link_field and link_id params. --}}
-                        <button type="button"
-                                class="tssg-context-action-btn tssg-context-done-btn"
-                                id="tssg-header-done-btn"
-                                data-done-url="{!! esc_url($action['url']) !!}"
-                                title="Return to the record that opened this one">
+                        {{-- A real link, so a middle or modified click opens
+                             the record in a new tab; header.js asks the page
+                             (tssg:before-leave) and waits for its saves on a
+                             plain click. Its shape and colour hold through
+                             wp-admin's link states by the control's tokens
+                             (components.css, Anchor controls). The url is
+                             raw-echoed: esc_url encodes & for display, and
+                             re-escaping it would break the link_field and
+                             link_id params. --}}
+                        <a href="{!! esc_url($action['url']) !!}"
+                           class="tssg-context-action-btn tssg-context-done-btn"
+                           id="tssg-header-done-btn"
+                           title="Return to the record that opened this one">
                             <span class="dashicons dashicons-yes-alt"></span>
                             <span class="tssg-context-action-label">Done</span>
-                        </button>
+                        </a>
 
                     @elseif($action['type'] === 'restore')
                         <button type="button"
@@ -306,7 +307,9 @@
                 @endforeach
             </div>
 
-        {{-- Dashboard / Settings --}}
+        {{-- Dashboard / Settings. The page's own controls arrive in the
+             actions slot and stand at the right: the dashboard's Arrange
+             and Reset. --}}
         @else
 
             <div class="tssg-context-left">
@@ -315,7 +318,7 @@
                     <span class="tssg-context-title-text">{{ $title }}</span>
                 </h1>
             </div>
-            <div class="tssg-context-right"></div>
+            <div class="tssg-context-right">{{ $actions ?? '' }}</div>
 
         @endif
 

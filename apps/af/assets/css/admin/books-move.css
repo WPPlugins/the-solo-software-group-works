@@ -1,0 +1,257 @@
+/*
+ * assets/css/admin/books-move.css
+ * Copyright (c) 2026 The Solo Software Group
+ *
+ * Books' cards on the Move from QuickBooks page, and the two the
+ * setup wizard opens inside its own steps (modules/setup.md 4 and 5).
+ * The notes, the names, the tables with their cards on a phone and
+ * the buttons are core's (move.css, list.css), and a panel's action
+ * stands in core's button row (components.css), so nothing here
+ * places or sizes one; this sheet adds what is Books' own: the
+ * mapping table's row and its editor, the opening balances' figures
+ * and the comparison's. Loads after move.css.
+ */
+
+/* -- The mapping table */
+
+/* A row grows when its editor opens, so each cell reads from its top. */
+.tssg-list-table.tssg-af-map-table tbody td {
+    vertical-align: top;
+}
+
+.tssg-af-map-type {
+    display: block;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--text-muted);
+    white-space: normal;
+}
+
+.tssg-af-map-choice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 10px;
+    text-align: left;
+}
+
+.tssg-af-map-summary {
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+}
+
+.tssg-af-map-choice > .field-hint {
+    flex: 1 1 100%;
+    margin: 0;
+}
+
+.tssg-af-map-need {
+    flex: 1 1 100%;
+    font-size: 13px;
+    color: var(--warning-text);
+}
+
+.tssg-af-map-table tr.is-waiting .tssg-af-map-summary {
+    font-weight: 600;
+}
+
+/* The row's editor: the three or four things a row can say, one
+   under another, on the fog every inset form sits on. */
+.tssg-af-map-editor {
+    flex: 1 1 100%;
+    margin-top: 8px;
+    padding: 12px;
+    border: var(--border-card);
+    border-radius: var(--radius);
+    background: var(--fog);
+}
+
+.tssg-af-map-editor[hidden],
+.tssg-af-map-field[hidden],
+.tssg-af-map-choice .tssg-link[hidden] {
+    display: none;
+}
+
+.tssg-af-map-fields {
+    display: grid;
+    gap: 10px;
+}
+
+.tssg-af-map-field {
+    display: grid;
+    gap: 4px;
+}
+
+.tssg-af-map-field select,
+.tssg-af-map-field input[type="text"] {
+    width: 100%;
+    max-width: 420px;
+}
+
+/* Done is the row's own action: it stays in the editor, at the foot
+   of its fields, with what it says beside it. */
+.tssg-af-map-done {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin: 2px 0 0;
+}
+
+.tssg-af-map-done .field-hint {
+    flex: 1 1 200px;
+    margin: 0;
+}
+
+.tssg-af-map-said {
+    color: var(--warning-text);
+}
+
+/* Under the table: where the balances it shows come in. */
+.tssg-af-map-balances {
+    margin: 10px 0 0;
+}
+
+/* As a table the choice takes the room: a QuickBooks account's name
+   and balance are short, and what it is in Books is a sentence. */
+@media (min-width: 783px) {
+    .tssg-list-table.tssg-af-map-table :is(th, td).column-primary {
+        width: 34%;
+        max-width: none;
+        white-space: normal;
+    }
+
+    .tssg-list-table.tssg-af-map-table :is(th, td).column-books {
+        max-width: none;
+        overflow: visible;
+        white-space: normal;
+        text-align: left;
+    }
+}
+
+/* -- The unpaid bills */
+
+/* Left out names two kinds of row, each under its own sentence. */
+.tssg-af-move-others .tssg-move-names + .tssg-move-lead {
+    margin-top: 12px;
+}
+
+/* -- The opening balances and the two figures beside the books */
+
+/* Once the balances are used the line under the button has said
+   its piece, and books-move.js empties it. */
+.tssg-af-move-balances .tssg-btn-row-hint:empty {
+    display: none;
+}
+
+.tssg-af-move-balances-table :is(.column-debit, .column-credit),
+.tssg-af-move-tie-table :is(.column-file, .column-books) {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.tssg-af-move-balances-table .column-from {
+    color: var(--text-secondary);
+    white-space: normal;
+}
+
+/* What balances the entry reads as a total does: in weight, under
+   a rule where the rows are a table. */
+.tssg-af-move-balances-table tr.tssg-af-move-balances-equity > td {
+    font-weight: 600;
+}
+
+@media (min-width: 783px) {
+    .tssg-af-move-balances-table tr.tssg-af-move-balances-equity > td {
+        border-top: 2px solid var(--smoke);
+    }
+}
+
+.tssg-af-move-balances-notes {
+    margin-top: 12px;
+}
+
+.tssg-af-move-tie-table .column-side .field-hint {
+    display: block;
+    margin: 0;
+    font-weight: 400;
+    white-space: normal;
+}
+
+.tssg-af-move-tie-table .column-difference {
+    white-space: normal;
+}
+
+.tssg-af-move-tie-table tr.is-open .column-difference {
+    color: var(--warning-text);
+}
+
+.tssg-af-move-tie-open {
+    display: block;
+    font-weight: 600;
+}
+
+/* What Books counts beyond the move, a line a kind under the figure
+   nothing explains. */
+.tssg-af-move-tie-beyond,
+.tssg-af-move-tie-beyond-line {
+    display: block;
+}
+
+.tssg-af-move-tie-beyond {
+    margin-top: 4px;
+}
+
+.tssg-af-move-tie-beyond-line {
+    padding-left: 12px;
+}
+
+/* The person's OK under a side it ties, and the line that says a gap
+   has moved since it was given. */
+.tssg-af-move-tie-owned,
+.tssg-af-move-tie-reopened {
+    display: block;
+    margin-top: 4px;
+}
+
+.tssg-af-move-tie-owned {
+    color: var(--text-primary);
+}
+
+.tssg-af-move-tie-reopened {
+    font-weight: 600;
+}
+
+/* A sentence is as wide as it needs and reads from the left, where
+   a list would clamp the cell and centre a value. */
+@media (min-width: 783px) {
+    .tssg-list-table.tssg-af-move-tie-table :is(th, td).column-difference,
+    .tssg-list-table.tssg-af-move-balances-table :is(th, td).column-from {
+        max-width: none;
+        overflow: visible;
+        text-align: left;
+    }
+}
+
+/* -- The comparison */
+
+.tssg-af-move-compare-table :is(.column-file, .column-books, .column-difference) {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.tssg-af-move-compare-table .column-account .field-hint {
+    display: block;
+    margin: 0;
+    font-weight: 400;
+    white-space: normal;
+}
+
+.tssg-af-move-compare-table .column-difference {
+    font-weight: 600;
+    color: var(--warning-text);
+}
+
+.tssg-af-move-compare-agree {
+    margin-top: 10px;
+}

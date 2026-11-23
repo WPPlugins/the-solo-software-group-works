@@ -14,6 +14,7 @@
  *   - Related companies (search, add, remove)
  *   - Status pills on email/phone field save
  *   - Title auto-update sync into sidebar
+ *   - Draft notice (what the client still needs)
  *
  * Gating attributes come from the server when available:
  * client field saves and contact mutations return
@@ -21,6 +22,14 @@
  * after commercial routing (primary contact with company
  * fallbacks). The local attr updates in the pill builders
  * remain as a fallback for paths with no response payload.
+ *
+ * A draft client's page says what the client still needs before it
+ * is one (ClientDraftNotice). The notice is hidden until a save
+ * leaves the client a draft, is rewritten as the name and contact
+ * fields are saved, and goes on the save that completes the client.
+ * Which fields hold something is counted from saves that landed,
+ * never from what a field shows, so an email the server refused
+ * does not read as a way to reach the client.
  *
  * Requires: jQuery, TSSGAjax, TSSGDom, TSSGModal, TSSGNotifierDropdown
  */
@@ -160,6 +169,102 @@ jQuery(function ($) {
     $(document).on('tssg:client-recipient-state', function (e, state) {
         applyRecipientState(state);
     });
+
+    // DRAFT -- What the client still needs
+    // ==============================================================
+
+    var $draft = $('#tssg-client-draft');
+
+    if ($draft.length && String($draft.data('draft')) === '1') {
+        watchDraft();
+    }
+
+    function watchDraft() {
+        var CONTACT_FIELDS = ['email', 'phone'];
+
+        var $draftNeeds = $('#tssg-client-draft-needs');
+        var phrases     = $draft.data('phrases') || {};
+        var nameFields  = String($draft.data('name-fields') || '').split(' ');
+        var hasContacts = parseInt($draft.data('contacts'), 10) > 0;
+        var isDraft     = true;
+        var held        = {};
+
+        $.each(String($draft.data('held') || '').split(' '), function (i, field) {
+            if (field) held[field] = true;
+        });
+
+        function holdsAny(fields) {
+            return $.grep(fields, function (field) { return held[field] === true; }).length > 0;
+        }
+
+        function needs() {
+            var list = [];
+
+            if (!holdsAny(nameFields)) list.push('name');
+            if (!holdsAny(CONTACT_FIELDS) && !hasContacts) list.push('contact');
+
+            return list;
+        }
+
+        // A draft that needs nothing is promoted by the save that
+        // got it there, so an empty list leaves the notice as it is
+        // for the answer that follows.
+        function showNeeds() {
+            var list = needs();
+            if (!list.length) return;
+
+            $draftNeeds.text($.map(list, function (need) { return phrases[need]; }).join(' and '));
+            $draft.prop('hidden', false);
+        }
+
+        // The Send panel is gated on the draft too. Core reveals it
+        // on a save of the client's own that completes it; a contact
+        // that completes it answers with client_draft, which core
+        // does not read, so the panel is shown here either way.
+        function settle() {
+            isDraft = false;
+            $draft.prop('hidden', true);
+            $('.tssg-draft-gate[hidden]').prop('hidden', false);
+        }
+
+        function applyDraftState(state) {
+            if (!isDraft || !state) return;
+
+            hasContacts = state.contacts > 0;
+
+            if (state.draft === false) {
+                settle();
+            } else {
+                showNeeds();
+            }
+        }
+
+        $(document).on('tssg:client-draft', function (e, state) {
+            applyDraftState(state);
+        });
+
+        $(document).on('tssg:field-saved', function (e, data) {
+            if (!isDraft || !data || !data.$field || !data.$field.length) return;
+
+            var res   = data.responseData || {};
+            var field = data.$field.data('field');
+
+            // What the record holds where the save changed what was
+            // typed (stored), else what was typed.
+            if (field && ($.inArray(field, nameFields) !== -1 || $.inArray(field, CONTACT_FIELDS) !== -1)) {
+                var kept = typeof res.stored === 'string' ? res.stored : String(data.value == null ? '' : data.value);
+                held[field] = $.trim(kept) !== '';
+            }
+
+            if (res.client_draft) {
+                applyDraftState(res.client_draft);
+            } else if (res.is_draft === false) {
+                settle();
+            } else {
+                showNeeds();
+            }
+        });
+    }
 
     // SIDEBAR -- Create proposal nav dropdown
     // ==============================================================
@@ -340,7 +445,7 @@ jQuery(function ($) {
         if (!modelId || !modelClass || !type) return;
 
         var origText = $link.text();
-        $link.text('Working...').css('pointer-events', 'none');
+        window.TSSGAjax.busyLabel($link, 'Working...').css('pointer-events', 'none');
 
         var payload = { model_class: modelClass, model_id: modelId, type: type };
         if (contactId) payload.contact_id = contactId;
@@ -464,7 +569,7 @@ jQuery(function ($) {
 
         $addBtn.on('click', function () {
             if (!selectedCompany) return;
-            $addBtn.prop('disabled', true).text('Adding...');
+            window.TSSGAjax.busyLabel($addBtn.prop('disabled', true), 'Adding...');
 
             TSSGAjax.post('tssg_company_relation', {
                 action_type:       'add',

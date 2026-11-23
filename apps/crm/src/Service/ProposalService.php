@@ -33,6 +33,9 @@ use TSSG\Works\Service\ConsentEvidence;
 use TSSG\Works\Service\NotificationService;
 use TSSG\Works\Service\RecipientResolver;
 use TSSG\Works\Service\WpUserRecipient;
+use TSSG\Works\Utils\Lock;
+use TSSG\Works\Utils\Log;
+use TSSG\Works\Database\Transaction;
 
 /**
  * Proposal business logic.
@@ -48,6 +51,12 @@ class ProposalService
 
     // The only image format the in-person signature pad produces.
     private const PNG_PREFIX = 'data:image/png;base64,';
+
+    // The longest name a typed in-person signature takes.
+    private const TYPED_SIGNATURE_MAX = 100;
+
+    // What the signer reads when an acceptance is rolled back.
+    private const ACCEPT_FAILED = 'This proposal could not be accepted, and nothing was changed. Try again in a moment.';
 
     // -- Document Rendering
 
@@ -73,9 +82,12 @@ class ProposalService
         bool $hideTerms = false
     ): string {
         $client   = self::resolveClient($proposal->client_id);
-        $contact  = $proposal->contact_id ? Contact::find($proposal->contact_id) : null;
+        $contact  = Contact::ofClient($proposal->contact_id, $proposal->client_id);
         $currency = $proposal->effectiveCurrency();
         $items    = $proposal->id ? $proposal->lineItems() : [];
+        // Each line's word on tax, where the lines differ: a
+        // percentage, never a rate's name (DocumentTax::lineNotes()).
+        $taxNotes = DocumentTax::lineNotes($proposal, $items);
 
         $typeLabel = $proposal->typeLabel();
         $total     = (float) ($proposal->total ?? 0);
@@ -97,7 +109,7 @@ class ProposalService
         $previouslyAgreedFormatted = '';
         $netChangeFormatted        = '';
         if ($isRedline) {
-            $redlineRows = self::buildRedlineRows($items, $currency);
+            $redlineRows = self::buildRedlineRows($items, $currency, $taxNotes);
             [$before, $net] = self::changeOrderBeforeNet($proposal, $items);
             $previouslyAgreedFormatted = FormatUtils::currency($before, $currency);
             $netChangeFormatted = ($net >= 0 ? '+' : '-')
@@ -113,7 +125,7 @@ class ProposalService
                 'signMode'                => $signMode,
                 'client'                  => $client,
                 'contact'                 => $contact,
-                'lineItemRows'            => self::buildLineItemRows($items, $currency),
+                'lineItemRows'            => self::buildLineItemRows($items, $currency, $taxNotes),
                 'showQtyRate'             => $showQtyRate,
                 'isRedline'                  => $isRedline,
                 'redlineRows'                => $redlineRows,
@@ -131,7 +143,7 @@ class ProposalService
                 'subtotalFormatted'       => FormatUtils::currency((float) ($proposal->subtotal ?? 0), $currency),
                 'discountAmountFormatted' => FormatUtils::currency(DiscountUtils::effective((float) ($proposal->subtotal ?? 0), (float) ($proposal->discount_amount ?? 0), (bool) ($proposal->discount_is_percent ?? false)), $currency),
                 'discountPercentDisplay'  => self::discountPercentDisplay($proposal),
-                'taxRatePercent'          => (string) round((float) ($proposal->tax_rate ?? 0), 2),
+                'taxRatePercent'          => DocumentTax::plain($proposal->tax_rate ?? 0),
                 'taxAmountFormatted'      => FormatUtils::currency((float) ($proposal->tax_amount ?? 0), $currency),
                 'totalFormatted'          => FormatUtils::currency($total, $currency),
             ],
@@ -415,35 +427,12 @@ class ProposalService
             return ['success' => false, 'message' => 'This proposal cannot be sent in its current status.'];
         }
 
-        // An expired proposal reaches the client with no way to
-        // accept it, so it does not go out until the date moves.
-        if ($proposal->isExpired()) {
-            return [
-                'success' => false,
-                'message' => 'This ' . strtolower($proposal->typeLabel()) . ' expired on '
-                    . FormatUtils::date((string) $proposal->expiry_date, 'F j, Y')
-                    . '. Choose a new expiry under Terms & Expiry, then send it.',
-            ];
-        }
-
-        if ($proposal->isDraft()) {
-            return ['success' => false, 'message' => 'Please link a client and preparer before sending.'];
-        }
-
-        if (Settings::companyName() === '') {
-            return ['success' => false, 'message' => 'Cannot send: your Company Name is empty. Set it in Settings > Company; it appears on this document and its notifications.'];
-        }
-
-        // A first send, or a send after revision, commits the plan's
-        // terms; acceptance then applies them to the service the plan
-        // is bound to, so the sender must be able to manage it. A
-        // resend carries terms already committed.
-        if ($proposal instanceof ServicePlan && $proposal->canSend() && class_exists(ServicePlanService::class)) {
-            try {
-                ServicePlanService::assertMayCommit($proposal);
-            } catch (\InvalidArgumentException $e) {
-                return ['success' => false, 'message' => $e->getMessage()];
-            }
+        $refusal = self::sendRefusal(
+            $proposal,
+            'Cannot send: your Company Name is empty. Set it in Settings > Company; it appears on this document and its notifications.'
+        );
+        if ($refusal !== null) {
+            return ['success' => false, 'message' => $refusal];
         }
 
         $client    = self::resolveClient($proposal->client_id);
@@ -453,24 +442,14 @@ class ProposalService
             return ['success' => false, 'message' => 'No email address found. Add an email to the contact or client.'];
         }
 
-        self::cleanEmptyLineItems($proposal->id);
-
         $isResend = $proposal->canResend();
 
-        if (empty($proposal->public_token)) {
-            $proposal->public_token = $proposal->generatePublicToken();
+        $promoRefusal = self::retakeReturnedPromo($proposal);
+        if ($promoRefusal !== null) {
+            return ['success' => false, 'message' => $promoRefusal];
         }
 
-        self::applyAutoSignature($proposal);
-
-        $proposal->status = AbstractProposal::STATUS_SENT;
-        if ($isResend) {
-            // Reset so the next client view re-triggers tracking.
-            $proposal->viewed_at = null;
-        }
-        $proposal->sent_at = current_time('mysql');
-
-        if (!$proposal->save()) {
+        if (!self::stampSent($proposal, $isResend)) {
             return ['success' => false, 'message' => 'Failed to update proposal.'];
         }
 
@@ -497,6 +476,243 @@ class ProposalService
             'message' => self::sendMessage($isResend, $results),
             'url'     => $proposal->publicUrl(),
         ];
+    }
+
+    /**
+     * Put a proposal before the client as sent with no email: for one
+     * the client already has (handed over, posted, read out on site).
+     * The invoice's Mark as Sent (InvoiceService::markSent()), for a
+     * proposal. Everything a first send does to the record is done:
+     * the same refusals, empty lines cleared, the link minted, the
+     * preparer's signature frozen onto it, the status and the sent
+     * date. Nothing goes out, so it asks for no email address, and
+     * the link works for a business that shares it itself.
+     *
+     * A sent proposal has its own reminders (desiredSchedules()): the
+     * follow-up and the expiry reminder are the client's, and they
+     * start from here as they would from a send. markSentQuestion()
+     * says so before the button is confirmed.
+     *
+     * @return array{success: bool, message: string, url?: string}
+     */
+    public static function markSent(AbstractProposal $proposal): array
+    {
+        if (!$proposal->canSend()) {
+            return ['success' => false, 'message' => 'Only a proposal that has not been sent can be marked as sent.'];
+        }
+
+        $refusal = self::sendRefusal(
+            $proposal,
+            'Your Company Name is empty. Set it in Settings > Company; it appears on this document.'
+        );
+        if ($refusal !== null) {
+            return ['success' => false, 'message' => $refusal];
+        }
+
+        if (!self::stampSent($proposal, false)) {
+            return ['success' => false, 'message' => 'Failed to update proposal.'];
+        }
+
+        $client = self::resolveClient($proposal->client_id);
+
+        ActivityLog::recordAdmin(
+            $proposal,
+            ProposalActivityLog::ACTION_MARKED_SENT,
+            'Marked ' . ($proposal->reference_number ?? $proposal->id) . ' as sent for '
+                . ($client->title ?? 'unknown client') . '; no email went out',
+            ['links' => self::proposalAndClientLinks($proposal, $client)]
+        );
+
+        return [
+            'success' => true,
+            'message' => 'Marked as sent. No email went out.',
+            'url'     => $proposal->publicUrl(),
+        ];
+    }
+
+    /**
+     * What the Mark as Sent confirm asks, and the consequence that
+     * does reach the client: the follow-up and the expiry reminder a
+     * sent proposal schedules, each named with its day where its
+     * notifier has a channel to go out on. They are read off the
+     * proposal as it would stand once marked, so the sentence and the
+     * schedule cannot disagree.
+     */
+    public static function markSentQuestion(AbstractProposal $proposal): string
+    {
+        $ask = 'Mark ' . ($proposal->reference_number ?: 'this proposal') . ' as sent without emailing it? '
+            . 'The client gets no message now; the link still works if you share it yourself.';
+
+        $marked          = clone $proposal;
+        $marked->status  = AbstractProposal::STATUS_SENT;
+        $marked->sent_at = current_time('mysql');
+
+        $names = ['proposal-followup' => 'a follow-up', 'proposal-expiring' => 'an expiry reminder'];
+        $later = [];
+
+        foreach ($marked->desiredSchedules() as $entry) {
+            $slug = (string) ($entry['slug'] ?? '');
+
+            if (isset($names[$slug]) && NotificationService::channelsForSlug($slug) !== []) {
+                $later[] = $names[$slug] . ' on ' . FormatUtils::date(substr((string) $entry['scheduled_for'], 0, 10));
+            }
+        }
+
+        return $later === []
+            ? $ask
+            : $ask . ' Its reminders still run: the client is sent ' . implode(' and ', $later) . ', unless the proposal is answered first.';
+    }
+
+    /**
+     * Why a proposal cannot go before the client yet, for a send and
+     * for Mark as Sent alike; null when it can. $noCompany is the
+     * caller's sentence for a company with no name, since only a
+     * send has notifications to speak of.
+     */
+    private static function sendRefusal(AbstractProposal $proposal, string $noCompany): ?string
+    {
+        // An expired proposal reaches the client with no way to
+        // accept it, so it does not go out until the date moves.
+        if ($proposal->isExpired()) {
+            return 'This ' . strtolower($proposal->typeLabel()) . ' expired on '
+                . FormatUtils::date((string) $proposal->expiry_date, 'F j, Y')
+                . '. Choose a new expiry under Terms & Expiry, then send it.';
+        }
+
+        if ($proposal->isDraft()) {
+            return 'Please link a client and preparer before sending.';
+        }
+
+        if (Settings::companyName() === '') {
+            return $noCompany;
+        }
+
+        // A first send, or a send after revision, commits the plan's
+        // terms; acceptance then applies them to the service the plan
+        // is bound to, so the sender must be able to manage it. A
+        // resend carries terms already committed.
+        if ($proposal instanceof ServicePlan && $proposal->canSend() && class_exists(ServicePlanService::class)) {
+            try {
+                ServicePlanService::assertMayCommit($proposal);
+            } catch (\InvalidArgumentException $e) {
+                return $e->getMessage();
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * What sending writes on the proposal itself, whether or not a
+     * message goes with it: empty lines cleared, the link minted, the
+     * preparer's signature frozen on, the status and the sent date. A
+     * resend clears the viewed date so the client's next visit is
+     * tracked again. False when the save fails.
+     */
+    /**
+     * A proposal declined or expired since it was last sent gave its
+     * promo code's use back; going out again with the discount still on
+     * it, it takes the use again, or the send says the code is used up
+     * (PromoCodeService::retakeUsage()).
+     */
+    private static function retakeReturnedPromo(AbstractProposal $proposal): ?string
+    {
+        if (!class_exists(PromoCodeService::class)) {
+            return null;
+        }
+
+        $left = max((string) ($proposal->rejected_at ?? ''), (string) ($proposal->expired_at ?? ''));
+        if ($left === '' || $left <= (string) ($proposal->sent_at ?? '')) {
+            return null;
+        }
+
+        return PromoCodeService::retakeUsage($proposal);
+    }
+
+    private static function stampSent(AbstractProposal $proposal, bool $isResend): bool
+    {
+        self::cleanEmptyLineItems($proposal->id);
+
+        if (empty($proposal->public_token)) {
+            $proposal->public_token = $proposal->generatePublicToken();
+        }
+
+        self::applyAutoSignature($proposal);
+
+        $proposal->status = AbstractProposal::STATUS_SENT;
+        if ($isResend) {
+            // Reset so the next client view re-triggers tracking.
+            $proposal->viewed_at = null;
+        }
+        $proposal->sent_at = current_time('mysql');
+
+        return (bool) $proposal->save();
+    }
+
+    // -- Decline
+
+    /**
+     * Record a proposal as declined: the client's own answer on the
+     * public page, or staff recording an answer that came some other
+     * way (Mark as Declined). One path for both, so a proposal
+     * declined either way is in the same state: the status, the day,
+     * the reason where one was given, the promo code's use returned,
+     * and a line in the log that says who declined it.
+     *
+     * The promo code's use was returned on expiry and never here, so
+     * a code with a limit stayed spent on a proposal the client had
+     * turned down (PromoCodeService::returnUsage() names rejection as
+     * one of its callers). Telling the preparer is the public page's
+     * own step: staff who record the answer already know it.
+     *
+     * @return array{success: bool, message: string}
+     */
+    public static function decline(AbstractProposal $proposal, string $reason, bool $byClient): array
+    {
+        if (!$proposal->canReject()) {
+            return ['success' => false, 'message' => 'This proposal can no longer be declined.'];
+        }
+
+        $reason = trim($reason);
+
+        $proposal->status        = AbstractProposal::STATUS_REJECTED;
+        $proposal->rejected_at   = current_time('mysql');
+        $proposal->reject_reason = $reason !== '' ? $reason : null;
+
+        if (!$proposal->save()) {
+            return ['success' => false, 'message' => 'Failed to update proposal.'];
+        }
+
+        // Promo codes are a paid module; the free build ships this
+        // service without PromoCodeService.
+        if (class_exists(PromoCodeService::class)) {
+            PromoCodeService::returnUsage($proposal);
+        }
+
+        $client = self::resolveClient($proposal->client_id);
+        $ref    = $proposal->reference_number ?? $proposal->id;
+        $name   = $client->title ?? 'unknown client';
+        $tail   = $reason !== '' ? ': ' . $reason : '';
+        $links  = ['links' => self::proposalAndClientLinks($proposal, $client)];
+
+        if ($byClient) {
+            ActivityLog::recordClient(
+                $proposal,
+                ProposalActivityLog::ACTION_REJECTED,
+                'Client declined ' . $ref . ' for ' . $name . $tail,
+                $client->id ?? null,
+                $links
+            );
+        } else {
+            ActivityLog::recordAdmin(
+                $proposal,
+                ProposalActivityLog::ACTION_REJECTED,
+                'Marked ' . $ref . ' as declined for ' . $name . $tail,
+                $links
+            );
+        }
+
+        return ['success' => true, 'message' => 'Marked as declined.'];
     }
 
     /**
@@ -562,12 +778,21 @@ class ProposalService
         // addendum's stored total is its new agreement total.
         $items    = array_filter($allItems, fn($i) => $i->isSelected() && !$i->isRemoved());
 
+        // A draft takes up its named rate's percentage of today
+        // before the totals are computed at it.
+        DocumentTax::follow($proposal);
+
         $totals = CalculationUtils::computeDocumentTotals(
-            lineItems:         $items,
+            lineItems:         DocumentTax::lines($items),
             discountAmount:    (float) ($proposal->discount_amount ?? 0),
             discountIsPercent: (bool) ($proposal->discount_is_percent ?? false),
-            taxRate:           Settings::bool(SettingKeys::TAX_ENABLED, true) ? (float) ($proposal->tax_rate ?? 0) : 0
+            taxRate:           DocumentTax::rateOf($proposal)
         );
+
+        // Each counted line takes its rate, the amount it was taxed
+        // on and its share of the tax; an unselected option or a
+        // struck line is charged nothing.
+        DocumentTax::settle($proposal, $allItems, $totals['lines']);
 
         $proposal->subtotal   = $totals['subtotal'];
         $proposal->tax_amount = $totals['tax_amount'];
@@ -608,6 +833,85 @@ class ProposalService
         AbstractProposal $proposal,
         array $signatureData = []
     ): array {
+        // One acceptance of a proposal. Two at once, a double press of
+        // Accept on the client's link or a second sign-in, each read the
+        // proposal open and each raised the invoices, so the client was
+        // billed twice (pass 5 of the security review). The second now
+        // waits, finds the proposal accepted and raises nothing.
+        $lock = 'proposal_accept_' . (int) $proposal->id;
+        if (!Lock::acquire($lock, 60, 15)) {
+            throw new \RuntimeException('This proposal is being accepted somewhere else. Try again in a moment.');
+        }
+
+        try {
+            $fresh = AbstractProposal::resolveById((int) $proposal->id) ?? $proposal;
+            if ($fresh->status === AbstractProposal::STATUS_ACCEPTED) {
+                return self::acceptedAlready($fresh);
+            }
+
+            return self::acceptHeld($fresh, $signatureData);
+        } finally {
+            Lock::release($lock);
+        }
+    }
+
+    /**
+     * What a second acceptance answers: nothing raised, and the money
+     * the first made due at signing while it is still owing, so the
+     * page sends the client to it as the first press would have.
+     */
+    private static function acceptedAlready(AbstractProposal $proposal): array
+    {
+        $deposit = self::payableSetupInvoice(Invoice::find((int) ($proposal->deposit_invoice_id ?? 0)));
+        $setup   = self::payableSetupInvoice(Invoice::find((int) ($proposal->setup_invoice_id ?? 0)));
+
+        return [
+            'proposal'          => $proposal,
+            'fullInvoice'       => null,
+            'depositInvoice'    => $deposit,
+            'setupInvoice'      => $setup,
+            'immediate'         => $deposit !== null && in_array((string) ($proposal->deposit_due ?? ''), ['', 'immediately'], true),
+            'depositStatusLine' => '',
+            'already'           => true,
+        ];
+    }
+
+    /**
+     * finalizeAcceptance(), under its lock. The signature, the accepted
+     * status and the invoices the proposal raises land together or not
+     * at all, and the client and the owner are told once they have:
+     * an email cannot be taken back. Until the review of 20 November
+     * 2026 the proposal was saved as accepted before its invoices were
+     * made, so a failure there left an accepted proposal with nothing
+     * to bill. Both callers show a RuntimeException's message, so every
+     * failure arrives as one.
+     */
+    private static function acceptHeld(AbstractProposal $proposal, array $signatureData): array
+    {
+        try {
+            $raised = Transaction::run(static fn (): array => self::raiseAcceptance($proposal, $signatureData));
+        } catch (\RuntimeException | \InvalidArgumentException $e) {
+            Log::debug('[ProposalService] Acceptance of proposal ' . (int) $proposal->id . ' was rolled back: ' . $e->getMessage());
+            throw new \RuntimeException($e->getMessage(), 0, $e);
+        } catch (\Throwable $e) {
+            Log::debug('[ProposalService] Acceptance of proposal ' . (int) $proposal->id . ' was rolled back: ' . $e->getMessage());
+            throw new \RuntimeException(self::ACCEPT_FAILED, 0, $e);
+        }
+
+        self::announceAcceptance($raised);
+
+        return array_diff_key($raised, array_flip(['client', 'paymentCta', 'creditStatusLine', 'outcome']));
+    }
+
+    /**
+     * The writes of an acceptance, inside acceptHeld()'s transaction:
+     * the signature with the totals, the accepted status, and the
+     * invoices the proposal raises.
+     *
+     * @return array<string, mixed>
+     */
+    private static function raiseAcceptance(AbstractProposal $proposal, array $signatureData): array
+    {
         foreach ([
             'client_signature',
             'client_signed_at',
@@ -633,13 +937,13 @@ class ProposalService
 
         $proposal->status      = AbstractProposal::STATUS_ACCEPTED;
         $proposal->accepted_at = current_time('mysql');
-        $proposal->save();
+        if (!$proposal->save()) {
+            throw new \RuntimeException(self::ACCEPT_FAILED);
+        }
 
         $client = self::resolveClient($proposal->client_id);
 
-        $result = self::createAcceptanceInvoices($proposal, $client);
-
-        return array_merge(['proposal' => $proposal], $result);
+        return ['proposal' => $proposal, 'client' => $client] + self::createAcceptanceInvoices($proposal, $client);
     }
 
     /**
@@ -682,6 +986,15 @@ class ProposalService
             throw new \InvalidArgumentException('Link a client before recording a signature.');
         }
 
+        // A type that takes no signature takes none here either: the
+        // edit page offers no signature on an estimate and the field path
+        // refuses one, while this path stamped an estimate accepted,
+        // invoiced it and mailed the client a signed copy (security pass
+        // 5, R11 G1-3).
+        if (!$proposal->requiresSignature()) {
+            throw new \InvalidArgumentException('This proposal does not take a signature.');
+        }
+
         if ($anchor !== null) {
             $service = $anchor->service();
             if (!$service || (int) $service->client_id !== (int) $proposal->client_id) {
@@ -722,6 +1035,15 @@ class ProposalService
             if ($signature === '') {
                 throw new \InvalidArgumentException('Enter a name to sign.');
             }
+
+            // A typed name is a name, as on the client's own page: the
+            // document draws a stored value that starts with data: as the
+            // signature image, so a scheme here put a picture the client
+            // never drew on the signed copy, with none of the draw mode's
+            // checks (security pass 5, R12 3).
+            if (preg_match('#^[a-z][a-z0-9+.-]*:#i', $signature) || mb_strlen($signature) > self::TYPED_SIGNATURE_MAX) {
+                throw new \InvalidArgumentException('Enter the signer\'s name as the signature, up to ' . self::TYPED_SIGNATURE_MAX . ' characters.');
+            }
             $printedName = '';
         } else {
             // Residential signers print their own name; commercial signers
@@ -736,14 +1058,22 @@ class ProposalService
             self::validateInPersonSignature($signature);
         }
 
-        $result = self::finalizeAcceptance($proposal, [
-            'client_signature'    => $signature,
-            'client_printed_name' => $printedName,
-            'client_signed_at'    => current_time('mysql'),
-            'client_signed_ip'    => ClientIp::get() ?? '',
-            'client_signed_ua'    => ConsentEvidence::currentAgent(),
-        ]);
+        try {
+            $result = self::finalizeAcceptance($proposal, [
+                'client_signature'    => $signature,
+                'client_printed_name' => $printedName,
+                'client_signed_at'    => current_time('mysql'),
+                'client_signed_ip'    => ClientIp::get() ?? '',
+                'client_signed_ua'    => ConsentEvidence::currentAgent(),
+            ]);
+        } catch (\RuntimeException $e) {
+            throw new \InvalidArgumentException($e->getMessage());
+        }
         $proposal = $result['proposal'];
+
+        if (!empty($result['already'])) {
+            throw new \InvalidArgumentException('This proposal is accepted already.');
+        }
 
         $client     = self::resolveClient($proposal->client_id);
         $ref        = $proposal->reference_number ?? $proposal->id;
@@ -969,18 +1299,24 @@ class ProposalService
 
     /**
      * Create the invoice(s) for an accepted proposal plus any deposit
-     * invoice, and send the client one confirmation that folds in the
-     * deposit's pay link and due note. The deposit invoice is created
-     * without its own email. A service plan's setup fee rides the
-     * same confirmation slots: plans carry no deposit, so the two
-     * never compete. Rendering is left to the caller.
+     * invoice, and work out the one confirmation the client is sent,
+     * which folds in the deposit's pay link and due note;
+     * announceAcceptance() sends it once these writes have committed.
+     * The deposit invoice is created without its own email. A service
+     * plan's setup fee rides the same confirmation slots: plans carry
+     * no deposit, so the two never compete. An invoice that did not
+     * save throws, so the acceptance around it is rolled back rather
+     * than announced. Rendering is left to the caller.
      *
      * @return array{
      *     fullInvoice: object|null,
      *     depositInvoice: object|null,
      *     setupInvoice: object|null,
      *     immediate: bool,
-     *     depositStatusLine: string
+     *     depositStatusLine: string,
+     *     paymentCta: RawHtml|string,
+     *     creditStatusLine: string,
+     *     outcome: array
      * }
      */
     private static function createAcceptanceInvoices(
@@ -1002,6 +1338,10 @@ class ProposalService
             $outcome = ServicePlanService::acceptancePipeline($proposal, $client);
         } else {
             $invoice = InvoiceCreationService::createFromProposal($proposal);
+            if (empty($invoice->id)) {
+                throw new \RuntimeException(self::ACCEPT_FAILED);
+            }
+
             $outcome = [
                 'invoice'        => $invoice,
                 'admin_notice'   => 'review',
@@ -1034,7 +1374,9 @@ class ProposalService
                 );
 
                 $proposal->deposit_invoice_id = $depositInvoice->id;
-                $proposal->save();
+                if (empty($depositInvoice->id) || !$proposal->save()) {
+                    throw new \RuntimeException(self::ACCEPT_FAILED);
+                }
 
                 $immediate = in_array(
                     (string) ($proposal->deposit_due ?? ''),
@@ -1056,6 +1398,29 @@ class ProposalService
             ? self::setupFeeCta($setupInvoice)
             : self::depositCta($proposal, $depositInvoice);
 
+        return [
+            'fullInvoice'       => $fullInvoice,
+            'depositInvoice'    => $depositInvoice,
+            'setupInvoice'      => $setupInvoice,
+            'immediate'         => $immediate,
+            'depositStatusLine' => $depositStatusLine,
+            'paymentCta'        => $paymentCta,
+            'creditStatusLine'  => self::clientCreditStatusLine($outcome),
+            'outcome'           => $outcome,
+        ];
+    }
+
+    /**
+     * The client's confirmation and the owner's notice of an
+     * acceptance whose writes have committed (acceptHeld()).
+     *
+     * @param array{proposal: AbstractProposal, client: ?object, depositStatusLine: string, paymentCta: RawHtml|string, creditStatusLine: string, outcome: array} $raised
+     */
+    private static function announceAcceptance(array $raised): void
+    {
+        $proposal = $raised['proposal'];
+        $client   = $raised['client'];
+
         if ($client) {
             // The public link renders the accepted document with both
             // signatures, so it is the signed copy. It goes out on
@@ -1069,30 +1434,22 @@ class ProposalService
                 ],
                 extraCtx:  [
                     'proposal_link'       => $proposal->publicUrl(),
-                    'deposit_status_line' => $depositStatusLine,
-                    'deposit_cta'         => $paymentCta,
-                    'credit_status_line'  => self::clientCreditStatusLine($outcome),
+                    'deposit_status_line' => $raised['depositStatusLine'],
+                    'deposit_cta'         => $raised['paymentCta'],
+                    'credit_status_line'  => $raised['creditStatusLine'],
                 ]
             );
         }
 
-        self::dispatchAcceptanceAdminNotice($proposal, $client, $outcome);
-
-        return [
-            'fullInvoice'       => $fullInvoice,
-            'depositInvoice'    => $depositInvoice,
-            'setupInvoice'      => $setupInvoice,
-            'immediate'         => $immediate,
-            'depositStatusLine' => $depositStatusLine,
-        ];
+        self::dispatchAcceptanceAdminNotice($proposal, $client, $raised['outcome']);
     }
 
     /**
-     * The setup fee invoice when the client can pay it now: sent
-     * and still owing. An unsent one is held for the operator's
-     * review (a legacy held plan raises it that way at resolve),
-     * so it is not advertised. Null otherwise, which leaves the
-     * confirmation and the page exactly as they were.
+     * The setup fee invoice, or a deposit, when the client can pay
+     * it now: sent and still owing. An unsent one is held for the
+     * operator's review (a legacy held plan raises it that way at
+     * resolve), so it is not advertised. Null otherwise, which leaves
+     * the confirmation and the page exactly as they were.
      */
     public static function payableSetupInvoice(?object $invoice): ?Invoice
     {
@@ -1497,6 +1854,7 @@ class ProposalService
         $proposal->prepared_by    = get_current_user_id();
         $proposal->description    = $original->description;
         $proposal->tax_rate       = $original->tax_rate;
+        $proposal->tax_rate_ref   = $original->tax_rate_ref;
         $proposal->currency       = $original->currency;
         $proposal->terms_override = $original->terms_override;
         $proposal->status         = AbstractProposal::STATUS_DRAFT;
@@ -1573,6 +1931,7 @@ class ProposalService
         $target->start_date          = $source->start_date;
         $target->end_date            = $source->end_date;
         $target->tax_rate            = $source->tax_rate;
+        $target->tax_rate_ref        = $source->tax_rate_ref;
         $target->discount_amount     = $source->discount_amount;
         $target->discount_is_percent = $source->discount_is_percent;
         $target->terms_override      = $source->terms_override;
@@ -1653,6 +2012,7 @@ class ProposalService
         $addendum->start_date           = $parent->start_date;
         $addendum->end_date             = $parent->end_date;
         $addendum->tax_rate             = $parent->tax_rate;
+        $addendum->tax_rate_ref         = $parent->tax_rate_ref;
         $addendum->currency             = $parent->currency;
 
         // A rate always carries; a fixed sum only on the owner's say-so.
@@ -1842,6 +2202,7 @@ class ProposalService
         $clone->description         = $source->description;
         $clone->personal_note       = $source->personal_note;
         $clone->tax_rate            = $source->tax_rate;
+        $clone->tax_rate_ref        = $source->tax_rate_ref;
         $clone->discount_amount     = $source->discount_amount;
         $clone->discount_is_percent = $source->discount_is_percent;
         $clone->deposit_amount      = $source->deposit_amount;
@@ -2105,15 +2466,18 @@ class ProposalService
     /**
      * Pre-format line item rows so the blade can iterate
      * without invoking format helpers.
+     *
+     * @param array<int|string, string> $taxNotes keyed as $items
      */
-    private static function buildLineItemRows(array $items, string $currency): array
+    private static function buildLineItemRows(array $items, string $currency, array $taxNotes): array
     {
         $rows = [];
-        foreach ($items as $item) {
+        foreach ($items as $key => $item) {
             $useQtyRate = (bool) $item->use_quantity_rate;
             $rows[] = [
                 'title'           => (string) ($item->title ?? ''),
                 'description'     => (string) ($item->description ?? ''),
+                'taxNote'         => $taxNotes[$key] ?? '',
                 'isOptional'      => (bool) ($item->is_optional ?? false),
                 'qtyDisplay'      => $useQtyRate
                     ? number_format((float) $item->quantity, 2)
@@ -2131,20 +2495,23 @@ class ProposalService
      * Pre-format redline rows for a change order, grouped carried
      * then added then removed. A removed row carries a credit
      * annotation (the negative of its amount).
+     *
+     * @param array<int|string, string> $taxNotes keyed as $items
      */
-    private static function buildRedlineRows(array $items, string $currency): array
+    private static function buildRedlineRows(array $items, string $currency, array $taxNotes): array
     {
         $carried = [];
         $added   = [];
         $removed = [];
 
-        foreach ($items as $item) {
+        foreach ($items as $key => $item) {
             $role       = $item->changeRole();
             $useQtyRate = (bool) $item->use_quantity_rate;
 
             $row = [
                 'title'           => (string) ($item->title ?? ''),
                 'description'     => (string) ($item->description ?? ''),
+                'taxNote'         => $taxNotes[$key] ?? '',
                 'role'            => $role ?? 'carried',
                 'roleLabel'       => $role === 'added'
                     ? 'Added'
@@ -2183,10 +2550,6 @@ class ProposalService
      */
     private static function changeOrderBeforeNet(AbstractProposal $proposal, array $items): array
     {
-        $taxRate = Settings::bool(SettingKeys::TAX_ENABLED, true)
-            ? (float) ($proposal->tax_rate ?? 0)
-            : 0;
-
         $prior = array_values(array_filter(
             $items,
             fn($i) => $i->changeRole() !== 'added'
@@ -2200,10 +2563,10 @@ class ProposalService
         $source = self::amendedAgreement($proposal);
 
         $beforeTotals = CalculationUtils::computeDocumentTotals(
-            lineItems:         $prior,
+            lineItems:         DocumentTax::lines($prior),
             discountAmount:    (float) ($source->discount_amount ?? 0),
             discountIsPercent: (bool) ($source->discount_is_percent ?? false),
-            taxRate:           $taxRate
+            taxRate:           DocumentTax::rateOf($proposal)
         );
 
         $before = (float) $beforeTotals['total'];
@@ -2221,7 +2584,10 @@ class ProposalService
         float $total,
         string $currency
     ): array {
-        $depositAmount    = (float) ($proposal->deposit_amount ?? 0);
+        // A type that takes no deposit shows none, whatever a stray
+        // column holds, as acceptance raises none (security pass 5,
+        // R8c E8: a service plan's document read "Deposit Required").
+        $depositAmount    = !empty($proposal->depositModes()) ? (float) ($proposal->deposit_amount ?? 0) : 0.0;
         $depositIsPercent = (bool) ($proposal->deposit_is_percent ?? false);
         $depositComputed  = $depositIsPercent ? $total * $depositAmount / 100 : 0;
         $dueDays          = self::depositDueDays($proposal);

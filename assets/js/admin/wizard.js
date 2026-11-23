@@ -2,7 +2,8 @@
 // Copyright (c) 2026 The Solo Software Group
 
 /**
- * Install wizard flow.
+ * Wizard flow: core's install wizard, and an app's own setup
+ * wizard drawn on the same shell (INSTALL_WIZARD.md, The shell).
  *
  * Owns only the flow: panel switching, the tappable progress
  * rail (a scroll strip on phones, a grid on wider screens)
@@ -28,8 +29,22 @@
  * regardless, so any reload used to land back on Welcome. That
  * includes the reload after activating a licence here.
  *
+ * The root says which wizard it is. data-action-progress,
+ * data-action-skip and data-action-finish name the three flow
+ * actions, core's when absent. data-app is sent as `app` with the
+ * skip, for a handler that serves every app. data-finish="auto"
+ * stamps completion on reaching the last step, which is core's
+ * wizard; a wizard whose last step asks before it finishes leaves
+ * it off and posts its own request.
+ *
+ * window.TSSGWizard is for a step whose Next is its own request:
+ * the step's script posts, and on success calls next(), which
+ * records the step and opens the one after it. show(key) opens a
+ * step, current() names the open one, and tssg:wizard-step fires
+ * on document with the key each time a step opens.
+ *
  * Requires: jQuery, TSSGAjax, tssgWizard (dashboardUrl).
- * Nonces come from the global tssgNonces map (tssg_wizard).
+ * Nonces come from the global tssgNonces map.
  */
 
 (function (window, $) {
@@ -45,6 +60,15 @@
     var currentKey = String($root.data('resume-step') || stepKeys[0]);
     var audience   = String($root.data('audience') || 'self');
 
+    var actions = {
+        progress: String($root.data('action-progress') || 'tssg_wizard_progress'),
+        skip:     String($root.data('action-skip')     || 'tssg_wizard_skip'),
+        finish:   String($root.data('action-finish')   || 'tssg_wizard_finish')
+    };
+    var appSlug    = String($root.data('app') || '');
+    var autoFinish = String($root.data('finish') || '') === 'auto';
+    var lastKey    = stepKeys[stepKeys.length - 1];
+
     var $rail      = $root.find('.tssg-wizard-progress');
     var mobileRail = window.matchMedia('(max-width: 782px)');
 
@@ -55,14 +79,18 @@
     /**
      * The strip's right-edge fade signals more chips off-screen;
      * at the end of the scroll range there is nothing to hint
-     * at, so the fade clears.
+     * at, so the fade clears. Scrolled away from its start the
+     * strip cuts a chip at its left edge as well, and that edge
+     * fades the same way, so a label cut short reads as more that
+     * way and not as a label that does not fit.
      */
     function updateRailFade() {
         var el = $rail.get(0);
         if (!el) return;
 
         var atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 1;
-        $rail.toggleClass('is-scroll-end', atEnd);
+        $rail.toggleClass('is-scroll-end', atEnd)
+             .toggleClass('is-scrolled', el.scrollLeft > 1);
     }
 
     $rail.on('scroll', updateRailFade);
@@ -121,11 +149,13 @@
         window.scrollTo(0, 0);
 
         if (key === 'connections') prefillFromName();
-        if (key === 'done') finish();
+        if (key === lastKey && autoFinish) finish();
+
+        $(document).trigger('tssg:wizard-step', [key]);
     }
 
     function postProgress(completedKey, advance) {
-        window.TSSGAjax.post('tssg_wizard_progress', {
+        window.TSSGAjax.post(actions.progress, {
             step: completedKey,
             audience: audience,
             advance: advance
@@ -181,6 +211,13 @@
 
     // -- Flow controls
 
+    /** Records the open step as completed and opens the one after it. */
+    function advance() {
+        commitPrefills(panelFor(currentKey));
+        postProgress(currentKey, 'next');
+        showStep(stepKeys[stepKeys.indexOf(currentKey) + 1]);
+    }
+
     $(document).on('click', '[data-wizard-next]', function () {
         var $panel = panelFor(currentKey);
         var $field = requiredField($panel);
@@ -190,9 +227,7 @@
             return;
         }
 
-        commitPrefills($panel);
-        postProgress(currentKey, 'next');
-        showStep(stepKeys[stepKeys.indexOf(currentKey) + 1]);
+        advance();
     });
 
     $(document).on('click', '[data-wizard-skip]', function () {
@@ -213,7 +248,7 @@
     $(document).on('click', '[data-wizard-skip-all]', function () {
         var $button = $(this).prop('disabled', true);
 
-        window.TSSGAjax.post('tssg_wizard_skip', {})
+        window.TSSGAjax.post(actions.skip, appSlug !== '' ? { app: appSlug } : {})
             .done(function (data) {
                 window.location = (data && data.redirect)
                     || window.tssgWizard.dashboardUrl;
@@ -309,18 +344,30 @@
     // -- Finish: stamp complete and repaint the summary
 
     function finish() {
-        window.TSSGAjax.post('tssg_wizard_finish', {}, { silentFail: true })
+        window.TSSGAjax.post(actions.finish, {}, { silentFail: true })
             .done(function (data) {
                 var rows = (data && data.rows) || [];
                 var $summary = $root.find('[data-wizard-summary]');
 
+                // A row's dot is also its words, for a reader who
+                // does not see the dot: both follow the fresh rows.
                 rows.forEach(function (row) {
                     $summary.find('[data-check-key="' + row.key + '"]')
                             .toggleClass('is-complete', !!row.complete)
-                            .toggleClass('is-skipped', !row.complete);
+                            .toggleClass('is-skipped', !row.complete)
+                            .find('[data-wizard-summary-words]')
+                            .text(row.complete ? 'Done' : 'Not done yet');
                 });
             });
     }
+
+    // -- For a step that posts its own request
+
+    window.TSSGWizard = {
+        show:    showStep,
+        next:    advance,
+        current: function () { return currentKey; }
+    };
 
     // -- Init
 
@@ -330,7 +377,7 @@
         updateRailFade();
         syncRequiredGate(panelFor('welcome'));
 
-        if (currentKey === 'done') finish();
+        if (currentKey === lastKey && autoFinish) finish();
     });
 
 }(window, jQuery));

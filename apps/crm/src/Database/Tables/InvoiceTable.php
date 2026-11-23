@@ -11,6 +11,9 @@ use TSSG\Works\Database\Tables\AbstractTable;
 /**
  * Invoices table. No type discriminator. Deposit invoices
  * use is_deposit flag, recurring uses recurring config fields.
+ * chase_held keeps reminders and late fees off an invoice until a
+ * person turns them on: the move from another product sets it on
+ * every invoice it brings in (INVOICES.md, Reminders held).
  */
 final class InvoiceTable extends AbstractTable
 {
@@ -33,17 +36,20 @@ final class InvoiceTable extends AbstractTable
             parent_invoice_id     BIGINT UNSIGNED NULL,
 
             consolidated_into_id  BIGINT UNSIGNED NULL,
+            carried_into_id       BIGINT UNSIGNED NULL,
 
             subtotal              DECIMAL(12,2) NOT NULL DEFAULT 0.00,
             discount_amount       DECIMAL(12,2) NOT NULL DEFAULT 0.00,
             discount_is_percent   TINYINT(1) NOT NULL DEFAULT 0,
-            tax_rate              DECIMAL(5,2) NOT NULL DEFAULT 0.00,
+            tax_rate              DECIMAL(7,4) NOT NULL DEFAULT 0.0000,
+            tax_rate_ref          VARCHAR(64) NULL,
             tax_amount            DECIMAL(12,2) NOT NULL DEFAULT 0.00,
             total                 DECIMAL(12,2) NOT NULL DEFAULT 0.00,
             amount_paid           DECIMAL(12,2) NOT NULL DEFAULT 0.00,
             balance_due           DECIMAL(12,2) NOT NULL DEFAULT 0.00,
             deposit_applied       DECIMAL(12,2) NOT NULL DEFAULT 0.00,
             credits_applied       DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+            carried_forward       DECIMAL(12,2) NOT NULL DEFAULT 0.00,
 
             currency              CHAR(3) NULL,
 
@@ -66,6 +72,7 @@ final class InvoiceTable extends AbstractTable
             custom_interval_days     INT NULL,
 
             last_late_fee_at      DATETIME NULL,
+            chase_held            TINYINT(1) NOT NULL DEFAULT 0,
 
             preset_id             BIGINT UNSIGNED NULL,
             title_template        VARCHAR(255) NULL,
@@ -94,6 +101,7 @@ final class InvoiceTable extends AbstractTable
             INDEX idx_status                (status),
             INDEX idx_parent_invoice        (parent_invoice_id),
             INDEX idx_consolidated          (consolidated_into_id),
+            INDEX idx_carried_into          (carried_into_id),
             INDEX idx_recurring_svc         (recurring_service_id),
             INDEX idx_recurring_src         (recurring_source_id),
             INDEX idx_due_date              (due_date),
@@ -122,6 +130,9 @@ final class InvoiceTable extends AbstractTable
 
         static::addFk($wpdb, $table, 'fk_invoice_consolidated',
             'consolidated_into_id', $table, 'id', 'SET NULL');
+
+        static::addFk($wpdb, $table, 'fk_invoice_carried_into',
+            'carried_into_id', $table, 'id', 'SET NULL');
 
         static::addFk($wpdb, $table, 'fk_invoice_recurring_svc',
             'recurring_service_id', JobTable::tableName(), 'id', 'SET NULL');

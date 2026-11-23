@@ -14,7 +14,11 @@
 
     <div class="tssg-line-item__header">
         <span class="tssg-line-item__drag dashicons dashicons-menu"
-              title="Drag to reorder"></span>
+              role="button"
+              tabindex="0"
+              aria-label="Move task"
+              aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+              title="Drag to reorder, or use Alt with the arrow keys"></span>
 
         <label class="tssg-task-check">
             <input type="checkbox"

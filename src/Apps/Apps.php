@@ -9,6 +9,8 @@ defined('ABSPATH') || exit;
 use TSSG\Works\Bootstrap\Access;
 use TSSG\Works\Contracts\DefaultTaxRates;
 use TSSG\Works\Contracts\TaxRates;
+use TSSG\Works\Settings\SettingKeys;
+use TSSG\Works\Settings\Settings;
 use TSSG\Works\Settings\UserSettingKeys;
 use TSSG\Works\Settings\UserSettings;
 
@@ -143,6 +145,54 @@ final class Apps
         return $slugs;
     }
 
+    // -- Setup
+
+    /**
+     * The wizard an installed app names and the page it opens at, or
+     * null for an app with none: no wizard, no setup key, or a
+     * controller the build does not carry.
+     *
+     * @return ?array{slug: string, key: string, url: string}
+     */
+    public static function setupOf(string $slug): ?array
+    {
+        $app = self::get($slug);
+        if ($app === null) {
+            return null;
+        }
+
+        $wizard = $app::setupWizard();
+        $key    = $app::setupCompletedKey();
+
+        if ($wizard === null || $key === '' || !class_exists($wizard) || !defined($wizard . '::SLUG')) {
+            return null;
+        }
+
+        return [
+            'slug' => (string) $wizard::SLUG,
+            'key'  => $key,
+            'url'  => admin_url('admin.php?page=' . $wizard::SLUG),
+        ];
+    }
+
+    /** Whether an app has a wizard that has not finished. */
+    public static function needsSetup(string $slug): bool
+    {
+        $setup = self::setupOf($slug);
+
+        return $setup !== null && !Settings::bool($setup['key'], false);
+    }
+
+    /**
+     * Whether a Works Admin said Not now to an app's setup, which
+     * stops the offer and the checklist row for everyone. The app
+     * stays in the grid, and opening it starts setup all the same.
+     */
+    public static function setupDeclined(string $slug): bool
+    {
+        return Settings::bool(SettingKeys::APP_SETUP_DECLINED_PREFIX . $slug, false);
+    }
+
     // -- Ownership
 
     /** @var array<string, list<string>> page slug => the apps whose pages() registered it */
@@ -181,6 +231,101 @@ final class Apps
         return array_values(array_intersect(array_keys(self::all()), array_unique($owners)));
     }
 
+    /** @var array<string, string> page slug => the list it sits under, as its controller answers underSlug() */
+    private static array $pageLists = [];
+
+    /** AdminMenu records the list each app page sits under as it registers the page. */
+    public static function recordUnder(string $pageSlug, string $listSlug): void
+    {
+        self::$pageLists[$pageSlug] = $listSlug;
+    }
+
+    /**
+     * Whether an app wears a page it does not own. An app wears the
+     * pages under a list it places in its bar: Books places Invoices,
+     * so an invoice opened from Books keeps Books' bar, its highlight
+     * and its way back, where the page's owner alone would flip the
+     * shell to the CRM and leave the person there on every device.
+     * A view under a sub-list under a list is followed up to the
+     * list. Wearing is dress only: who may open the page is still
+     * its owner's grant (AbstractController::appAllowed()).
+     */
+    public static function wears(string $app, string $pageSlug): bool
+    {
+        $class = self::get($app);
+        if ($class === null) {
+            return false;
+        }
+
+        $placed = array_column($class::nav(), 'slug');
+
+        for ($slug = $pageSlug, $hops = 0; isset(self::$pageLists[$slug]) && $hops < 4; $hops++) {
+            $slug = self::$pageLists[$slug];
+            if (in_array($slug, $placed, true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Whether the person may open a page as far as apps go: a page
+     * no app owns opens for everyone, and a page apps own opens for a
+     * person who holds the grant of one of them (Access::hasApp()).
+     * It is the rule a page refuses by
+     * (AbstractController::appAllowed()), asked ahead of the click by
+     * whatever would lead there: a list row, a pill, a way back.
+     */
+    public static function opens(string $pageSlug): bool
+    {
+        $owners = self::ownersOf($pageSlug);
+
+        if ($owners === []) {
+            return true;
+        }
+
+        foreach ($owners as $slug) {
+            if (Access::hasApp($slug)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Whether the person holds the grant of the app a class belongs
+     * to; true for a class of core's. The list and autosave handlers
+     * refuse by it, so a list asks it before it offers a delete. The
+     * assistant acts for a person who may not be the one signed in
+     * (a text, an AI app's token), so it names them.
+     */
+    public static function holds(string $class, ?int $userId = null): bool
+    {
+        $owner = self::ownerOfClass($class);
+
+        return $owner === null || Access::hasApp($owner, $userId);
+    }
+
+    /**
+     * The nearest list above a page that the person may open, '' when
+     * there is none: where a refusal sends a person who reached a
+     * record of an app they do not hold from a list their own app
+     * places.
+     */
+    public static function listAbove(string $pageSlug): string
+    {
+        for ($slug = $pageSlug, $hops = 0; isset(self::$pageLists[$slug]) && $hops < 4; $hops++) {
+            $slug = self::$pageLists[$slug];
+            if (self::opens($slug)) {
+                return $slug;
+            }
+        }
+
+        return '';
+    }
+
     /** The sole owner of a page slug, else null (a core page, or a shared one). */
     public static function ownerOf(string $pageSlug): ?string
     {
@@ -191,6 +336,39 @@ final class Apps
 
     /** @var array<string, array<string, string>> seam method => listed class => app slug */
     private static array $listOwners = [];
+
+    /**
+     * The app whose NAMESPACE holds a class; null for core's own
+     * classes and for an app that declares no namespace, since an
+     * empty prefix would claim every class. The separator is part of
+     * the match, so no app's namespace claims a sibling's. Letter
+     * case is no part of it: PHP reads a class name in any case, so
+     * a request that names an app's class in lower case names that
+     * app's class, and matching by case answered "core's" for it,
+     * which is the answer that asks no grant.
+     */
+    public static function ownerOfClass(string $class): ?string
+    {
+        $class = ltrim($class, '\\');
+
+        foreach (self::all() as $slug => $app) {
+            $namespace = trim((string) $app::NAMESPACE, '\\');
+            if ($namespace !== '' && stripos($class, $namespace . '\\') === 0) {
+                return $slug;
+            }
+        }
+
+        return null;
+    }
+
+    /** The app owning a class when it keeps its files to staff (AbstractApp::STAFF_FILES); null otherwise. */
+    public static function staffFilesOwnerOf(string $class): ?string
+    {
+        $slug = self::ownerOfClass($class);
+        $app  = $slug === null ? null : self::get($slug);
+
+        return $app !== null && $app::STAFF_FILES ? $slug : null;
+    }
 
     /**
      * The app whose handlers() registered an AJAX handler class;
@@ -231,10 +409,11 @@ final class Apps
      * request (APPS.md, The active app). The page decides first: a
      * page one app owns flips the stored choice to that app, so a
      * link from a Books report into a CRM-only page dresses as the
-     * CRM. A core page and a shared page flip nothing, so the
-     * stored choice holds; with none stored, or one the person may
-     * no longer enter, the first app they may enter is taken and
-     * remembered. '' for a person with no app: the bar is core's
+     * CRM. A core page and a shared page flip nothing, and neither
+     * does a page the stored app wears (wears(): an invoice opened
+     * from Books' Invoices), so the stored choice holds; with none
+     * stored, or one the person may no longer enter, the first app
+     * they may enter is taken and remembered. '' for a person with no app: the bar is core's
      * pages alone. The explicit switch is AppSwitch::maybeSwitch(),
      * which runs on admin_init before anything reads this.
      */
@@ -253,8 +432,9 @@ final class Apps
         $stored = UserSettings::string(UserSettingKeys::ACTIVE_APP);
         $page   = sanitize_key((string) ($GLOBALS['plugin_page'] ?? ''));
         $owner  = $page !== '' ? self::ownerOf($page) : null;
+        $keeps  = $page !== '' && in_array($stored, $allowed, true) && self::wears($stored, $page);
 
-        if ($owner !== null && $owner !== $stored && in_array($owner, $allowed, true)) {
+        if ($owner !== null && $owner !== $stored && !$keeps && in_array($owner, $allowed, true)) {
             return self::remember($owner);
         }
 
@@ -263,6 +443,28 @@ final class Apps
         }
 
         return self::remember($allowed[0]);
+    }
+
+    /**
+     * The sole app whose settingsTabs() holds a tab key, else null: a
+     * core tab, an unknown key, or one two apps both list. A link to
+     * an app's Settings tab from another app names its owner through
+     * this (AppSwitch::settingsTabUrl(); APPS.md, Settings).
+     */
+    public static function ownerOfSettingsTab(string $tab): ?string
+    {
+        if ($tab === '') {
+            return null;
+        }
+
+        $owners = [];
+        foreach (self::all() as $slug => $app) {
+            if (array_key_exists($tab, $app::settingsTabs())) {
+                $owners[] = $slug;
+            }
+        }
+
+        return count($owners) === 1 ? $owners[0] : null;
     }
 
     /**

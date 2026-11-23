@@ -40,6 +40,14 @@ use TSSG\Works\Utils\Log;
  * Service visits and logs are scoped to the viewer in every read
  * (pagination and both count paths), and each mutation checks
  * Access::canActOn() on the record it loaded before it writes.
+ *
+ * A model an app owns (Apps::ownerOfClass()) is behind that app's
+ * grant, the door the app's pages and handlers stand behind; every
+ * action here takes the posted class, so each asks after its tier
+ * check (ROLES.md, App grants). A bulk trash or Delete Forever
+ * answers each refused record's deleteRefusal() sentence beside
+ * the ids, so the bulk bar can say why a row stayed (LISTS.md,
+ * Bulk Actions Bar).
  */
 class ListHandler
 {
@@ -175,12 +183,13 @@ class ListHandler
 
     /**
      * Narrow a read to the viewer's own rows for the models that
-     * carry a row scope: service visits and service logs (Part 5).
-     * Every other model passes through. The controller's forced
-     * filter is not enough on its own, since a partial re-paginates
-     * from posted values. Takes only the validated class and the
-     * current user, so the entry point that read the request keeps
-     * its own nonce check.
+     * carry a row scope: service visits and service logs (Part 5),
+     * and any model that answers for itself through ScopesLists (an
+     * app's field-tier records). Every other model passes through.
+     * The controller's forced filter is not enough on its own, since
+     * a partial re-paginates from posted values. Takes only the
+     * validated class and the current user, so the entry point that
+     * read the request keeps its own nonce check.
      */
     private static function scopeFilters(string $modelClass, FilterCollection $filters): FilterCollection
     {
@@ -192,7 +201,7 @@ class ListHandler
             return (new ServiceLogRepository())->scopeToAssignee($filters, get_current_user_id());
         }
 
-        return $filters;
+        return Paginator::scopeToViewer($modelClass, $filters);
     }
 
     /**
@@ -203,9 +212,10 @@ class ListHandler
     {
         check_ajax_referer(self::nonceKey('partial'), 'nonce');
         $modelClass = self::getValidatedModelClass(sanitize_text_field(wp_unslash($_POST['model_class'] ?? '')));
-        if (!current_user_can(Access::capabilityForModel($modelClass))) {
+        if (!current_user_can(Access::readCapabilityForModel($modelClass))) {
             wp_send_json_error(['message' => 'You do not have permission to do that.'], 403);
         }
+        self::assertAppGrant($modelClass);
 
         $filterMap = self::verifiedFilterMap(
             isset($_POST['filters']) ? map_deep(wp_unslash($_POST['filters']), 'sanitize_text_field') : [],
@@ -282,9 +292,10 @@ class ListHandler
     {
         check_ajax_referer(self::nonceKey('counts'), 'nonce');
         $modelClass = self::getValidatedModelClass(sanitize_text_field(wp_unslash($_POST['model_class'] ?? '')));
-        if (!current_user_can(Access::capabilityForModel($modelClass))) {
+        if (!current_user_can(Access::readCapabilityForModel($modelClass))) {
             wp_send_json_error(['message' => 'You do not have permission to do that.'], 403);
         }
+        self::assertAppGrant($modelClass);
 
         $repo    = $modelClass::repo();
         $filters = self::scopeFilters($modelClass, new FilterCollection());
@@ -326,8 +337,11 @@ class ListHandler
                 continue;
             }
 
-            // Tabs the user cannot open count as empty.
-            if (!current_user_can(Access::capabilityForModel($clean))) {
+            $clean = self::declaredName($clean);
+
+            // Tabs the user cannot open count as empty, and so does a
+            // tab of an app the person holds no grant for.
+            if (!current_user_can(Access::readCapabilityForModel($clean)) || !self::hasAppGrantFor($clean)) {
                 $out[$key] = 0;
                 continue;
             }
@@ -368,6 +382,7 @@ class ListHandler
         if (!current_user_can(Access::deleteCapabilityForModel($modelClass))) {
             wp_send_json_error(['message' => 'You do not have permission to do that.'], 403);
         }
+        self::assertAppGrant($modelClass);
         $id = absint($_POST['id'] ?? 0);
 
         if ($id <= 0) {
@@ -392,6 +407,11 @@ class ListHandler
                 ['message' => 'You do not have permission to do that.'],
                 403
             );
+        }
+
+        $refusal = $model->deleteRefusal();
+        if ($refusal !== null) {
+            wp_send_json_error(['message' => $refusal]);
         }
 
         if ($model->delete()) {
@@ -420,6 +440,7 @@ class ListHandler
         if (!current_user_can(Access::deleteCapabilityForModel($modelClass))) {
             wp_send_json_error(['message' => 'You do not have permission to do that.'], 403);
         }
+        self::assertAppGrant($modelClass);
 
         $ids = array_filter(array_map('intval', (array) ($_POST['ids'] ?? [])));
 
@@ -515,6 +536,7 @@ class ListHandler
         if (!current_user_can(Access::hardDeleteCapability())) {
             wp_send_json_error(['message' => 'You do not have permission to do that.'], 403);
         }
+        self::assertAppGrant($modelClass);
         $ids = array_filter(array_map('intval', (array) ($_POST['ids'] ?? [])));
 
         if (empty($ids)) {
@@ -534,11 +556,12 @@ class ListHandler
         if (!current_user_can(Access::deleteCapabilityForModel($modelClass))) {
             wp_send_json_error(['message' => 'You do not have permission to do that.'], 403);
         }
-      
+        self::assertAppGrant($modelClass);
+
         $ids = array_filter(array_map('intval', (array) ($_POST['ids'] ?? [])));
 
         if (empty($ids)) {
-            wp_send_json_success(['okIds' => [], 'failedIds' => [], 'skipped' => 0]);
+            wp_send_json_success(['okIds' => [], 'failedIds' => [], 'skipped' => 0, 'refusals' => []]);
         }
 
         wp_send_json_success(self::runMutation($modelClass, $ids, false));
@@ -551,14 +574,18 @@ class ListHandler
      * shared table is handled, not just the page's entry model.
      * System notifiers are skipped (not failed); missing rows,
      * records the user may not manage (canActOn) and false
-     * returns are failures.
+     * returns are failures. A record that refuses to go is a
+     * failure too, and its deleteRefusal() sentence comes back
+     * under its id, so the bar can say why ("EXP-000031 was billed
+     * on INV-000042. Remove the invoice line first.").
      *
-     * @return array{okIds: int[], failedIds: int[], skipped: int}
+     * @return array{okIds: int[], failedIds: int[], skipped: int, refusals: array<int, string>}
      */
     private static function runMutation(string $modelClass, array $ids, bool $hard): array
     {
         $okIds     = [];
         $failedIds = [];
+        $refusals  = [];
         $skipped   = 0;
 
         foreach ($ids as $id) {
@@ -574,8 +601,27 @@ class ListHandler
                 continue;
             }
 
+            // The row first, then the reason: a person who may not
+            // manage a record is told nothing about it, where the
+            // refusal's sentence once named another driver's trip and
+            // the lock date to them.
             if (!Access::canActOn($model, 'manage')) {
                 $failedIds[] = $id;
+                continue;
+            }
+
+            // Delete Forever is the Trash view's and the Drafts view's.
+            // A record that stands live goes to the trash first, which
+            // is where its own rules are met: a posted document is
+            // voided there. By request it could be deleted where it
+            // stood, and its entry was left with no document behind it.
+            $refusal = $hard && self::standsLive($model)
+                ? 'This is not in the trash. Move it to the trash first; only a trashed record or a draft is deleted for good.'
+                : $model->deleteRefusal();
+
+            if ($refusal !== null) {
+                $failedIds[] = $id;
+                $refusals[$id] = $refusal;
                 continue;
             }
 
@@ -592,7 +638,40 @@ class ListHandler
             'okIds'     => $okIds,
             'failedIds' => $failedIds,
             'skipped'   => $skipped,
+            'refusals'  => $refusals,
         ];
+    }
+
+    /**
+     * Whether a record has a trash it is not in: its table carries
+     * deleted_at, and the row is neither trashed nor a draft. A table
+     * with no trash has only the one delete, which stays the model's
+     * own to refuse (deleteRefusal()).
+     */
+    private static function standsLive(AbstractModel $model): bool
+    {
+        return array_key_exists('deleted_at', $model->toArray())
+            && !$model->isDeleted()
+            && !$model->isDraft();
+    }
+
+    /**
+     * Whether the person holds the grant of the app that owns a
+     * model class; core's own models have no owner and pass.
+     */
+    private static function hasAppGrantFor(string $modelClass): bool
+    {
+        $app = Apps::ownerOfClass($modelClass);
+
+        return $app === null || Access::hasApp($app);
+    }
+
+    /** Refuse a class of an app the person may not enter, after the tier check has passed. */
+    private static function assertAppGrant(string $modelClass): void
+    {
+        if (!self::hasAppGrantFor($modelClass)) {
+            wp_send_json_error(['message' => 'You do not have access to the app this list belongs to.'], 403);
+        }
     }
 
     /**
@@ -610,7 +689,19 @@ class ListHandler
             wp_send_json_error(['message' => 'Invalid model class']);
         }
 
-        return $clean;
+        return self::declaredName($clean);
+    }
+
+    /**
+     * A class's name as it is declared. PHP takes a class name in any
+     * letter case, and the tier maps and the app's namespace are read
+     * by the exact one, so every action reads its class through here
+     * before it asks either: a name in lower case once counted another
+     * app's rows for a person without that app.
+     */
+    private static function declaredName(string $class): string
+    {
+        return (new \ReflectionClass($class))->getName();
     }
 
     /**

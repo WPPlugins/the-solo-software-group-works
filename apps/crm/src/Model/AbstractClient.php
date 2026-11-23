@@ -16,6 +16,7 @@ use TSSG\Works\Settings\SettingKeys;
 use TSSG\Works\Crm\Traits\HasAddresses;
 use TSSG\Works\Traits\HasDateFilter;
 use TSSG\Works\Crm\Traits\HasMarketingConsent;
+use TSSG\Works\Crm\Traits\NamesTaxRate;
 use TSSG\Works\Traits\HasStatusTrait;
 use TSSG\Works\Crm\Traits\ResetsEmailVerification;
 use TSSG\Works\Utils\FormatUtils;
@@ -40,6 +41,7 @@ abstract class AbstractClient extends AbstractModel implements HasSmsConsent
     use HasStatusTrait;
     use HasDateFilter;
     use HasMarketingConsent;
+    use NamesTaxRate;
     use ResetsEmailVerification;
     use TracksSmsConsent;
 
@@ -55,11 +57,18 @@ abstract class AbstractClient extends AbstractModel implements HasSmsConsent
     /** Concrete subclasses override this */
     public const TYPE = '';
 
+    /** The two things a draft needs before it is a client (draftNeeds()). */
+    public const NEEDS_NAME    = 'name';
+    public const NEEDS_CONTACT = 'contact';
+
     /** @var array<int, ?self> Per-request identity cache */
     private static array $resolveCache = [];
 
     /** @var bool Skip primary-contact routing for this instance */
     private bool $directRecipient = false;
+
+    /** @var bool Kept by keepAsNamed(): a name is all this instance needs to leave draft */
+    private bool $keptAsNamed = false;
 
     // -- Field type and constraint declarations
 
@@ -67,7 +76,7 @@ abstract class AbstractClient extends AbstractModel implements HasSmsConsent
     {
         return [
             'status', 'email', 'phone', 'notes', 'currency',
-            'tax_exempt'
+            'tax_exempt', 'tax_rate_ref'
         ];
     }
 
@@ -189,7 +198,7 @@ abstract class AbstractClient extends AbstractModel implements HasSmsConsent
      *
      * @return self[]
      */
-    public static function resolveByPhone(string $phone): array
+    public static function resolveByPhone(string $phone, bool $withTrash = false): array
     {
         $repo = ResidentialClient::repo();
         if (!$repo) {
@@ -198,7 +207,7 @@ abstract class AbstractClient extends AbstractModel implements HasSmsConsent
 
         return array_map(
             fn($row) => self::fromRow($row),
-            $repo->findActiveRawByPhone($phone)
+            $repo->findActiveRawByPhone($phone, $withTrash)
         );
     }
 
@@ -672,7 +681,88 @@ abstract class AbstractClient extends AbstractModel implements HasSmsConsent
         return AbstractClientRepository::class;
     }
 
+    // -- Draft promotion
+
+    /**
+     * A draft leaves draft once it has a name and a way to reach it.
+     * The promotion and the notice on the client's page
+     * (ClientDraftNotice) read the one rule, draftNeeds(), so the
+     * page never asks for less than a save does. keepAsNamed() is the
+     * one exception, for a client nobody is typing.
+     */
+    protected function meetsMinimumCriteria(): bool
+    {
+        $needs = $this->draftNeeds();
+
+        return $needs === [] || ($this->keptAsNamed && !in_array(self::NEEDS_NAME, $needs, true));
+    }
+
+    /**
+     * Keep a client that has a name and no way to reach it.
+     *
+     * A draft is a record somebody began typing, and the daily
+     * cleanup deletes one nobody finished. A customer brought in from
+     * another product's books is not that: it stood there under its
+     * name alone, its unpaid invoices come in under it, and a client
+     * deleted a day later would leave them with nobody (the invoice's
+     * client key is SET NULL) and would never be brought in again,
+     * since a deleted record's link is kept. So the move keeps it
+     * (ImportExport\Move\QuickBooksCustomers) and says which clients
+     * nothing can be sent to yet.
+     *
+     * The promotion is save()'s own, so client_created goes out as it
+     * does for any client. False, and nothing changed, for a record
+     * with no name.
+     */
+    public function keepAsNamed(): bool
+    {
+        if (!$this->isDraft()) {
+            return true;
+        }
+
+        $this->keptAsNamed = true;
+
+        return $this->promoteIfReady();
+    }
+
+    /**
+     * draftNeeds() as a list, from the two answers a subtype works
+     * out its own way.
+     *
+     * @return string[] Of NEEDS_NAME and NEEDS_CONTACT
+     */
+    protected static function needsList(bool $hasName, bool $hasContact): array
+    {
+        return array_values(array_filter([
+            $hasName    ? null : self::NEEDS_NAME,
+            $hasContact ? null : self::NEEDS_CONTACT,
+        ]));
+    }
+
     // -- Abstract
 
     abstract protected function setTitle(): void;
+
+    /**
+     * What this client still needs before it leaves draft: a name, a
+     * way to reach it, both or neither.
+     *
+     * @return string[] Of NEEDS_NAME and NEEDS_CONTACT
+     */
+    abstract public function draftNeeds(): array;
+
+    /**
+     * The words for each need, as the notice on the client's page
+     * joins them: "a name" and "an email or a phone number".
+     *
+     * @return array<string, string> need => phrase
+     */
+    abstract public function draftNeedPhrases(): array;
+
+    /**
+     * The fields of this client's own that answer the name.
+     *
+     * @return string[]
+     */
+    abstract public function draftNameFields(): array;
 }

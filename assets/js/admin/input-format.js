@@ -504,6 +504,20 @@
      * Returns null for empty or unparseable input.
      */
     function parseMoney(val) {
+        var normal = normalizeMoney(val);
+        if (normal === null) return null;
+
+        var out = parseFloat(normal);
+        return isNaN(out) ? null : out;
+    }
+
+    /**
+     * The money string parseMoney() reads, as a plain dot-decimal
+     * string with an optional leading minus and every digit kept,
+     * so rounding works on the digits and never on a float. Null for
+     * empty or unparseable input.
+     */
+    function normalizeMoney(val) {
         var raw = String(val === null || val === undefined ? '' : val).trim();
         if (!raw) return null;
 
@@ -536,10 +550,59 @@
             number = whole + '.' + frac;
         }
 
-        var out = parseFloat(number);
-        if (isNaN(out)) return null;
+        if (!/[0-9]/.test(number)) return null;
 
-        return negative ? -out : out;
+        return (negative ? '-' : '') + number;
+    }
+
+    /**
+     * An unsigned dot-decimal string rounded to places, half away
+     * from zero, on its digits: 1.005 is 1.01 here, where
+     * (1.005).toFixed(2) gives 1.00 because the float is 1.00499...
+     * It is the rule CalculationUtils stores by, so the figure a
+     * field shows is the figure the server keeps.
+     */
+    function roundDigits(value, places) {
+        var parts = String(value).split('.');
+        var whole = (parts[0] || '0').replace(/^0+(?=[0-9])/, '');
+        var frac  = parts[1] || '';
+
+        while (frac.length < places) frac += '0';
+
+        var digits = (whole + frac.slice(0, places)).split('');
+
+        if (frac.charAt(places) >= '5') {
+            var i = digits.length - 1;
+            while (i >= 0 && digits[i] === '9') {
+                digits[i] = '0';
+                i--;
+            }
+            if (i < 0) {
+                digits.unshift('1');
+            } else {
+                digits[i] = String(Number(digits[i]) + 1);
+            }
+        }
+
+        var all = digits.join('');
+        var cut = all.length - places;
+
+        return places > 0 ? all.slice(0, cut) + '.' + all.slice(cut) : all;
+    }
+
+    /**
+     * Any money string rounded to the active currency's places, as a
+     * plain dot-decimal string; '' for empty or unparseable input. A
+     * result of zero carries no sign, so -0.004 reads 0.00.
+     */
+    function roundMoney(val) {
+        var normal = normalizeMoney(val);
+        if (normal === null) return '';
+
+        var negative = normal.charAt(0) === '-';
+        var rounded  = roundDigits(negative ? normal.slice(1) : normal, decimalPlaces());
+
+        return negative && /[1-9]/.test(rounded) ? '-' + rounded : rounded;
     }
 
     /**
@@ -577,17 +640,20 @@
      * Returns '' for empty/zero-like values.
      */
     function formatCurrencyDisplay(raw) {
-        var num = parseMoney(raw);
-        if (num === null) return '';
+        var rounded = roundMoney(raw);
+        if (rounded === '') return '';
 
-        return signedCurrency(num);
+        return signedCurrency(parseFloat(rounded));
     }
 
     /**
      * Live-format a currency field.
      *
-     * On input: strips non-numeric, shows symbol prefix, no commas.
-     * On blur: formats to $1,250.00 with commas.
+     * On input: strips non-numeric, shows symbol prefix, no commas;
+     *   a digit past the currency's places rounds the figure half
+     *   away from zero rather than falling off, so a pasted 12.349
+     *   reads 12.35. Returns true when it rounded.
+     * On blur: formats to $1,250.00 with commas, rounded the same way.
      * On focus: strips to raw number for editing.
      */
     function liveFormatCurrency($field, isBlur) {
@@ -595,14 +661,16 @@
 
         if (isBlur) {
             $field.val(formatCurrencyDisplay(raw));
-            return;
+            return false;
         }
 
-        // While typing: keep digits, one decimal mark, and a leading
-        // minus. The mark is whichever the owner's number format
-        // uses, so a comma-decimal locale can type 12,50.
-        var allowed = decimalSep === '.' ? /[^\d.\-]/g : /[^\d,\-]/g;
-        var clean   = raw.replace(allowed, '');
+        // While typing: keep digits, one decimal mark, and one minus,
+        // at the front. The mark is whichever the owner's number
+        // format uses, so a comma-decimal locale can type 12,50.
+        var allowed  = decimalSep === '.' ? /[^\d.\-]/g : /[^\d,\-]/g;
+        var stripped = raw.replace(allowed, '');
+        var negative = stripped.charAt(0) === '-';
+        var clean    = stripped.replace(/-/g, '');
 
         var parts = clean.split(decimalSep);
         if (parts.length > 2) {
@@ -610,18 +678,23 @@
             parts = clean.split(decimalSep);
         }
 
-        var places = decimalPlaces();
+        var places  = decimalPlaces();
+        var rounded = false;
         if (parts.length === 2 && parts[1].length > places) {
-            clean = places === 0
-                ? parts[0]
-                : parts[0] + decimalSep + parts[1].slice(0, places);
+            var digits = roundDigits((parts[0] || '0') + '.' + parts[1], places);
+            clean   = decimalSep === '.' ? digits : digits.replace('.', decimalSep);
+            rounded = true;
         }
+
+        clean = (negative ? '-' : '') + clean;
 
         // Live prefix only when the symbol leads. A trailing symbol
         // would sit between the caret and the digits being typed, so
         // suffix formats stay bare until blur resolves them.
         var lead = symbolPosition.indexOf('before') === 0 ? currSymbol : '';
         $field.val(clean ? lead + clean : '');
+
+        return rounded;
     }
 
     /**
@@ -692,6 +765,7 @@
         formatCurrency:         formatCurrencyDisplay,
         parseCurrency:          parseCurrency,
         parseMoney:             parseMoney,
+        roundMoney:             roundMoney,
         fmtCurrency:            fmtCurrency,
         formatNumber:           groupNumber,
         formatField:            formatField,
@@ -746,9 +820,15 @@
         $(this).val((parseFloat(raw) || 0) === 0 ? '' : raw);
     });
 
-    // Currency: strip non-numeric on input, show $ prefix
+    // Currency: strip non-numeric on input, show $ prefix. A figure
+    // that rounded fires input once more: a grid or totals handler
+    // bound nearer the field ran before this one and read the digits
+    // as typed, so it reads the stored figure on the second pass,
+    // which finds nothing left to round.
     $(document).on('input', '[data-format="currency"]', function () {
-        liveFormatCurrency($(this), false);
+        if (liveFormatCurrency($(this), false)) {
+            $(this).trigger('input');
+        }
     });
 
     // Currency: format on blur ($1,250.00)

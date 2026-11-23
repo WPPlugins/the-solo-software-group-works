@@ -8,8 +8,10 @@ defined('ABSPATH') || exit;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use TSSG\Works\Apps\Apps;
 use TSSG\Works\Bootstrap\Access;
 use TSSG\Works\Bootstrap\Edition;
+use TSSG\Works\Contracts\DescribesCalendarEntry;
 use TSSG\Works\Crm\Components\VisitRescheduleModal;
 use TSSG\Works\Crm\Model\AbstractClient;
 use TSSG\Works\Crm\Model\AbstractJob;
@@ -1659,6 +1661,7 @@ final class CalendarService
             'meeting'     => null,
             'task'        => null,
             'project'     => null,
+            'subject'     => null,
         ];
 
         if ($subject instanceof ServiceVisit) {
@@ -1685,6 +1688,10 @@ final class CalendarService
             $detail['project'] = [
                 'description' => trim(wp_strip_all_tags((string) ($subject->description ?? ''))),
             ];
+        } elseif ($subject instanceof DescribesCalendarEntry) {
+            // An app's kind: its partial reads the facts the subject
+            // lists, under one key the CRM's four never use.
+            $detail['subject'] = (array) ($subject->calendarDisplay($viewer, $today)['detail'] ?? []);
         }
 
         return $detail;
@@ -1710,7 +1717,7 @@ final class CalendarService
         $service = $visit->service();
         $jobsite = $visit->effectiveJobsite($service)?->getFullAddress() ?? '';
 
-        $contact = $service && $service->contact_id ? Contact::find((int) $service->contact_id) : null;
+        $contact = $service ? Contact::ofClient($service->contact_id, $service->client_id) : null;
         $rawPhone = trim((string) ($contact->phone ?? ''));
         if ($rawPhone === '') {
             $rawPhone = trim((string) ($client->phone ?? ''));
@@ -1905,7 +1912,19 @@ final class CalendarService
             return false;
         }
 
-        return $userId <= 0 || user_can($userId, $row['capability']);
+        if ($userId <= 0) {
+            return true;
+        }
+
+        // A kind an app declares stays behind that app's grant, the
+        // door its own pages stand behind (ROLES.md, App grants).
+        $owner = Apps::ownerOfClass((string) $row['subject']);
+
+        if ($owner !== null && !Access::hasApp($owner, $userId)) {
+            return false;
+        }
+
+        return user_can($userId, $row['capability']);
     }
 
     /** A scope that names something real, 'user:N' tidied, or null. */

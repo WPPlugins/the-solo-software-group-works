@@ -28,35 +28,26 @@
         placeholder="Override the global terms for records using this preset"
         :rows="3" />
 
-    <x-tssg.input-number
+    {{-- Where rates are named the preset may name one, which brings
+         its percentage; Other takes the percentage typed under it.
+         preset.js keeps the two in step and the model has the last
+         word (DocumentTax::reconcile()). --}}
+    @if($taxRateOptions !== [])
+        <x-tssg.select
+            :model="$model"
+            name="tax_rate_ref"
+            label="Tax rate"
+            header="Other"
+            :options="$taxRateOptions"
+            data-percents="{{ $taxRatePercents }}" />
+    @endif
+
+    <x-tssg.amount-field
         :model="$model"
         name="tax_rate"
-        label="Tax rate"
-        step="0.01"
-        min="0"
-        max="100"
+        fixed="percent"
+        :label="$taxRateOptions !== [] ? 'Percentage' : 'Tax rate'"
+        placeholder="0.00"
         hint="Percent, e.g. 8.25 for 8.25%. Leave blank or 0 to skip tax on apply." />
-
-    <x-tssg.line-item-section
-        title="Line Items"
-        section-id="tssg-preset-line-items-section"
-        ajax-action="tssg_preset_line_item"
-        parent-id-name="preset_id"
-        :parent-id="(int) $model->id"
-        add-label="Line Item"
-        :empty="empty($lineItems)"
-        :hint="$showPlanSection
-            ? 'These items copy to the proposal or invoice on apply. Rate basis matters on a service plan: Per visit multiplies the rate by the visits in each billing period; Per period bills the amount every period.'
-            : 'These items copy to the proposal or invoice on apply.'"
-    >
-        @foreach($lineItems as $item)
-            <x-tssg.line-item-row
-                :item="$item"
-                :show-financials="true"
-                :show-rate-basis="$showPlanSection"
-                :all-rate-bases="true"
-                placeholder="e.g. Standard mow" />
-        @endforeach
-    </x-tssg.line-item-section>
 
 </x-tssg.section>

@@ -135,7 +135,9 @@ final class XeroCsvPreset extends InvoiceExportPreset
 
         $tail = [$account, $taxType];
 
-        foreach ($ctx['line_items'][(int) $invoice->id] ?? [] as $item) {
+        $items = $ctx['line_items'][(int) $invoice->id] ?? [];
+
+        foreach ($items as $item) {
             [$qty, $rate] = $this->quantityRate($item);
 
             $description = trim((string) ($item->title ?? ''));
@@ -165,8 +167,9 @@ final class XeroCsvPreset extends InvoiceExportPreset
             yield [...$head, $label, '1', '-' . $this->money($discount), ...$tail];
         }
 
-        if ((float) ($invoice->tax_amount ?? 0) > 0) {
-            yield [...$head, 'Sales Tax', '1', $this->money($invoice->tax_amount), ...$tail];
+        $salesTax = $this->salesTax($invoice, $items);
+        if ($salesTax > 0) {
+            yield [...$head, 'Sales Tax', '1', $this->money($salesTax), ...$tail];
         }
     }
 

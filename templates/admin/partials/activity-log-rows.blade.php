@@ -15,19 +15,19 @@
                 {{ $entry->linkedDescription() }}
             </td>
 
-            <td class="column-action"
+            <td class="column-action tssg-card-aside"
                 data-label="Action">
                 <span class="tssg-badge tssg-badge-action-{{ $entry->action }}">
                     {{ $entry->actionLabel() }}
                 </span>
             </td>
 
-            <td class="column-actor_type"
+            <td class="column-actor_type tssg-card-start"
                 data-label="Actor">
                 {{ $entry->linkedActorName() }}
             </td>
 
-            <td class="column-created_at"
+            <td class="column-created_at tssg-card-end"
                 data-label="Date">
                 {{ $entry->formattedCreatedAt() }}
             </td>

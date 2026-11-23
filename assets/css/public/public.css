@@ -19,6 +19,8 @@
     --navy-mid:       #2D4470;
     --navy-light:     #3D5A8A;
     --navy-pale:      #E8F0FE;
+    --navy-tint-1:    #6F88B5;
+    --navy-tint-2:    #97AACB;
     --navy-deep:      #0D1829;
     --gold:           #C09A45;
     --gold-light:     #D4AF6A;
@@ -200,6 +202,57 @@ body.tssg-public input[type="checkbox"]:disabled {
 body.tssg-public input[type="checkbox"]:disabled:checked {
     background-color: var(--text-faint);
     border-color: var(--text-faint);
+}
+
+/* -- A row of buttons
+   Mirror of the admin block in components.css (COMPONENTS.md, A row
+   of buttons); touch one, touch both. Buttons that stand together are
+   one width, the widest label's, and centered, and a button alone is
+   centered; the line that explains them sits under the row. A public
+   page's buttons wear its own classes, so the floor is set on whatever
+   stands in the row. */
+.tssg-btn-row {
+    display:           grid;
+    grid-auto-flow:    column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap:               10px;
+    width:             fit-content;
+    max-width:         100%;
+    margin:            14px auto 0;
+}
+
+.tssg-btn-row > :not([hidden]) {
+    min-width:   132px;
+    white-space: normal;
+    text-align:  center;
+}
+
+.tssg-btn-row > [hidden] {
+    display: none;
+}
+
+.tssg-btn-row:not(:has(> :not([hidden]))) {
+    display: none;
+}
+
+.tssg-btn-row-hint {
+    max-width:   560px;
+    margin:      8px auto 0;
+    font-size:   13px;
+    line-height: 1.5;
+    color:       var(--text-secondary);
+    text-align:  center;
+}
+
+.tssg-btn-row-hint:empty {
+    display: none;
+}
+
+@media (max-width: 600px) {
+    .tssg-btn-row:has(> :nth-child(3)) {
+        grid-auto-flow: row;
+        width:          100%;
+    }
 }
 
 /* Off-screen textarea used by the execCommand clipboard fallback.

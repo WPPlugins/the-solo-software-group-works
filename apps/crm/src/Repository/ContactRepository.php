@@ -50,7 +50,7 @@ final class ContactRepository extends AbstractRepository
      *
      * @return Contact[]
      */
-    public function findActiveByPhone(string $phone): array
+    public function findActiveByPhone(string $phone, bool $withTrash = false): array
     {
         $digits = preg_replace('/\D+/', '', $phone);
 
@@ -62,9 +62,13 @@ final class ContactRepository extends AbstractRepository
             ? substr($digits, 1)
             : $digits;
 
+        $query = $this->query();
+        if (!$withTrash) {
+            $query->excludeDeleted();
+        }
+
         return $this->execute(
-            $this->query()
-                ->excludeDeleted()
+            $query
                 ->wherePrepared('(phone_clean = %s OR phone_clean = %s)', $digits, $bare)
                 ->sortBy('id', 'ASC')
         );
@@ -152,6 +156,12 @@ final class ContactRepository extends AbstractRepository
      */
     public function findByVerifyToken(string $token): ?Contact
     {
+        // An empty token is nobody's: filter() reads '' as "is null",
+        // which every contact with no link pending would match.
+        if ($token === '') {
+            return null;
+        }
+
         $results = $this->execute(
             $this->query()
                 ->excludeDeleted()
@@ -167,6 +177,11 @@ final class ContactRepository extends AbstractRepository
      */
     public function findByOptinToken(string $token): ?Contact
     {
+        // An empty token is nobody's; '' would read as "is null".
+        if ($token === '') {
+            return null;
+        }
+
         $results = $this->execute(
             $this->query()
                 ->excludeDeleted()
@@ -185,6 +200,11 @@ final class ContactRepository extends AbstractRepository
      */
     public function findByPublicToken(string $token): ?Contact
     {
+        // An empty token is nobody's; '' would read as "is null".
+        if ($token === '') {
+            return null;
+        }
+
         $results = $this->execute(
             $this->query()
                 ->excludeDeleted()

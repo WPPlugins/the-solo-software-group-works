@@ -143,6 +143,20 @@
                         :selected="$result->filters->getValue('status', '')"
                         placeholder="All Statuses"
                     />
+                @else
+                    {{-- An app's tab (logTabs()): one dropdown per filter in
+                         its map, named by the tab's filterLabels or the key. --}}
+                    @foreach($filtersMap as $filterKey => $paramName)
+                        @if($filterKey !== 'search' && !empty($filterOptions[$filterKey]))
+                            <x-tssg.filter-dropdown
+                                :name="$paramName"
+                                :label="$tabs[$activeTab]['filterLabels'][$filterKey] ?? ucfirst(str_replace('_', ' ', $filterKey))"
+                                :options="$filterOptions[$filterKey]"
+                                :selected="$result->filters->getValue($filterKey, '')"
+                                :placeholder="'All ' . ($tabs[$activeTab]['filterLabels'][$filterKey] ?? ucfirst(str_replace('_', ' ', $filterKey))) . 's'"
+                            />
+                        @endif
+                    @endforeach
                 @endif
             </div>
         </div>
@@ -222,7 +236,7 @@
 
     {{-- Main table --}}
     <div class="tssg-list-table-wrapper">
-        <table class="tssg-list-table"
+        <table class="tssg-list-table tssg-list-table--cards"
                id="tssg-list-table"
                data-model-class="{{ $modelClass }}"
                data-sort-by="{{ $result->sortField ?? 'created_at' }}"
@@ -239,8 +253,11 @@
                 <tr>
                     @if(in_array($activeTab, ['messages', 'queue'], true))
                         <th class="check-column">
-                            <input type="checkbox"
-                                   id="select-all">
+                            <label class="tssg-select-all">
+                                <input type="checkbox"
+                                       id="select-all">
+                                <span class="tssg-select-all__label">Select all</span>
+                            </label>
                         </th>
                     @endif
 
@@ -252,7 +269,7 @@
                             @if($col['sortable'] ?? true) data-sort-key="{{ $col['key'] }}" @endif>
                             {{ $col['label'] }}
                             @if(($col['sortable'] ?? true) && $result->sortField === $col['key'])
-                                <span class="sort-arrow">
+                                <span class="sort-arrow" aria-hidden="true">
                                     {{ $result->sortDir === 'ASC'
                                         ? '↑' : '↓' }}
                                 </span>

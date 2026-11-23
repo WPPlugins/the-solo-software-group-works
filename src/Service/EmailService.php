@@ -356,7 +356,7 @@ final class EmailService
             'company_address' => Settings::companyAddress(),
             'privacy_link'    => self::resolvePrivacyUrl(),
             'site_url'        => home_url('/'),
-            'year'            => (string) gmdate('Y'),
+            'year'            => current_time('Y'),
             'unsubscribe_link' => self::unsubscribeUrlFor(
                 $recipient,
                 $marketing

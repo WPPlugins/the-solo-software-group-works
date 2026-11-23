@@ -598,20 +598,15 @@
     margin-top: 0;
 }
 
-/* Add visit inline form */
+/* Add visit inline form: the date, then Add and Cancel in core's
+   button row, one width and centered (core COMPONENTS.md, A row of
+   buttons). */
 
 .tssg-visit-add-form {
     margin-top: 8px;
     padding: 12px 14px;
     background: var(--fog);
     border-radius: 6px;
-}
-
-.tssg-visit-add-actions {
-    display: flex;
-    align-items: flex-end;
-    gap: 8px;
-    padding-bottom: 6px;
 }
 
 .tssg-btn-confirm-add-visit {

@@ -18,6 +18,7 @@ class ProposalActivityLog extends ActivityLog
 
     public const ACTION_CREATED          = 'created';
     public const ACTION_SENT             = 'sent';
+    public const ACTION_MARKED_SENT      = 'marked_sent';
     public const ACTION_RESENT           = 'resent';
     public const ACTION_VIEWED           = 'viewed';
     public const ACTION_ACCEPTED         = 'accepted';
@@ -38,6 +39,7 @@ class ProposalActivityLog extends ActivityLog
             'action' => [
                 self::ACTION_CREATED          => 'Created',
                 self::ACTION_SENT             => 'Sent',
+                self::ACTION_MARKED_SENT      => 'Marked as Sent',
                 self::ACTION_RESENT           => 'Resent',
                 self::ACTION_VIEWED           => 'Viewed',
                 self::ACTION_ACCEPTED         => 'Accepted',

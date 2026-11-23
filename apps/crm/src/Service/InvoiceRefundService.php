@@ -17,11 +17,13 @@ use TSSG\Works\Crm\Model\InvoiceActivityLog;
 use TSSG\Works\Crm\Repository\PaymentRepository;
 use TSSG\Works\Utils\CalculationUtils;
 use TSSG\Works\Utils\FormatUtils;
+use TSSG\Works\Utils\Lock;
 use TSSG\Works\Settings\Settings;
 use TSSG\Works\Settings\SettingKeys;
 use TSSG\Works\Settings\UserSettings;
 use TSSG\Works\Utils\Log;
 use TSSG\Works\Service\NotificationService;
+use TSSG\Works\Utils\StripeAmount;
 
 /**
  * Invoice refund, adjustment, and dispute resolution.
@@ -33,6 +35,12 @@ use TSSG\Works\Service\NotificationService;
  */
 class InvoiceRefundService
 {
+    /** The lock a refund is recorded under, per invoice, the one a request is approved under, and how long a second request waits (issueRefund(), approveRefund()). */
+    private const REFUND_LOCK      = 'invoice_refund_';
+    private const REQUEST_LOCK     = 'refund_request_';
+    private const REFUND_LOCK_TTL  = 60;
+    private const REFUND_LOCK_WAIT = 15;
+
     /**
      * Issue a refund on an invoice.
      *
@@ -49,9 +57,48 @@ class InvoiceRefundService
      *   - requested_by:     ?string 'admin' or 'client'
      *   - stripe_refund_id: ?string (when called from webhook)
      *   - source:           ?string ('admin', 'client', 'adjustment', 'webhook')
+     *
+     * Every refund on an invoice is recorded by one request at a time,
+     * a refund of a credit holds the credit as well, and a refund id
+     * already on file is not recorded again. Until pass 5 of the
+     * security review two refunds at once each read the ceiling
+     * without the other, and Stripe's charge.refunded for a refund
+     * this site had just made could land between Stripe's answer and
+     * the row's save and be recorded a second time.
+     *
      * @return array{success: bool, message: string, payment_id?: int}
      */
     public static function issueRefund(Invoice $invoice, array $data): array
+    {
+        // Every refund on an invoice is one request at a time, so the
+        // ceiling is read with the last refund on file, and a refund of
+        // a credit holds the credit too (CreditNoteService::holding()).
+        $lock = self::REFUND_LOCK . (int) $invoice->id;
+        if (!Lock::acquire($lock, self::REFUND_LOCK_TTL, self::REFUND_LOCK_WAIT)) {
+            return ['success' => false, 'message' => 'Another refund on this invoice is being recorded. Try again in a moment.'];
+        }
+
+        try {
+            $refundId = is_string($data['stripe_refund_id'] ?? null) ? $data['stripe_refund_id'] : '';
+            if ($refundId !== '' && (new PaymentRepository())->findByStripeRefundId($refundId)) {
+                return ['success' => true, 'already' => true, 'message' => 'That refund is already recorded.'];
+            }
+
+            $record   = static fn (): array => self::recordRefund(Invoice::find((int) $invoice->id) ?? $invoice, $data);
+            $creditId = (int) ($data['credit_note_id'] ?? 0);
+            if ($creditId <= 0) {
+                return $record();
+            }
+
+            return CreditNoteService::holding($creditId, $record)
+                ?? ['success' => false, 'message' => 'That credit note is being used somewhere else. Try again in a moment.'];
+        } finally {
+            Lock::release($lock);
+        }
+    }
+
+    /** issueRefund(), under its locks. */
+    private static function recordRefund(Invoice $invoice, array $data): array
     {
         $amount = round((float) ($data['amount'] ?? 0), 2);
 
@@ -74,6 +121,24 @@ class InvoiceRefundService
                 return ['success' => false, 'message' => 'Credit note not found.'];
             }
 
+            // A goodwill credit is never paid out, by this path or any
+            // other; refused before any money moves.
+            $refusal = $credit->refundRefusal();
+            if ($refusal !== null) {
+                return ['success' => false, 'message' => $refusal];
+            }
+
+            // Only a credit still standing, and only against the invoice
+            // it came from, whose charge the refund goes back on. Until
+            // pass 5 of the security review a credit applied, voided or
+            // refunded since the client asked was paid out all the same.
+            if (!$credit->isAvailable()) {
+                return ['success' => false, 'message' => $credit->reference_number . ' is no longer available to refund: it was ' . strtolower((string) $credit->status) . ' since it was asked for.'];
+            }
+            if ((int) ($credit->source_invoice_id ?? 0) !== (int) $invoice->id) {
+                return ['success' => false, 'message' => $credit->reference_number . ' did not come from ' . $invoice->reference_number . '.'];
+            }
+
             if ($amount > round((float) $credit->amount, 2) + 0.01) {
                 return [
                     'success' => false,
@@ -92,6 +157,23 @@ class InvoiceRefundService
                         . FormatUtils::currency($maxRefundable, $invoice->effectiveCurrency()) . ').',
                 ];
             }
+
+            $refusal = self::boundRefusal($invoice, $amount, (string) ($data['source'] ?? ''));
+            if ($refusal !== null) {
+                return ['success' => false, 'message' => $refusal];
+            }
+        }
+
+        // A deposit's money may back credit on account drawn from the
+        // invoice it pays (INVOICES.md, Credit on Account): refuse here,
+        // before any money moves. A refund Stripe already made cannot
+        // be refused; it voids what it can and the rest is logged.
+        $parent = $invoice->liveDepositParent();
+        if ($parent && ($data['source'] ?? '') !== 'webhook') {
+            $refusal = CreditOnAccountService::refusal($parent, $amount);
+            if ($refusal !== null) {
+                return ['success' => false, 'message' => $refusal];
+            }
         }
 
         $useStripe      = (bool) ($data['use_stripe'] ?? false);
@@ -105,23 +187,36 @@ class InvoiceRefundService
             $stripeRefundId = $stripe['refund_id'];
         }
 
-        $refund = new Payment();
-        $refund->invoice_id          = $invoice->id;
-        $refund->type                = Payment::TYPE_REFUND;
-        $refund->amount              = -$amount;
-        $refund->refund_kind         = self::resolveRefundKind($invoice);
-        $refund->method              = $useStripe ? Payment::METHOD_STRIPE : Payment::METHOD_OTHER;
-        $refund->status              = Payment::STATUS_COMPLETED;
-        $refund->refund_reason       = $data['reason'] ?? null;
-        $refund->refund_requested_by = $data['requested_by'] ?? 'admin';
-        $refund->refund_approved_by  = $data['recorded_by'] ?? get_current_user_id();
-        $refund->refund_approved_at  = current_time('mysql');
-        $refund->recorded_by         = $data['recorded_by'] ?? null;
-        $refund->paid_at             = current_time('mysql');
-        $refund->stripe_refund_id    = $stripeRefundId;
+        if ($parent) {
+            try {
+                CreditOnAccountService::release($parent, $amount);
+            } catch (\InvalidArgumentException $e) {
+                ActivityLog::recordAdmin($parent, InvoiceActivityLog::ACTION_REFUND_PROCESSED, 'Refund on ' . $invoice->reference_number . ' through Stripe: ' . $e->getMessage());
+            }
+        }
 
-        if (!$refund->save()) {
-            return ['success' => false, 'message' => 'Failed to save refund record.'];
+        $rows = [];
+        foreach (self::refundParts($invoice, $amount, $creditNoteId) as [$refundKind, $part]) {
+            $refund = new Payment();
+            $refund->invoice_id          = $invoice->id;
+            $refund->type                = Payment::TYPE_REFUND;
+            $refund->amount              = -$part;
+            $refund->refund_kind         = $refundKind;
+            $refund->method              = $useStripe ? Payment::METHOD_STRIPE : Payment::METHOD_OTHER;
+            $refund->status              = Payment::STATUS_COMPLETED;
+            $refund->refund_reason       = $data['reason'] ?? null;
+            $refund->refund_requested_by = $data['requested_by'] ?? 'admin';
+            $refund->refund_approved_by  = $data['recorded_by'] ?? get_current_user_id();
+            $refund->refund_approved_at  = current_time('mysql');
+            $refund->recorded_by         = $data['recorded_by'] ?? null;
+            $refund->paid_at             = current_time('mysql');
+            $refund->stripe_refund_id    = $stripeRefundId;
+
+            if (!$refund->save()) {
+                return ['success' => false, 'message' => 'Failed to save refund record.'];
+            }
+
+            $rows[] = $refund;
         }
 
         self::recalculateBalanceAfterRefund($invoice);
@@ -153,13 +248,16 @@ class InvoiceRefundService
         // Books posts the cash-out once: a refund that cashed out a
         // credit went out as credit_note_refunded from the credit.
         if ($consumed === 0) {
-            CrmEvents::paymentRefunded($refund);
+            foreach ($rows as $row) {
+                CrmEvents::paymentRefunded($row);
+            }
         }
 
         $receipt = InvoiceService::generateReceipt(
             $refund,
             $invoice,
-            $useStripe ? 'Refund via Stripe' : 'Refund'
+            $useStripe ? 'Refund via Stripe' : 'Refund',
+            $amount
         );
 
         $client    = InvoiceService::resolveClient($invoice->client_id);
@@ -176,6 +274,41 @@ class InvoiceRefundService
             'message'    => $msg,
             'payment_id' => $refund->id,
         ];
+    }
+
+    /**
+     * The tighter figure a caller measured before issueRefund()'s lock,
+     * measured again under it, as the sentence to refuse with; null
+     * within it. A client's request is for delivered work, never the
+     * overpayment its sourced credits hold (requestRefund()), and an
+     * adjustment refunds the credit on account and no more
+     * (resolveOverpayment()). Until the review of 20 November 2026
+     * only the cash ceiling was asked here, so two requests at once
+     * each passed against the same figure and the second was paid
+     * from what the first had taken: a client with auto-approve on
+     * had a credit's money back in cash while the credit stood, and a
+     * doubled confirm of an adjustment refunded its overpayment twice.
+     */
+    private static function boundRefusal(Invoice $invoice, float $amount, string $source): ?string
+    {
+        if ($source === 'client') {
+            $delivered = round(
+                self::refundableCeiling($invoice) - CreditNote::sumSourcedFrom((int) $invoice->id, CreditNote::STATUS_AVAILABLE),
+                2
+            );
+
+            return $amount > $delivered + 0.01 ? 'Refund amount exceeds the refundable amount.' : null;
+        }
+
+        if ($source === 'adjustment') {
+            $onAccount = CreditOnAccountService::onAccount($invoice);
+
+            return $amount > $onAccount + 0.01
+                ? 'Only ' . FormatUtils::currency($onAccount, $invoice->effectiveCurrency()) . ' is on account now, less than this refund. Reload the invoice before refunding again.'
+                : null;
+        }
+
+        return null;
     }
 
     /** Stripe refund against the most recent payment's intent; failures pass through to the caller. */
@@ -199,7 +332,18 @@ class InvoiceRefundService
             ];
         }
 
-        $stripeResult = StripeService::createRefund($paymentIntent, (int) round($amount * 100));
+        // The same refund asked twice, as after a timeout that hid
+        // Stripe's answer, carries the same key and makes no second
+        // refund; a second refund of the same amount, once the first
+        // is on file, counts one more and is a new one.
+        $cents = StripeAmount::toStripe($amount, $invoice->effectiveCurrency());
+        $made  = count(array_filter(
+            (new PaymentRepository())->findByInvoice((int) $invoice->id),
+            static fn($row): bool => (string) ($row->type ?? '') === Payment::TYPE_REFUND && !empty($row->stripe_refund_id)
+        ));
+        $key   = 'tssg-refund-' . md5($paymentIntent . '|' . $cents . '|' . $made);
+
+        $stripeResult = StripeService::createRefund($paymentIntent, $cents, $key);
 
         if (!$stripeResult['success']) {
             return [
@@ -398,7 +542,8 @@ class InvoiceRefundService
      * refund-enabled gate and the refund window. It never auto-approves;
      * the owner confirms disposition at approval. The oldest available
      * sourced credit is requested, so repeated requests clear them one
-     * at a time.
+     * at a time. A goodwill credit is passed over: it was never the
+     * client's money to ask back.
      *
      * @return array{success: bool, message: string}
      */
@@ -410,7 +555,7 @@ class InvoiceRefundService
         }
 
         $credit = null;
-        foreach (CreditNote::findBySourceInvoice((int) $invoice->id, CreditNote::STATUS_AVAILABLE) as $candidate) {
+        foreach (CreditNote::findRefundableFrom((int) $invoice->id) as $candidate) {
             if (!isset($spokenFor[(int) $candidate->id])) {
                 $credit = $candidate;
                 break;
@@ -562,9 +707,36 @@ class InvoiceRefundService
      */
     public static function approveRefund(int $paymentId, bool $useStripe = true): array
     {
+        // One approval of a request: a second, from a double press or a
+        // second person, finds the request no longer pending.
+        $lock = self::REQUEST_LOCK . $paymentId;
+        if (!Lock::acquire($lock, self::REFUND_LOCK_TTL, self::REFUND_LOCK_WAIT)) {
+            return ['success' => false, 'message' => 'This request is being answered somewhere else. Try again in a moment.'];
+        }
+
+        try {
+            return self::approveRequest($paymentId, $useStripe);
+        } finally {
+            Lock::release($lock);
+        }
+    }
+
+    /** approveRefund(), under its lock. */
+    private static function approveRequest(int $paymentId, bool $useStripe): array
+    {
         [$payment, $invoice, $error] = self::locatePendingRefund($paymentId);
         if ($error) {
             return $error;
+        }
+
+        // A request tagged to a goodwill credit cannot be approved: the
+        // credit is never paid out. Refused before the request is
+        // closed, so it stays open to be denied.
+        if ($payment->refund_credit_note_id) {
+            $refusal = CreditNote::find((int) $payment->refund_credit_note_id)?->refundRefusal();
+            if ($refusal !== null) {
+                return ['success' => false, 'message' => $refusal];
+            }
         }
 
         // Mark the pending record as failed (superseded by the
@@ -588,7 +760,19 @@ class InvoiceRefundService
             $issueData['credit_note_id'] = (int) $payment->refund_credit_note_id;
         }
 
-        return self::issueRefund($invoice, $issueData);
+        $result = self::issueRefund($invoice, $issueData);
+
+        // A refund that did not go leaves the request open, to be
+        // approved again or denied.
+        if (empty($result['success'])) {
+            $payment->status             = Payment::STATUS_PENDING;
+            $payment->refund_approved_by = null;
+            $payment->refund_approved_at = null;
+            $payment->reference_note     = null;
+            $payment->save();
+        }
+
+        return $result;
     }
 
     /**
@@ -600,6 +784,23 @@ class InvoiceRefundService
      * @return array{success: bool, message: string}
      */
     public static function denyRefund(int $paymentId, string $denialReason): array
+    {
+        // Under the approval's lock, so a request is answered once: an
+        // approval and a denial at once cannot both go out.
+        $lock = self::REQUEST_LOCK . $paymentId;
+        if (!Lock::acquire($lock, self::REFUND_LOCK_TTL, self::REFUND_LOCK_WAIT)) {
+            return ['success' => false, 'message' => 'This request is being answered somewhere else. Try again in a moment.'];
+        }
+
+        try {
+            return self::denyRequest($paymentId, $denialReason);
+        } finally {
+            Lock::release($lock);
+        }
+    }
+
+    /** denyRefund(), under its lock. */
+    private static function denyRequest(int $paymentId, string $denialReason): array
     {
         [$payment, $invoice, $error] = self::locatePendingRefund($paymentId);
         if ($error) {
@@ -684,9 +885,9 @@ class InvoiceRefundService
         bool $useStripe = true,
         ?float $originalTotal = null
     ): array {
-        // Use the original total captured by JS before line item edits,
-        // since line item handlers already recomputed totals during
-        // editing.
+        // The total before the lines went, which the handler read from
+        // the invoice before it removed them (a confirm pass reads what
+        // its first pass recorded); never a figure the browser posts.
         $oldTotal = $originalTotal ?? (float) ($invoice->total ?? 0);
 
         $invoice  = Invoice::find($invoice->id);
@@ -703,15 +904,23 @@ class InvoiceRefundService
         $fmtOld   = FormatUtils::currency($oldTotal, $currency);
         $fmtNew   = FormatUtils::currency($newTotal, $currency);
 
-        // Net of refunds already issued: overpayment is measured against
-        // money actually in hand, not the gross ledger.
-        $paymentRepo = new PaymentRepository();
-        $amountPaid  = round(
-            $paymentRepo->sumPayments($invoice->id) - $paymentRepo->sumRefunds($invoice->id),
-            2
-        );
-
         $client = InvoiceService::resolveClient($invoice->client_id);
+
+        // A goodwill credit the lower total no longer needs goes back on
+        // the account, as goodwill, before the overpayment is measured:
+        // what is then left beyond the total is the client's money
+        // alone, and a refund of it pays no goodwill out
+        // (CREDIT_NOTES.md, Two kinds of credit).
+        $returned = '';
+        if (class_exists(CreditNoteService::class)) {
+            $before  = CreditNote::sumGoodwillApplied((int) $invoice->id);
+            $invoice = CreditNoteService::releaseGoodwill($invoice);
+            $back    = round($before - CreditNote::sumGoodwillApplied((int) $invoice->id), 2);
+
+            if ($back > 0.004) {
+                $returned = ' ' . FormatUtils::currency($back, $currency) . ' of goodwill credit went back on the account.';
+            }
+        }
 
         // Log on the first pass only, not the refund confirmation.
         if (!$processRefund) {
@@ -720,14 +929,17 @@ class InvoiceRefundService
             ActivityLog::recordAdmin(
                 $invoice,
                 InvoiceActivityLog::ACTION_ADJUSTED,
-                'Invoice adjusted. Total changed from ' . $fmtOld . ' to ' . $fmtNew . ' by ' . $adminName,
+                'Invoice adjusted. Total changed from ' . $fmtOld . ' to ' . $fmtNew . ' by ' . $adminName . '.' . $returned,
                 ['links' => InvoiceService::invoiceAndClientLinks($invoice, $client)]
             );
         }
 
-        $overpayment = round($amountPaid - $newTotal, 2);
+        // Credit on account, not net cash: the money deposits and the
+        // client's own credits put toward the invoice counts too
+        // (INVOICES.md, Refunds).
+        $overpayment = CreditOnAccountService::onAccount($invoice);
 
-        if ($overpayment > 0) {
+        if ($overpayment > 0.004) {
             return self::resolveOverpayment(
                 $invoice,
                 $overpayment,
@@ -735,25 +947,37 @@ class InvoiceRefundService
                 $useStripe,
                 $fmtOld,
                 $fmtNew,
-                $currency
+                $currency,
+                $returned
             );
         }
 
-        // New total above money in hand: reopen the balance.
-        if ($newTotal > $amountPaid && $amountPaid > 0) {
-            $invoice->status = Invoice::STATUS_PARTIAL;
+        // Removing lines never leaves the invoice owing; a stale status
+        // is put right the way the deposit sync puts one right.
+        if ((float) ($invoice->balance_due ?? 0) > 0.004 && $invoice->status === Invoice::STATUS_PAID) {
+            $invoice->status  = (float) ($invoice->amount_paid ?? 0) > 0
+                ? Invoice::STATUS_PARTIAL
+                : (!empty($invoice->viewed_at) ? Invoice::STATUS_VIEWED : Invoice::STATUS_SENT);
+            $invoice->paid_at = null;
             $invoice->save();
         }
 
         return [
             'success'   => true,
-            'message'   => 'Invoice adjusted. Total changed from ' . $fmtOld . ' to ' . $fmtNew . '.',
+            'message'   => 'Invoice adjusted. Total changed from ' . $fmtOld . ' to ' . $fmtNew . '.' . $returned,
             'old_total' => $fmtOld,
             'new_total' => $fmtNew,
         ];
     }
 
-    /** Overpaid adjustment outcome: report on the first pass, execute the capped refund on confirmation. */
+    /**
+     * Adjustment that leaves credit on account: report it on the first
+     * pass with the part this invoice's own payments can refund, and
+     * refund that part on confirmation. The rest is deposit money,
+     * refunded on the deposit invoice; keeping it is the default.
+     * $returned is the sentence about a goodwill credit the adjustment
+     * put back on the account, '' for none.
+     */
     private static function resolveOverpayment(
         Invoice $invoice,
         float $overpayment,
@@ -761,29 +985,18 @@ class InvoiceRefundService
         bool $useStripe,
         string $fmtOld,
         string $fmtNew,
-        string $currency
+        string $currency,
+        string $returned = ''
     ): array {
-        $refundable = self::refundableCeiling($invoice);
+        $refundAmount = round(min($overpayment, self::refundableCeiling($invoice)), 2);
 
-        if ($refundable < 0.01) {
-            return [
-                'success'   => true,
-                'message'   => 'Invoice adjusted. Total changed from ' . $fmtOld . ' to ' . $fmtNew
-                             . '. Overpayment of ' . FormatUtils::currency($overpayment, $currency)
-                             . ' detected but no refundable payments found.',
-                'old_total' => $fmtOld,
-                'new_total' => $fmtNew,
-            ];
-        }
-
-        // Cap the refund at what is actually refundable.
-        $refundAmount = min($overpayment, $refundable);
-
-        if (!$processRefund) {
+        if (!$processRefund || $refundAmount < 0.01) {
             return [
                 'success'     => true,
-                'message'     => 'Invoice adjusted. Client has overpaid.',
-                'overpayment' => $refundAmount,
+                'message'     => 'Invoice adjusted. Total changed from ' . $fmtOld . ' to ' . $fmtNew . '.' . $returned,
+                'overpayment' => $overpayment,
+                'refundable'  => max($refundAmount, 0.0),
+                'reference'   => (string) $invoice->reference_number,
                 'old_total'   => $fmtOld,
                 'new_total'   => $fmtNew,
             ];
@@ -829,6 +1042,10 @@ class InvoiceRefundService
      * Available credits sourced from the invoice are NOT subtracted -
      * they can still be refunded, which consumes them. Used everywhere
      * a refundable figure is computed or validated.
+     *
+     * A goodwill credit plays no part on either side: it was never
+     * cash on this invoice, so one applied elsewhere takes nothing off
+     * the ceiling (CreditNoteRepository::sumSourcedAppliedElsewhere()).
      */
     public static function refundableCeiling(Invoice $invoice): float
     {
@@ -873,9 +1090,10 @@ class InvoiceRefundService
 
             if ($credit
                 && $credit->isAvailable()
+                && !$credit->isGoodwill()
                 && (int) $credit->source_invoice_id === (int) $invoice->id
                 && class_exists(CreditNoteService::class)
-                && CreditNoteService::refund($credit, $note, $method, $refundPaymentId)
+                && self::cashOut($credit, $note, $method, $refundPaymentId)
             ) {
                 return 1;
             }
@@ -883,10 +1101,9 @@ class InvoiceRefundService
             return 0;
         }
 
-        $credits = CreditNote::findBySourceInvoice(
-            (int) $invoice->id,
-            CreditNote::STATUS_AVAILABLE
-        );
+        // Only the client's money is a claim on the invoice's cash; a
+        // goodwill credit the invoice raised is never cashed out.
+        $credits = CreditNote::findRefundableFrom((int) $invoice->id);
 
         $available = 0.0;
         foreach ($credits as $credit) {
@@ -911,7 +1128,7 @@ class InvoiceRefundService
             }
 
             if (class_exists(CreditNoteService::class)
-                && CreditNoteService::refund($credit, $note, $method, $refundPaymentId)
+                && self::cashOut($credit, $note, $method, $refundPaymentId)
             ) {
                 $consumed = round($consumed + $amount, 2);
                 $count++;
@@ -919,6 +1136,60 @@ class InvoiceRefundService
         }
 
         return $count;
+    }
+
+    /**
+     * Refund one credit through the refund row. The row is tagged with
+     * the credit first, so the credit_note_refunded snapshot the refund
+     * dispatches already names it as refund_payment_id, and the ledger
+     * reads the row as the cash leg of the credit, never as a refund of
+     * its own (the Books repo's POSTING.md 3). A second credit on the
+     * adjustment path leaves the first tag standing. A refund the
+     * credit service declines takes the tag back off.
+     */
+    private static function cashOut(CreditNote $credit, string $note, string $method, int $refundPaymentId): bool
+    {
+        $row    = $refundPaymentId > 0 ? Payment::find($refundPaymentId) : null;
+        $tagged = false;
+
+        if ($row && empty($row->refund_credit_note_id)) {
+            $row->refund_credit_note_id = $credit->id;
+            $tagged                     = $row->save();
+        }
+
+        if (CreditNoteService::refund($credit, $note, $method, $refundPaymentId)) {
+            return true;
+        }
+
+        if ($tagged) {
+            $row->refund_credit_note_id = null;
+            $row->save();
+        }
+
+        return false;
+    }
+
+    /**
+     * The rows a refund writes, as [kind, amount] pairs: one, or two
+     * when a refund on a settled invoice goes past its credit on
+     * account, which goes back first as a reversal and leaves the rest
+     * a write-off. A credit's own refund stays one row.
+     *
+     * @return list<array{0: string, 1: float}>
+     */
+    private static function refundParts(Invoice $invoice, float $amount, int $creditNoteId): array
+    {
+        $kind = self::resolveRefundKind($invoice, $amount);
+        $held = $creditNoteId > 0 ? 0.0 : CreditOnAccountService::onAccount($invoice);
+
+        if ($kind !== Payment::REFUND_KIND_WRITEOFF || $held < 0.005) {
+            return [[$kind, $amount]];
+        }
+
+        return [
+            [Payment::REFUND_KIND_REVERSAL, $held],
+            [Payment::REFUND_KIND_WRITEOFF, round($amount - $held, 2)],
+        ];
     }
 
     /**
@@ -931,15 +1202,23 @@ class InvoiceRefundService
      * for it would send the client a past-due notice for a refund
      * they were just issued: a write-off.
      *
-     * Overpayment refunds land in the settled branch and are
-     * write-offs, which is also the arithmetic that already held:
-     * their balance was zero before and stays zero after.
+     * A refund within the invoice's credit on account is a reversal
+     * before any of that: it returns the extra, and the reversal adds
+     * back exactly what took the balance below zero.
      *
      * Read before the refund is saved, so the invoice still holds
      * its pre-refund balance and status.
      */
-    private static function resolveRefundKind(Invoice $invoice): string
+    private static function resolveRefundKind(Invoice $invoice, float $amount): string
     {
+        // Money beyond what the invoice asks for goes back without
+        // touching what the client owes: the balance stays settled and
+        // the ledger moves it on the receivable, not as a sales return
+        // (INVOICES.md, Refunds).
+        if ($amount <= CreditOnAccountService::onAccount($invoice) + 0.004) {
+            return Payment::REFUND_KIND_REVERSAL;
+        }
+
         $settled = in_array(
             $invoice->status,
             [Invoice::STATUS_PAID, Invoice::STATUS_REFUNDED],
@@ -974,19 +1253,26 @@ class InvoiceRefundService
         // refunding a partly paid invoice reopens what the client owes
         // while refunding a settled one leaves it settled.
         $invoice->amount_paid = round($totalPaid, 2);
-        $invoice->balance_due = CalculationUtils::computeBalance(
+        $invoice->balance_due = round(CalculationUtils::computeBalance(
             (float) ($invoice->total ?? 0),
             $invoice->amount_paid,
             (float) ($invoice->deposit_applied ?? 0),
             (float) ($invoice->credits_applied ?? 0),
-            $reopenRefunds
-        );
+            $reopenRefunds,
+            (float) ($invoice->carried_forward ?? 0)
+        ) + CreditOnAccountService::unbacked($invoice), 2);
 
         // Status: REFUNDED is terminal (all cash returned, nothing left
         // collectible, balance zeroed). A partial refund reopens the
         // balance and lands on PARTIAL so the invoice stays editable
         // and payable.
-        if ($totalRefund >= $totalPaid && $totalPaid > 0) {
+        // A cancelled or superseded invoice stays as it is, as
+        // InvoiceService::applyPaymentToInvoice() keeps it: one rule on
+        // both sides (security pass 5, R9; no path reaches it today).
+        $dead = in_array($previousStatus, [Invoice::STATUS_CANCELLED, Invoice::STATUS_SUPERSEDED], true);
+        if ($dead) {
+            $invoice->balance_due = 0;
+        } elseif ($totalRefund >= $totalPaid && $totalPaid > 0) {
             $invoice->status      = Invoice::STATUS_REFUNDED;
             $invoice->balance_due = 0;
         } elseif ($invoice->balance_due <= 0) {
@@ -1004,6 +1290,12 @@ class InvoiceRefundService
             && class_exists(PromoCodeService::class)
         ) {
             PromoCodeService::returnUsage($invoice);
+        }
+
+        // A deposit a write-off leaves live holds less now: the ledger
+        // posts it at what it still holds (a full refund voids it).
+        if ($invoice->isDeposit() && $invoice->status !== Invoice::STATUS_REFUNDED) {
+            CrmEvents::invoiceRestated($invoice);
         }
 
         // Deposit money events reshape the parent's allocation; a

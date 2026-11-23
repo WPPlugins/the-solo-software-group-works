@@ -59,7 +59,8 @@ use TSSG\Works\Settings\SettingKeys;
  * fields gap-fill the new invoice automatically.
  *
  * Save as Preset: captures templatable fields from an
- * existing record into a new or existing preset.
+ * existing record into a new or existing preset, and writes
+ * nothing to the record it reads.
  */
 final class PresetService
 {
@@ -207,6 +208,11 @@ final class PresetService
             self::applyServiceScheduleFields($record, $preset, $filled);
         }
 
+        // A named rate rides with its percentage.
+        if (in_array('tax_rate', array_merge($filled, $reseeded), true)) {
+            self::carryRateName($record, $preset);
+        }
+
         // Provenance: preset_id and raw title_template (always stored,
         // even if the template hasn't fully resolved yet)
         $record->preset_id      = $preset->id;
@@ -328,6 +334,14 @@ final class PresetService
                 : null;
         }
 
+        // The rate's name leaves with the percentage the preset
+        // brought; a default put back brings its own name.
+        if (in_array('tax_rate', $reseeded, true)) {
+            $record->tax_rate_ref = DocumentTax::forClient($record->client_id ? (int) $record->client_id : null)['ref'];
+        } elseif (in_array('tax_rate', $filled, true)) {
+            $record->tax_rate_ref = null;
+        }
+
         // A plan's visit count follows its cadence and term. With
         // those rolled back, a count the operator never typed is
         // stale, and setAutoFields() only rewrites it when it can
@@ -421,6 +435,9 @@ final class PresetService
         // generated child must never inherit a cadence on the way
         // through conversion.
         self::fillFields($invoice, $preset, self::DOWNSTREAM_COMMON_FIELDS, $filled);
+        if (in_array('tax_rate', $filled, true)) {
+            self::carryRateName($invoice, $preset);
+        }
         self::fillFields(
             $invoice,
             $preset,
@@ -459,6 +476,12 @@ final class PresetService
      * (project jobs only). Skips instance-specific data like
      * client_id, timestamps, status, references, signatures,
      * title_user_set, and preset_id.
+     *
+     * Reads the record and writes the preset alone (security
+     * pass 5, D18). It once wrote the preset's id onto the record,
+     * and that write was an edit: a sent proposal moved to Revised
+     * and its client's link stopped taking a signature until it
+     * was sent again.
      *
      * @return Preset The newly created preset (saved, non-draft)
      */
@@ -513,10 +536,6 @@ final class PresetService
         if ($record instanceof AbstractJob && ($record->type ?? '') === 'project') {
             self::captureJobTasks($record, $preset);
         }
-        
-        // Associate source record with the preset
-        $record->preset_id = $preset->id;
-        $record->save();
 
         return $preset;
     }
@@ -528,7 +547,8 @@ final class PresetService
      * preset has no value for it, and line items and tasks are
      * copied only when the preset carries none at all. A preset
      * that already has a line list is never added to, so merging
-     * a second record cannot quietly double it.
+     * a second record cannot quietly double it. The record is read
+     * and never written, as captureFromRecord() leaves it.
      *
      * @return array{fields_added: string[], items_added: int, tasks_added: int}
      */
@@ -604,10 +624,6 @@ final class PresetService
                 $tasksAdded = self::appendJobTasksToPreset($record, $preset);
             }
         }
-        
-        // Associate source record with the preset
-        $record->preset_id = $preset->id;
-        $record->save();
 
         return [
             'fields_added' => $fieldsAdded,
@@ -776,7 +792,7 @@ final class PresetService
 
         if ($field === 'tax_rate') {
             return (float) $value <= 0
-                || abs((float) $value - (float) $proposal->seededDefault('tax_rate')) < 0.005;
+                || abs((float) $value - (float) $proposal->seededDefault('tax_rate')) < 0.00005;
         }
 
         return (string) $value === (string) $proposal->seededDefault($field);
@@ -883,7 +899,7 @@ final class PresetService
             return;
         }
 
-        $date = gmdate('Y-m-d', strtotime("+{$days} days"));
+        $date = current_datetime()->modify("+{$days} days")->format('Y-m-d');
 
         if (empty($proposal->expiry_date)) {
             $proposal->expiry_date = $date;
@@ -1212,6 +1228,7 @@ final class PresetService
             $item->amount            = $pItem->computeAmount();
             $item->rate_basis        = self::lineBasisFor($proposal, $pItem->rate_basis ?: 'flat');
             $item->sort_order        = $sort++;
+            $item->copyTaxFrom($pItem);
 
             if ($item->save()) {
                 $createdIds[] = (int) $item->id;
@@ -1316,6 +1333,7 @@ final class PresetService
             $item->amount            = $pItem->computeAmount();
             $item->rate_basis        = $pItem->rate_basis ?: 'flat';
             $item->sort_order        = $sort++;
+            $item->copyTaxFrom($pItem);
 
             if ($item->save()) {
                 $createdIds[] = (int) $item->id;
@@ -1457,6 +1475,22 @@ final class PresetService
                 $preset->$presetField = $val;
             }
         }
+
+        if (isset($fieldMap['tax_rate'])) {
+            self::carryRateName($preset, $record);
+        }
+    }
+
+    /**
+     * A named rate rides with its percentage (CRM_V2.md, section
+     * 11): wherever a tax_rate moves between a preset and a record,
+     * the rate's key moves with it, and a percentage that names no
+     * rate clears the key it lands on. The model then keeps the two
+     * in step (DocumentTax::reconcile()).
+     */
+    private static function carryRateName(AbstractModel $to, AbstractModel $from): void
+    {
+        $to->tax_rate_ref = trim((string) ($from->tax_rate_ref ?? '')) ?: null;
     }
 
     /**
@@ -1537,6 +1571,7 @@ final class PresetService
             $pItem->amount           = $src->computeAmount();
             $pItem->rate_basis       = $src->rate_basis ?: 'flat';
             $pItem->sort_order       = $sort++;
+            $pItem->copyTaxFrom($src);
             $pItem->save();
         }
     }
@@ -1566,6 +1601,7 @@ final class PresetService
             $pItem->amount           = $src->computeAmount();
             $pItem->rate_basis       = $src->rate_basis ?: 'flat';
             $pItem->sort_order       = $sort++;
+            $pItem->copyTaxFrom($src);
             $pItem->save();
         }
     }
@@ -1614,6 +1650,10 @@ final class PresetService
                 $preset->$presetField = $val;
                 $added[] = $presetField;
             }
+        }
+
+        if (in_array('tax_rate', $added, true)) {
+            self::carryRateName($preset, $record);
         }
 
         return $added;
@@ -1679,6 +1719,7 @@ final class PresetService
             $pItem->amount           = $src->computeAmount();
             $pItem->rate_basis       = $src->rate_basis ?: 'flat';
             $pItem->sort_order       = $sort++;
+            $pItem->copyTaxFrom($src);
 
             if ($pItem->save()) {
                 $count++;
@@ -1715,6 +1756,7 @@ final class PresetService
             $pItem->amount           = $src->computeAmount();
             $pItem->rate_basis       = $src->rate_basis ?: 'flat';
             $pItem->sort_order       = $sort++;
+            $pItem->copyTaxFrom($src);
 
             if ($pItem->save()) {
                 $count++;

@@ -59,26 +59,26 @@ final class AssetConfig
     }
 
     /**
-     * Cache-busting string for asset URLs.
+     * Cache-busting string for asset URLs: the plugin version with
+     * the file's own mtime appended.
      *
-     * The plugin version is the right answer on a customer install:
-     * it changes on every update, so an update busts every asset
-     * once and they cache hard until the next one.
+     * The version alone is not enough. It does not move between a
+     * developer's edits, and a release candidate keeps the header of
+     * the last release (BUILD.md, release candidates), so every
+     * candidate a staging site takes ships its assets under the same
+     * ?ver=. The file changes, the URL does not, and the browser and
+     * the CDN in front of the site keep serving the old copy: a
+     * screen then runs last build's script against this build's PHP,
+     * and a client on a public page sees a stale script with no way
+     * to know.
      *
-     * It is the wrong answer while developing, because the version
-     * does not move between edits. The file changes, the URL does
-     * not, and the browser and the CDN both keep serving the old
-     * copy. On a public page that means a client sees a stale
-     * script with no way to know, and no way to fix it but clear
-     * their own cache.
-     *
-     * So under WP_DEBUG the file's own mtime is appended. Assets
-     * bust when they actually change, and only on the developer's
-     * install.
+     * The mtime moves whenever the file is written, by an edit, an
+     * update or an upload, so an asset busts when it actually
+     * changes and caches hard until then.
      */
     public static function version(string $relativePath = '', ?string $root = null): string
     {
-        if (!defined('WP_DEBUG') || !WP_DEBUG || $relativePath === '') {
+        if ($relativePath === '') {
             return self::VERSION;
         }
 
@@ -98,14 +98,18 @@ final class AssetConfig
      * @param array   $deps   Dependency handles
      * @param string  $area   Path area key (admin|shared|public)
      * @param ?string $root   An app's slug, or null for core
+     * @param string  $media  The media the sheet applies to: all, or a
+     *                        query, for a page that wants a sheet at
+     *                        one width alone
      */
-    public static function style(string $handle, string $file, array $deps = [], string $area = 'admin', ?string $root = null): void
+    public static function style(string $handle, string $file, array $deps = [], string $area = 'admin', ?string $root = null, string $media = 'all'): void
     {
         wp_enqueue_style(
             $handle,
             self::rootUrl($root) . self::PATHS[$area]['css'] . $file,
             $deps,
-            self::version(self::PATHS[$area]['css'] . $file, $root)
+            self::version(self::PATHS[$area]['css'] . $file, $root),
+            $media
         );
     }
 
@@ -193,6 +197,26 @@ final class AssetConfig
     public static function script(string $handle, string $file, array $deps = ['jquery'], string $area = 'admin', ?string $root = null): void
     {
         wp_enqueue_script(
+            $handle,
+            self::rootUrl($root) . self::PATHS[$area]['js'] . $file,
+            $deps,
+            self::version(self::PATHS[$area]['js'] . $file, $root),
+            true
+        );
+    }
+
+    /**
+     * Register a script without enqueueing it, for a handle that is
+     * printed by name into a document other than the current page
+     * (see printScripts()). Registering twice is a no-op.
+     */
+    public static function registerScript(string $handle, string $file, array $deps = [], string $area = 'admin', ?string $root = null): void
+    {
+        if (wp_script_is($handle, 'registered')) {
+            return;
+        }
+
+        wp_register_script(
             $handle,
             self::rootUrl($root) . self::PATHS[$area]['js'] . $file,
             $deps,

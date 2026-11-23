@@ -10,6 +10,7 @@ defined('ABSPATH') || exit;
 // messages here are caught by the AJAX dispatch envelope and returned as JSON,
 // or logged; none is written into HTML.
 
+use TSSG\Works\Contracts\LocksWithParent;
 use TSSG\Works\Utils\FormatUtils;
 
 /**
@@ -20,6 +21,13 @@ use TSSG\Works\Utils\FormatUtils;
  * Concrete subclasses declare model class, POST key names,
  * limits, and override hooks as needed. All repo access
  * goes through model wrappers (IsOrderedChild trait).
+ *
+ * A parent that has closed takes no change to its set of children.
+ * Every route that changes the set asks assertParentOpen() first,
+ * and where a child's id is posted the parent is the one the child
+ * itself names, never one posted beside it. A subclass's own route
+ * (an import, a role) calls it too. The answer is the child
+ * model's, through Contracts\LocksWithParent.
  */
 abstract class AbstractLineItemHandler extends AbstractAjaxHandler
 {
@@ -41,6 +49,39 @@ abstract class AbstractLineItemHandler extends AbstractAjaxHandler
 
     /** Human label for error messages ("line item", "task"). */
     abstract protected static function childLabel(): string;
+
+    // -- The parent's lock
+
+    /**
+     * Why this parent's children cannot be added to, removed, put
+     * back or reordered now; null when they can. The default asks a
+     * child model that locks with its parent, by a row that names
+     * the parent and nothing else; a child with no closed state
+     * answers null.
+     */
+    protected static function parentRefusal(int $parentId): ?string
+    {
+        $class = static::childModelClass();
+
+        if ($parentId <= 0 || !is_a($class, LocksWithParent::class, true)) {
+            return null;
+        }
+
+        $probe = new $class();
+        $probe->{static::parentIdName()} = $parentId;
+
+        return $probe->parentIsLocked() ? $probe->parentLockReason() : null;
+    }
+
+    /** Stop with the parent's own sentence while it is closed. */
+    final protected static function assertParentOpen(int $parentId): void
+    {
+        $refusal = static::parentRefusal($parentId);
+
+        if ($refusal !== null) {
+            throw new AjaxException($refusal);
+        }
+    }
 
     // -- Row rendering config (override in subclass)
 
@@ -153,6 +194,8 @@ abstract class AbstractLineItemHandler extends AbstractAjaxHandler
         $parentId   = self::requireInt(static::parentIdName());
         $modelClass = static::childModelClass();
 
+        self::assertParentOpen($parentId);
+
         $count = $modelClass::countFor($parentId);
         if ($count >= static::maxChildren()) {
             throw new AjaxException(
@@ -200,7 +243,7 @@ abstract class AbstractLineItemHandler extends AbstractAjaxHandler
      */
     protected static function renderNewRow(object $child): string
     {
-        return tssg_works_render_view('admin.components.line-item-row', [
+        return tssg_works_render_view('admin.components.line-item-row', array_merge([
             'item'            => $child,
             'showFinancials'  => static::showFinancials(),
             'newLabel'        => ucfirst(static::childLabel()),
@@ -209,7 +252,19 @@ abstract class AbstractLineItemHandler extends AbstractAjaxHandler
                 ? FormatUtils::currency((float) ($child->amount ?? 0))
                 : '',
             'badge'          => null,
-        ]);
+        ], static::rowViewData($child)));
+    }
+
+    /**
+     * Extra variables for a new row, beside the ones every row
+     * takes: what the row template draws for this kind of child
+     * alone (an invoice line's taxable switch). None by default.
+     *
+     * @return array<string, mixed>
+     */
+    protected static function rowViewData(object $child): array
+    {
+        return [];
     }
 
     /**
@@ -233,6 +288,14 @@ abstract class AbstractLineItemHandler extends AbstractAjaxHandler
         }
 
         $label = $child->displayLabel();
+
+        self::assertParentOpen((int) $child->{static::parentIdName()});
+
+        // A row that may not go says why, as a list's bulk bar does.
+        $refusal = $child->deleteRefusal();
+        if ($refusal !== null) {
+            throw new AjaxException($refusal);
+        }
 
         if (!$child->delete()) {
             throw new AjaxException('Failed to remove ' . static::childLabel() . '.');
@@ -263,6 +326,13 @@ abstract class AbstractLineItemHandler extends AbstractAjaxHandler
         $childId    = self::requireInt(static::childIdName());
         $modelClass = static::childModelClass();
 
+        // The trashed row says whose it is; the parent it names is
+        // the one asked.
+        $trashed = $modelClass::findAny($childId);
+        if ($trashed !== null) {
+            self::assertParentOpen((int) $trashed->{static::parentIdName()});
+        }
+
         // restore() works by ID on the repo -- no need to
         // find() first (find excludes soft-deleted records).
         if (!$modelClass::restoreById($childId)) {
@@ -274,13 +344,27 @@ abstract class AbstractLineItemHandler extends AbstractAjaxHandler
             throw new AjaxException(ucfirst(static::childLabel()) . ' not found after restore.', 404);
         }
 
-        return [
+        $payload = [
             static::childIdName() => (int) $child->id,
             'sort_order'          => (int) $child->sort_order,
             'title_preview'       => $child->displayLabel(),
             'html'                => static::renderNewRow($child),
             'message'             => ucfirst(static::childLabel()) . ' restored.',
         ];
+
+        return static::afterRestore($child, $payload);
+    }
+
+    /**
+     * Post-restore hook. An undone delete changes the parent's set of
+     * children exactly as the delete did, so the default runs
+     * afterDelete(): a subclass that recomputes totals or revises a sent
+     * proposal after a delete does the same after the undo without an
+     * override.
+     */
+    protected static function afterRestore(object $child, array $payload): array
+    {
+        return static::afterDelete($child, $payload);
     }
 
     // -- Reorder
@@ -293,6 +377,8 @@ abstract class AbstractLineItemHandler extends AbstractAjaxHandler
         if (empty($sortedIds)) {
             throw new AjaxException('Missing parameters.');
         }
+
+        self::assertParentOpen($parentId);
 
         $modelClass = static::childModelClass();
         if (!$modelClass::reorder($parentId, $sortedIds)) {

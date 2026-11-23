@@ -38,7 +38,7 @@ jQuery(function ($) {
             var $btn   = $('.bulk-btn-resend-receipt');
             var $label = $btn.find('.bulk-btn-label');
             $btn.prop('disabled', true);
-            $label.text('Sending...');
+            window.TSSGAjax.busyLabel($label, 'Sending...');
 
             TSSGAjax.post('tssg_bulk_resend_receipt', { ids: ids }, { silentFail: true })
                 .done(function (d) {

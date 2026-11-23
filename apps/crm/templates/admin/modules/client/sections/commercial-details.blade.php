@@ -125,7 +125,7 @@
             @endforeach
         </select>
 
-        <div class="related-company-form-actions">
+        <div class="tssg-btn-row">
             <button type="button" class="related-company-add-btn" id="related-company-add-btn" disabled>
                 Add
             </button>

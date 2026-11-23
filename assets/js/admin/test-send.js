@@ -29,7 +29,7 @@
         }
 
         $btn.prop('disabled', true);
-        $label.text('Sending...');
+        window.TSSGAjax.busyLabel($label, 'Sending...');
         $msg.hide();
 
         TSSGAjax.post('tssg_test_send_template', {

@@ -1,0 +1,928 @@
+/*
+ * assets/css/admin/move.css
+ * Copyright (c) 2026 The Solo Software Group
+ *
+ * The Move from QuickBooks page and any card of it drawn elsewhere
+ * (MOVE.md): the cards beside the checklist, the tiles of the files
+ * uploaded, a card's file, progress, counts and questions, and the
+ * form that asks which list a file is. Sections, buttons and their
+ * rows, notices, the upload zone with its tile and its X, and the
+ * segmented toggle are core's; this sheet lays them out and adds what
+ * is the move's own. Loads after components.css and file-upload.css.
+ */
+
+/* -- Layout */
+
+.tssg-move-head {
+    margin: 0 0 12px;
+}
+
+.tssg-move-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+}
+
+.tssg-move-main {
+    min-width: 0;
+}
+
+.tssg-move-none {
+    color: var(--text-secondary);
+}
+
+/* From the tablet's long side up the checklist sits beside the cards
+   and stays in view while they scroll. */
+@media (min-width: 961px) {
+    .tssg-move-layout {
+        grid-template-columns: minmax(0, 1fr) 300px;
+        align-items: start;
+    }
+
+    .tssg-move-main {
+        grid-column: 1;
+        grid-row: 1;
+    }
+
+    .tssg-move-side {
+        grid-column: 2;
+        grid-row: 1;
+        position: sticky;
+        top: 56px;
+    }
+}
+
+/* -- The tiles under the zone
+   What became of each file dropped on the zone, a tile a file, said
+   where it was dropped: the sections are below the fold, on a phone
+   a long way below. The tile is the upload component's, on its grid
+   (.tssg-file-upload-queue): the ring while the file travels, then
+   the file's thumbnail with the X that takes it away, its name, one
+   line of where it stands and the way down to its section. The line
+   above the tiles says what is still to do. */
+
+.tssg-move-tiles-lead {
+    margin: 14px 0 0;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.5;
+    color: var(--navy);
+}
+
+.tssg-move-tiles-lead[hidden] {
+    display: none;
+}
+
+.tssg-move-tiles:not(:empty) {
+    margin-top: 12px;
+}
+
+/* A file's thumbnail is its kind, not its picture, so it is drawn
+   shorter than an uploaded photo's. */
+.tssg-move-tile .file-upload-tile__media {
+    height: 84px;
+}
+
+/* Past the upload itself the tile is the file's thumbnail: the scrim
+   and its ring belong to the journey, and to a failure. */
+.tssg-move-tile:not(.is-uploading):not(.is-error) .file-upload-tile__overlay {
+    display: none;
+}
+
+.tssg-move-tile .file-upload-tile__icon .dashicons {
+    color: var(--success);
+}
+
+/* A tile that only reports a failure shows the failure, not a file. */
+.tssg-move-tile.is-error .file-upload-tile__icon .dashicons {
+    visibility: hidden;
+}
+
+.tssg-move-tile .file-upload-tile__icon .dashicons-media-text {
+    color: var(--navy-mid);
+}
+
+/* The X that takes a file away, drawn as the upload component draws
+   its own (.file-preview-remove) and shown without a pointer over
+   it, since this page is used on a phone, where nothing hovers. It
+   is the move's own class: the upload component's script acts on
+   every button of its class on a page. */
+.tssg-move-tile-remove {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.95);
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+    transition: transform var(--t-slow), background var(--t-slow);
+}
+
+.tssg-move-tile-remove:hover {
+    background: var(--white);
+    transform: scale(1.12);
+}
+
+.tssg-move-tile-remove .dashicons {
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+    color: var(--error);
+}
+
+.tssg-move-tile-remove[hidden] {
+    display: none;
+}
+
+.tssg-move-tile-remove[disabled] {
+    opacity: 0.45;
+    cursor: default;
+    transform: none;
+}
+
+.tssg-move-tile-remove:focus-visible {
+    outline: 2px solid var(--navy-mid);
+    outline-offset: 2px;
+}
+
+/* The mark of a file that has been imported. */
+.tssg-move-tile-mark {
+    display: none;
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--success);
+    color: var(--white);
+    font-size: 20px;
+    line-height: 24px;
+    text-align: center;
+}
+
+.tssg-move-tile[data-state="done"] .tssg-move-tile-mark {
+    display: block;
+}
+
+.tssg-move-tile .file-upload-tile__info {
+    padding: 0;
+    text-align: center;
+}
+
+.tssg-move-tile .file-upload-tile__name {
+    font-size: 13px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.tssg-move-tile .file-upload-tile__status {
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.tssg-move-tile .file-upload-tile__status:empty {
+    display: none;
+}
+
+.tssg-move-tile[data-state="done"] .file-upload-tile__status {
+    color: var(--success);
+}
+
+.tssg-move-tile:is([data-state="queued"], [data-state="asking"], [data-state="stuck"], [data-state="partial"]) .file-upload-tile__status {
+    color: var(--warning-text);
+}
+
+.tssg-move-tile:is([data-state="refused"], [data-state="failed"]) .file-upload-tile__status {
+    color: var(--error-text);
+}
+
+.tssg-move-tile-go {
+    align-self: center;
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.tssg-move-tile-go[hidden] {
+    display: none;
+}
+
+/* -- Checklist */
+
+.tssg-move-checklist {
+    background: var(--white);
+    border: var(--border-card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-xs);
+    padding: 0 16px;
+}
+
+.tssg-move-checklist > summary {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 0;
+    cursor: pointer;
+    list-style: none;
+}
+
+.tssg-move-checklist > summary::-webkit-details-marker {
+    display: none;
+}
+
+.tssg-move-checklist-title {
+    font-family: var(--font-display);
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--navy);
+}
+
+.tssg-move-checklist-count {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.tssg-move-checklist-lead {
+    margin: 4px 0 6px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.tssg-move-reminders,
+.tssg-move-checks {
+    margin: 0 0 14px;
+    padding: 0;
+    list-style: none;
+}
+
+.tssg-move-reminders li {
+    margin: 0 0 8px;
+    padding-left: 14px;
+    border-left: 2px solid var(--gold);
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--text-primary);
+}
+
+.tssg-move-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 0;
+    padding: 7px 0;
+    border-top: 1px solid var(--smoke);
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--text-secondary);
+}
+
+.tssg-move-check:first-child {
+    border-top: 0;
+}
+
+.tssg-move-check-state {
+    flex: 0 0 16px;
+    width: 16px;
+    height: 16px;
+    margin-top: 1px;
+    border: 1.5px solid var(--control-border);
+    border-radius: var(--radius-pill);
+    box-sizing: border-box;
+}
+
+.tssg-move-check.is-complete {
+    color: var(--text-primary);
+}
+
+.tssg-move-check.is-complete .tssg-move-check-state {
+    border-color: var(--success);
+    background: var(--success);
+    box-shadow: inset 0 0 0 3px var(--white);
+}
+
+/* A row a card says is open for a reason has the reason under its
+   label, in the amber of a warning's words. */
+.tssg-move-check-note {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--warning-text);
+}
+
+.tssg-move-check-note[hidden] {
+    display: none;
+}
+
+/* -- A card */
+
+/* A card reached from a tile stops under the page's header and not
+   behind it. */
+.tssg-move-card {
+    scroll-margin-top: 72px;
+}
+
+/* A card's header is its name and where it stands, which is all a
+   folded card shows: the name, then the line under it. */
+.tssg-move-card > .section-header {
+    display: block;
+    margin-bottom: 0;
+}
+
+.tssg-move-card:not(.is-collapsed) > .section-header {
+    margin-bottom: 12px;
+}
+
+/* Folded cards stand closer together: they are a list to pick from. */
+.tssg-move-card.is-collapsed {
+    margin-bottom: 10px;
+}
+
+.tssg-move-card .section-title {
+    margin-bottom: 2px;
+}
+
+.tssg-move-standing {
+    margin: 0;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+/* What Works already holds of the list, under the line that says
+   where the file on the card stands. */
+.tssg-move-standing-before {
+    margin: 2px 0 0;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.tssg-move-standing-before[hidden] {
+    display: none;
+}
+
+/* A file chosen on a card that another card reads more surely: the
+   sentence, and the press that moves it there. */
+.tssg-move-looks {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: baseline;
+    gap: 4px 10px;
+    margin: 10px 0 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--warning-text);
+    text-align: center;
+}
+
+.tssg-move-looks[hidden] {
+    display: none;
+}
+
+.tssg-move-standing-panel:empty {
+    display: none;
+}
+
+.tssg-move-standing-panel {
+    margin: 0 0 12px;
+}
+
+.tssg-move-blocked {
+    margin: 0 0 10px;
+    color: var(--text-secondary);
+}
+
+.tssg-move-export {
+    margin: 0 0 12px;
+    font-size: 13px;
+}
+
+.tssg-move-export > summary {
+    cursor: pointer;
+    color: var(--navy-mid);
+}
+
+.tssg-move-export p {
+    margin: 6px 0 0;
+    color: var(--text-secondary);
+    line-height: 1.5;
+}
+
+/* A section's file: its tile, centered, and under it how the file
+   got here. With no file, the one button that puts a file straight
+   into this list, the same width in every section. */
+.tssg-move-onfile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.tssg-move-onfile[hidden],
+.tssg-move-choose[hidden] {
+    display: none;
+}
+
+.tssg-move-onfile .tssg-move-tile {
+    width: 180px;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.tssg-move-onfile-how {
+    margin: 8px 0 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.tssg-move-onfile-how:empty {
+    display: none;
+}
+
+.tssg-move-choose .tssg-btn-row {
+    margin-top: 0;
+}
+
+.tssg-move-choose .tssg-btn {
+    width: 320px;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+/* Another file waits for this section: which, and the swap. */
+.tssg-move-next {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: baseline;
+    gap: 4px 10px;
+    margin: 10px 0 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--warning-text);
+    text-align: center;
+}
+
+.tssg-move-next[hidden] {
+    display: none;
+}
+
+.tssg-move-progress {
+    margin: 12px 0 0;
+    font-size: 13px;
+    color: var(--text-secondary);
+    text-align: center;
+}
+
+/* Check and Import, one width and centered in core's button row,
+   with the line under them that says what each press does and what
+   Import is held for: read before a press, so it is set as words
+   and not as a footnote. */
+.tssg-move-actions {
+    margin: 14px 0 0;
+}
+
+.tssg-move-actions .tssg-btn-row {
+    margin-top: 0;
+}
+
+.tssg-move-found,
+.tssg-move-result {
+    margin: 14px 0 0;
+    padding: 14px 0 0;
+    border-top: 1px solid var(--smoke);
+}
+
+/* The display values above, and the button's own, outrank the
+   [hidden] attribute move.js shows and hides a card's parts by. */
+.tssg-move-actions[hidden],
+.tssg-move-card .tssg-btn[hidden],
+.tssg-move-card .tssg-link[hidden] {
+    display: none;
+}
+
+/* What rows wait for: the reason, then the rows that share it. */
+.tssg-move-wait-reason {
+    margin: 8px 0 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--warning-text);
+}
+
+/* -- What a pass found */
+
+.tssg-move-summary-lead {
+    margin: 0 0 10px;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+}
+
+.tssg-move-counts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0 0 12px;
+    padding: 0;
+    list-style: none;
+}
+
+.tssg-move-count {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: var(--radius);
+    background: var(--fog);
+}
+
+.tssg-move-count-figure {
+    display: block;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--navy);
+}
+
+.tssg-move-count-label {
+    display: block;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.tssg-move-count.is-none .tssg-move-count-figure {
+    color: var(--text-muted);
+    font-weight: 400;
+}
+
+.tssg-move-count--asked,
+.tssg-move-count--held {
+    background: var(--warning-pale);
+}
+
+.tssg-move-count--asked .tssg-move-count-label,
+.tssg-move-count--held .tssg-move-count-label {
+    color: var(--warning-text);
+}
+
+.tssg-move-count--errors {
+    background: var(--error-pale);
+}
+
+.tssg-move-count--errors .tssg-move-count-label {
+    color: var(--error-text);
+}
+
+@media (min-width: 641px) {
+    .tssg-move-counts {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+.tssg-move-report {
+    margin: 12px 0 0;
+}
+
+.tssg-move-report .field-hint {
+    display: block;
+    margin-top: 2px;
+}
+
+.tssg-move-again {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 0 0 12px;
+    font-size: 13px;
+    color: var(--text-primary);
+}
+
+/* -- A card's own panel
+   What an app's card draws under Check's counts and under a run's
+   result is its own view; these are the parts every such view is
+   made of, so no app keeps a copy: a note the person reads before
+   anything is written, a short list of names with the rest behind
+   Show all, a heading and its lead, a table with a control in its
+   last column, and core's row of buttons with its line under it. */
+
+.tssg-move-note {
+    margin: 0 0 12px;
+}
+
+.tssg-move-note p {
+    margin: 6px 0 0;
+}
+
+.tssg-move-names {
+    margin: 8px 0 0;
+    padding-left: 18px;
+    list-style: disc;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+}
+
+.tssg-move-names li {
+    margin: 0 0 2px;
+}
+
+.tssg-move-more {
+    margin: 4px 0 0;
+    font-size: 13px;
+}
+
+.tssg-move-more > summary {
+    cursor: pointer;
+    color: var(--navy-mid);
+}
+
+.tssg-move-heading {
+    margin: 0 0 4px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--navy);
+}
+
+.tssg-move-lead {
+    margin: 0 0 10px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+}
+
+.tssg-move-block {
+    margin: 0 0 14px;
+}
+
+/* A table inside a card's panel is read and answered, never opened:
+   its rows are no links, and a row is as tall as what it says. */
+.tssg-list-table.tssg-move-table tbody tr {
+    height: auto;
+    max-height: none;
+    cursor: default;
+}
+
+.tssg-list-table.tssg-move-table tbody tr:hover {
+    background: transparent;
+}
+
+.tssg-list-table.tssg-move-table td {
+    max-height: none;
+}
+
+/* One control that sets every row of the table under it. Its
+   select is as wide as its field and no wider, whatever the longest
+   answer in it. */
+.tssg-move-set-all {
+    max-width: 320px;
+    margin: 0 0 10px;
+}
+
+.tssg-move-set-all select {
+    width: 100%;
+    max-width: 100%;
+}
+
+.tssg-move-choices select {
+    max-width: 100%;
+}
+
+/* As a table, the choice's column holds a control and not a value:
+   it is wide enough for the longest answer to clear the arrow, and
+   is let out of the width a list clamps a cell to. */
+@media (min-width: 783px) {
+    .tssg-list-table.tssg-move-choices :is(th, td).column-choice {
+        width: 240px;
+        max-width: none;
+        overflow: visible;
+    }
+
+    .tssg-list-table.tssg-move-choices td.column-choice select {
+        width: 100%;
+    }
+}
+
+/* On a phone a row is a card, and its choice is a control: the cell
+   is a row of its label and the select, which takes what is left of
+   the line. */
+@media (max-width: 782px) {
+    .tssg-list-table.tssg-move-choices tbody td.column-choice {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding-top: 4px;
+    }
+
+    .tssg-list-table.tssg-move-choices tbody td.column-choice select {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    /* The label keeps its line: the select gives way, not the word. */
+    .tssg-list-table.tssg-move-choices tbody td.column-choice::before {
+        flex: none;
+        white-space: nowrap;
+    }
+}
+
+/* A panel's action is a button in core's button row (.tssg-btn-row)
+   with the line that explains it under it (.tssg-btn-row-hint). A
+   row inside a panel keeps the panel's rhythm. */
+.tssg-move-found .tssg-btn-row,
+.tssg-move-result .tssg-btn-row,
+.tssg-move-standing-panel .tssg-btn-row {
+    margin-top: 10px;
+}
+
+.tssg-move-found .tssg-btn-row-hint,
+.tssg-move-result .tssg-btn-row-hint,
+.tssg-move-standing-panel .tssg-btn-row-hint {
+    margin-bottom: 12px;
+}
+
+/* -- Questions */
+
+.tssg-move-questions {
+    margin: 0 0 12px;
+}
+
+.tssg-move-questions-lead {
+    margin: 0 0 8px;
+    font-weight: 600;
+    color: var(--warning-text);
+}
+
+/* Every question answered: the line stops asking. */
+.tssg-move-questions-lead.is-settled {
+    color: var(--text-secondary);
+}
+
+.tssg-move-question {
+    margin: 0 0 10px;
+    padding: 12px;
+    border: var(--border-card);
+    border-radius: var(--radius);
+}
+
+.tssg-move-question-text {
+    margin: 0 0 8px;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+}
+
+.tssg-move-question-details {
+    display: grid;
+    gap: 4px;
+    margin: 0 0 10px;
+    font-size: 13px;
+}
+
+.tssg-move-question-details > div {
+    display: grid;
+    grid-template-columns: 110px minmax(0, 1fr);
+    gap: 8px;
+}
+
+.tssg-move-question-details dt {
+    color: var(--text-muted);
+}
+
+.tssg-move-question-details dd {
+    margin: 0;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+}
+
+/* -- Which list is this? */
+
+.tssg-move-asks {
+    margin: 12px 0 0;
+}
+
+.tssg-move-ask {
+    margin: 0 0 10px;
+    padding: 12px;
+    border: 1px solid var(--warning);
+    border-radius: var(--radius);
+    background: var(--warning-pale);
+}
+
+.tssg-move-ask-here .tssg-move-ask {
+    margin-top: 12px;
+}
+
+.tssg-move-ask-file {
+    margin: 0 0 10px;
+    overflow-wrap: anywhere;
+}
+
+.tssg-move-ask-rows {
+    margin-left: 6px;
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+
+/* Why the file is being asked about, before the question itself. */
+.tssg-move-ask-why {
+    margin: 0 0 10px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-primary);
+}
+
+.tssg-move-ask-list .field-hint {
+    display: block;
+    margin-top: 4px;
+}
+
+.tssg-move-ask-list .field-hint[hidden] {
+    display: none;
+}
+
+/* Read this file with AI, where the build carries it: the button
+   with its two lines, and under it what the assistant read. */
+.tssg-move-read {
+    margin: 12px 0 0;
+}
+
+
+.tssg-move-read .tssg-ai-spend {
+    display: block;
+}
+
+.tssg-move-read-said {
+    margin: 10px 0 0;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.5;
+    color: var(--text-primary);
+}
+
+.tssg-move-read-said.is-error {
+    color: var(--warning-text);
+}
+
+.tssg-move-ask-columns {
+    margin: 12px 0 0;
+}
+
+.tssg-move-columns {
+    display: grid;
+    gap: 8px;
+    margin: 8px 0;
+}
+
+.tssg-move-column {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    padding: 8px 10px;
+    border-radius: var(--radius);
+    background: var(--white);
+}
+
+.tssg-move-column-header {
+    display: block;
+    font-weight: 600;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+}
+
+.tssg-move-column-sample {
+    display: block;
+    font-size: 12px;
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+}
+
+.tssg-move-column select {
+    width: 100%;
+    max-width: none;
+}
+
+@media (min-width: 641px) {
+    .tssg-move-column {
+        grid-template-columns: minmax(0, 1fr) 240px;
+        align-items: center;
+        gap: 12px;
+    }
+}
+
+/* The form's buttons stand in core's button row. */
+.tssg-move-ask-move {
+    margin: 0 0 12px;
+}
+
+.tssg-move-ask-actions {
+    margin-top: 14px;
+}

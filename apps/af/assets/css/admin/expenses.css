@@ -1,0 +1,835 @@
+/*
+ * assets/css/admin/expenses.css
+ * Copyright (c) 2026 The Solo Software Group
+ *
+ * The Expenses module's screens (modules/expenses.md 4): the Expenses
+ * page's three tabs and their rows, the expense, bill and trip editors
+ * and their modals, and the panels. Draws on the tokens of admin.css,
+ * the list framework's classes in list.css and the stat strip's;
+ * nothing here names a colour that has a token.
+ */
+
+/* -- The Expenses page */
+
+.tssg-expense-name {
+    font-weight: 600;
+}
+
+/* The receipt dot: a receipt is on file for this expense. */
+.tssg-expense-receipt {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-left: 6px;
+    border-radius: 50%;
+    background: var(--teal);
+    vertical-align: middle;
+}
+
+.tssg-badge.tssg-badge-draft {
+    background: var(--smoke);
+    color: var(--text-secondary);
+    margin-left: 6px;
+}
+
+/* A bill's status, in the tones a bill moves through. */
+.tssg-badge.tssg-badge-bill-open    { background: var(--gold-pale); color: var(--gold-text); }
+.tssg-badge.tssg-badge-bill-partial { background: var(--tint-teal); color: var(--teal-text); }
+.tssg-badge.tssg-badge-bill-paid    { background: var(--teal-pale); color: var(--teal-text); }
+.tssg-badge.tssg-badge-bill-void    { background: var(--fog); color: var(--text-muted); }
+
+.tssg-expenses .column-due_date.is-overdue {
+    color: var(--error-text);
+    font-weight: 600;
+}
+
+/* The Mileage tab's strip sits above the search box. */
+.tssg-expenses-strip {
+    margin: 4px 0 12px;
+}
+
+/* -- The editors */
+
+/* A document's cards start open: one or two small forms, not a list
+   to scan. */
+.tssg-document-line .tssg-line-item__body {
+    display: block;
+}
+
+.tssg-document-line .tssg-line-item__body.is-collapsed {
+    display: none;
+}
+
+/* The total under the cards, in the invoice totals' voice. */
+.tssg-document-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--smoke);
+    font-size: 15px;
+}
+
+.tssg-document-total-label {
+    color: var(--text-secondary);
+    font-weight: 600;
+}
+
+.tssg-document-total-value {
+    font-size: 20px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+/* A bill line's Add job link, a plain link under the description. */
+.tssg-document-line-job-link {
+    background: none;
+    border: 0;
+    padding: 0;
+    margin: 0 0 8px;
+    cursor: pointer;
+    font: inherit;
+    color: var(--navy-mid);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.tssg-books-date-hint.is-error {
+    color: var(--error-text);
+}
+
+.tssg-expense-paid-from-note {
+    display: block;
+    margin-top: 4px;
+}
+
+/* A hint told to hide leaves, whatever display the hint class sets. */
+.tssg-books-date-hint[hidden],
+.tssg-trip-each-way[hidden],
+.tssg-trip-rate[hidden],
+.tssg-expense-paid-from-note[hidden],
+#tssg-books-payment-remainder[hidden],
+#tssg-books-credit-balance[hidden],
+#tssg-bill-due-warning[hidden] {
+    display: none;
+}
+
+.tssg-trip-rate.is-error {
+    color: var(--error-text);
+}
+
+/* The Repeat section (round D): the switch, the fields under it and
+   the hint beside Skip. */
+.tssg-recurring__switch {
+    margin-bottom: 12px;
+}
+
+.tssg-recurring__days {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.tssg-recurring__review {
+    margin-top: 8px;
+}
+
+.tssg-recurring__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    margin-top: 12px;
+}
+
+.tssg-recurring__note {
+    margin: 0 0 12px;
+    color: var(--text-secondary);
+}
+
+#tssg-recurring-hint.is-error {
+    color: var(--error-text);
+}
+
+#tssg-recurring-body[hidden],
+#tssg-recurring-days-wrap[hidden] {
+    display: none;
+}
+
+/* -- The bill editor */
+
+.tssg-bill-status {
+    margin: 0 0 10px;
+}
+
+/* The tax input sits in its totals row like the invoice's. */
+.tssg-bill-totals .tssg-totals-input-wrap {
+    max-width: 170px;
+}
+
+.tssg-bill-totals .tssg-amount-field {
+    margin: 0;
+}
+
+/* The balance pinned on a phone; desktop reads the grid. */
+.tssg-bill-balance-bar {
+    display: none;
+}
+
+/* The Payments and credits panel's lines (the vendor page's). */
+.tssg-bill-line {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 2px 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--smoke);
+    font-size: 13px;
+}
+
+.tssg-bill-line:last-child {
+    border-bottom: 0;
+}
+
+.tssg-bill-line-ref {
+    font-weight: 600;
+    color: var(--navy);
+}
+
+.tssg-bill-line-date {
+    color: var(--text-muted);
+    font-size: 12px;
+    text-align: right;
+}
+
+.tssg-bill-line-amount {
+    grid-column: 1 / -1;
+    font-variant-numeric: tabular-nums;
+}
+
+.tssg-bill-line-desc {
+    grid-column: 1 / -1;
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+.tssg-bill-line .tssg-bill-void-btn {
+    grid-column: 1 / -1;
+    justify-self: start;
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    font: inherit;
+    font-size: 12px;
+    color: var(--error-text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.tssg-bill-apply-heading {
+    margin: 12px 0 2px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.tssg-bill-line.tssg-bill-apply {
+    align-items: center;
+}
+
+.tssg-bill-line.tssg-bill-apply .tssg-bill-line-ref {
+    font-weight: 500;
+}
+
+/* -- The modals: the payment, credit and void fields */
+
+.tssg-expenses-modal-field {
+    margin-top: 12px;
+}
+
+.tssg-expenses-modal-field label,
+.tssg-expenses-modal-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 4px;
+}
+
+.tssg-expenses-modal .form-row {
+    display: flex;
+    gap: 12px;
+}
+
+.tssg-expenses-modal .form-col {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.tssg-expenses-amount-wrap {
+    display: flex;
+    align-items: center;
+    border: 1.5px solid var(--control-border);
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.tssg-expenses-amount-symbol {
+    padding: 8px 10px;
+    background: var(--fog);
+    color: var(--text-secondary);
+    font-weight: 600;
+    border-right: 1px solid var(--smoke);
+}
+
+.tssg-expenses-amount-wrap input.widefat {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.tssg-expenses-amount-wrap:focus-within {
+    border-color: var(--teal);
+}
+
+.tssg-payment-bills {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.tssg-payment-bill {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 13px;
+}
+
+.tssg-payment-bill-name {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.tssg-payment-bill-amount {
+    width: 110px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+#tssg-books-payment-remainder {
+    display: block;
+    margin-top: 6px;
+}
+
+#tssg-books-payment-remainder.is-error {
+    color: var(--error-text);
+}
+
+/* -- Phone */
+
+@media (max-width: 782px) {
+    /* The lists are core's cards on a phone (list.css, Cards on a
+       phone); each row component says where its cells sit. */
+
+    /* The total stays in view while the cards scroll (the journal's
+       pinned totals bar). */
+    .tssg-document-total {
+        position: sticky;
+        bottom: 0;
+        z-index: 5;
+        margin: 12px -20px -15px;
+        padding: 10px 20px calc(10px + env(safe-area-inset-bottom, 0px));
+        background: var(--white);
+        border-top: 1px solid var(--smoke);
+    }
+
+    /* The bill's balance stays in view while the form scrolls. */
+    .tssg-bill-balance-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        position: sticky;
+        bottom: 0;
+        z-index: 5;
+        margin: 12px -20px -15px;
+        padding: 10px 20px calc(10px + env(safe-area-inset-bottom, 0px));
+        background: var(--white);
+        border-top: 1px solid var(--smoke);
+        font-size: 15px;
+    }
+
+    .tssg-bill-balance-bar strong {
+        font-size: 20px;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .tssg-expenses-modal .form-row {
+        flex-direction: column;
+        gap: 0;
+    }
+
+    /* The strip stays in view while the trips scroll, under the
+       admin bar. */
+    .tssg-expenses-strip {
+        position: sticky;
+        top: 46px;
+        z-index: 4;
+        margin: 0 -12px 12px;
+        padding: 8px 12px;
+        background: var(--white);
+    }
+}
+
+/* -- The Accounting tab: Mileage rates (modules/expenses.md 13) */
+
+.tssg-mileage-rates-wrapper {
+    margin-bottom: 12px;
+}
+
+.tssg-mileage-rates-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.tssg-mileage-rates-table th,
+.tssg-mileage-rates-table td {
+    padding: 8px;
+    border-bottom: 1px solid var(--smoke);
+    text-align: left;
+    vertical-align: middle;
+}
+
+.tssg-mileage-rates-table th {
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.tssg-mileage-rates-table .text-right {
+    text-align: right;
+}
+
+.tssg-mileage-rate-add {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: flex-end;
+}
+
+.tssg-mileage-rate-add .field {
+    margin: 0;
+}
+
+.tssg-mileage-rate-add .field-label {
+    display: block;
+    margin-bottom: 4px;
+}
+
+.tssg-mileage-rate-add input[type="number"],
+.tssg-mileage-rate-add input[type="text"] {
+    width: 110px;
+}
+
+.tssg-mileage-rate-feedback {
+    flex-basis: 100%;
+}
+
+.tssg-mileage-rate-feedback.is-error {
+    color: var(--error-text);
+}
+
+.tssg-mileage-rate-feedback[hidden] {
+    display: none;
+}
+
+@media (max-width: 782px) {
+    .tssg-mileage-rate-add .field {
+        flex: 1 1 40%;
+    }
+
+    .tssg-mileage-rate-add input[type="number"],
+    .tssg-mileage-rate-add input[type="text"],
+    .tssg-mileage-rate-add input[type="date"] {
+        width: 100%;
+    }
+
+    .tssg-mileage-rate-add-action {
+        flex-basis: 100%;
+    }
+}
+
+/* -- The Receipts worklist (modules/expenses.md 4, round C): the
+      sender and the inbox's notes under the title, the status chips,
+      and the row's moves in their own column. */
+
+.tssg-receipt-sender,
+.tssg-receipt-note {
+    display: block;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+/* A note says why a receipt waits (held unread, attachments not
+   kept), so it wraps in its cell and is never cut to an ellipsis. */
+.tssg-receipt-note {
+    font-style: italic;
+    white-space: normal;
+}
+
+/* Four moves stand on a held receipt (Open, Read now, Ignore, Block
+   sender); they wrap to a second line where the column is narrow,
+   where one line cut the last of them off at a desk. */
+.tssg-list-table td.tssg-receipt-actions {
+    white-space: normal;
+}
+
+.tssg-receipt-actions .tssg-link {
+    margin-left: 10px;
+    font-size: 12px;
+}
+
+.tssg-badge-receipt-new     { background: var(--gold-pale); color: var(--gold-text); }
+.tssg-badge-receipt-drafted { background: var(--navy-pale); color: var(--navy-mid); }
+.tssg-badge-receipt-done    { background: var(--teal-pale); color: var(--teal-text); }
+.tssg-badge-receipt-ignored { background: var(--smoke); color: var(--slate); }
+
+.tssg-receipt-row.is-ignored .tssg-expense-name,
+.tssg-receipt-row.is-done .tssg-expense-name {
+    font-weight: 500;
+    color: var(--text-muted);
+}
+
+.tssg-receipt-capture {
+    display: none;
+}
+
+/* The Accounting tab's webhook URL and its Copy. */
+.tssg-inbox-url {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.tssg-inbox-url input {
+    flex: 1 1 auto;
+}
+
+.tssg-inbox-ai-note {
+    margin-top: 12px;
+}
+
+/* The Posting panel's Post now, under the note. */
+.tssg-posting-post-now {
+    margin-top: 8px;
+}
+
+/* -- The At a glance row on the dashboard (modules/expenses.md 10):
+      three figures on the widgets' shelf, each a link to its list. */
+
+.tssg-books-glance {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    width: 100%;
+    box-sizing: border-box;
+    margin-bottom: 32px;
+}
+
+.tssg-books-glance__tile {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    padding: 16px 20px;
+    background: var(--white);
+    border: 1.5px solid var(--smoke);
+    border-radius: var(--radius);
+    color: var(--text-primary);
+    text-decoration: none;
+}
+
+.tssg-books-glance__tile:hover .tssg-books-glance__label,
+.tssg-books-glance__tile:focus .tssg-books-glance__label {
+    color: var(--navy-mid);
+    text-decoration: underline;
+}
+
+.tssg-books-glance__label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+.tssg-books-glance__value {
+    font-family: var(--font-display);
+    font-size: 24px;
+    font-weight: 600;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tssg-books-glance__tile.is-teal .tssg-books-glance__value    { color: var(--teal-text); }
+.tssg-books-glance__tile.is-gold .tssg-books-glance__value    { color: var(--gold-text); }
+.tssg-books-glance__tile.is-warning .tssg-books-glance__value { color: var(--warning-text); }
+.tssg-books-glance__tile.is-quiet .tssg-books-glance__value   { color: var(--text-muted); }
+
+.tssg-books-glance__sub {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+/* -- The Receipts to review card on the dashboard (modules/expenses.md
+      10, round C): the Bills due panel's card, one line with the count. */
+
+.tssg-receipts-card {
+    width: 100%;
+    box-sizing: border-box;
+    margin-bottom: 32px;
+    background: var(--white);
+    border: 1.5px solid var(--smoke);
+    border-radius: var(--radius);
+}
+
+.tssg-receipts-card__link {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 20px;
+    color: var(--text-primary);
+    text-decoration: none;
+}
+
+.tssg-receipts-card__link:hover .tssg-receipts-card__heading,
+.tssg-receipts-card__link:focus .tssg-receipts-card__heading {
+    color: var(--navy-mid);
+    text-decoration: underline;
+}
+
+.tssg-receipts-card__count {
+    min-width: 44px;
+    padding: 6px 10px;
+    border-radius: var(--radius);
+    background: var(--gold-pale);
+    color: var(--gold-text);
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 600;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.tssg-receipts-card__text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.tssg-receipts-card__heading {
+    font-weight: 600;
+    color: var(--navy);
+}
+
+.tssg-receipts-card__sub {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.tssg-receipts-card__arrow {
+    color: var(--text-faint);
+}
+
+/* -- The Bills due panel on the dashboard (modules/expenses.md 10):
+      the feedback widget's card (dashboard.css), a short list in it. */
+
+.tssg-bills-due {
+    width: 100%;
+    box-sizing: border-box;
+    margin-bottom: 32px;
+    padding: 20px;
+    background: var(--white);
+    border: 1.5px solid var(--smoke);
+    border-radius: var(--radius);
+    text-align: left;
+}
+
+.tssg-bills-due__header {
+    margin-bottom: 12px;
+}
+
+.tssg-bills-due__heading {
+    margin: 0 0 4px !important;
+    padding: 0 !important;
+    border: none !important;
+    font-family: var(--font-display) !important;
+    font-size: 22px !important;
+    font-style: italic;
+    font-weight: 600 !important;
+    color: var(--navy);
+}
+
+.tssg-bills-due__subheading {
+    margin: 0;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+/* A group's name over its rows, its total at the far end: Overdue
+   in the danger tone, the next fourteen days in the label's own. */
+.tssg-bills-due__group {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 14px 0 0 !important;
+    padding: 0 0 6px !important;
+    border: none !important;
+    font-family: var(--font-ui) !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+}
+
+.tssg-bills-due__group.is-late {
+    color: var(--error-text);
+}
+
+.tssg-bills-due__group-total {
+    font-size: 13px;
+    letter-spacing: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+.tssg-bills-due__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.tssg-bills-due__more {
+    margin: 0;
+    padding: 8px 0 2px;
+    border-top: 1px solid var(--smoke);
+    font-size: 12px;
+}
+
+.tssg-bills-due__row {
+    margin: 0;
+    border-top: 1px solid var(--smoke);
+}
+
+/* A row is one link. It names its colour as --tssg-fg so wp-admin's
+   hover and focus recolour, which core answers with that token or
+   else with gold, leaves the row's words as they are: a row that
+   kept focus after a tap otherwise stood gold among the rest. */
+.tssg-bills-due__link {
+    --tssg-fg: var(--text-primary);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+        "vendor balance"
+        "reference due";
+    gap: 2px 12px;
+    padding: 10px 0;
+    color: var(--tssg-fg);
+    text-decoration: none;
+}
+
+.tssg-bills-due__link:hover .tssg-bills-due__vendor,
+.tssg-bills-due__link:focus .tssg-bills-due__vendor {
+    color: var(--navy-mid);
+    text-decoration: underline;
+}
+
+.tssg-bills-due__vendor {
+    grid-area: vendor;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tssg-bills-due__reference {
+    grid-area: reference;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.tssg-bills-due__due {
+    grid-area: due;
+    justify-self: end;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.tssg-bills-due__row.is-today .tssg-bills-due__due {
+    color: var(--warning-text);
+    font-weight: 600;
+}
+
+.tssg-bills-due__row.is-late .tssg-bills-due__due {
+    color: var(--error-text);
+    font-weight: 600;
+}
+
+.tssg-bills-due__balance {
+    grid-area: balance;
+    justify-self: end;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+}
+
+.tssg-bills-due__footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px 16px;
+    margin-top: 4px;
+    padding-top: 12px;
+    border-top: 1px solid var(--smoke);
+}
+
+.tssg-bills-due__total {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+}
+
+.tssg-bills-due__total strong {
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+    color: var(--navy);
+}
+
+.tssg-bills-due__all {
+    font-size: 13px;
+}
+
+@media (min-width: 783px) {
+    .tssg-bills-due__link {
+        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto auto;
+        grid-template-areas: "vendor reference due balance";
+        align-items: baseline;
+        gap: 12px;
+    }
+
+    .tssg-bills-due__due {
+        justify-self: start;
+    }
+}

@@ -18,11 +18,25 @@ use TSSG\Works\Components\HasValidationError;
  * to choose from, so a picker can explain why it is empty rather
  * than leaving the user to guess.
  *
- * addNewOptions puts one or more create links at the head of the
- * combobox list, for a picker whose target does not exist yet. Each
- * is ['label' => string, 'url' => string], and the controller bakes
- * the return trip into the url. Distinct from creatable, which
- * captures a free-text value rather than opening another record.
+ * addNewOptions adds one or more create rows to the combobox list,
+ * at its head until a term is typed and after the matches from then
+ * on, for a picker whose target does not exist yet. Each
+ * is ['label' => string, 'url' => string], a link the controller bakes
+ * the return trip into, or ['label' => string, 'event' => string], a
+ * row that triggers tssg:searchable-add-new with that key on the
+ * select, for a picker that creates in a modal on the same page and
+ * answers with TSSGSearchable.addOption(). Distinct from creatable,
+ * which captures a free-text value rather than opening another record.
+ *
+ * An option whose text is an array is a group: its key is the
+ * heading and the array its options (value => text), drawn as an
+ * optgroup, which a native select shows as a heading and the
+ * combobox as a heading row above the group's matches.
+ *
+ * remoteAction names an admin AJAX action the combobox posts {term}
+ * to as the user types, answered with options: [{value, label}]; the
+ * rendered options then hold only the chosen value, which survives
+ * every search (searchable-select.js, Remote source).
  */
 class Select extends Component
 {
@@ -40,6 +54,8 @@ class Select extends Component
     public bool    $autosave;
     public ?string $emptyText;
     public array   $addNewOptions;
+    public ?string $remoteAction;
+    public int     $remoteMin;
 
     public function __construct(
         mixed   $model,
@@ -53,7 +69,9 @@ class Select extends Component
         bool    $disabled   = false,
         bool    $autosave   = true,
         ?string $emptyText  = null,
-        array   $addNewOptions = []
+        array   $addNewOptions = [],
+        ?string $remoteAction  = null,
+        int     $remoteMin     = 2
     ) {
         $this->model      = $model;
         $this->name       = $name;
@@ -63,13 +81,15 @@ class Select extends Component
             );
         $this->options    = $options;
         $this->header     = $header;
-        $this->searchable = $searchable;
+        $this->searchable = $searchable || $remoteAction !== null;
         $this->hint       = $hint;
         $this->creatable  = $creatable;
         $this->disabled   = $disabled;
         $this->autosave   = $autosave;
         $this->emptyText  = $emptyText;
         $this->addNewOptions = $addNewOptions;
+        $this->remoteAction  = $remoteAction;
+        $this->remoteMin     = max(1, $remoteMin);
         $this->baseWrapperClass =
             'field select-field';
         $this->baseInputClass =

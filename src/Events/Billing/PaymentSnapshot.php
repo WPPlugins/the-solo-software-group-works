@@ -9,7 +9,10 @@ defined('ABSPATH') || exit;
 /**
  * A payment or a refund against an invoice. The amount is signed:
  * a refund is negative. refundKind and creditNoteReference are set
- * on a refund only, and stripeRefundId when Stripe made it.
+ * on a refund only, and stripeRefundId when Stripe made it. The
+ * invoice reference is in the fingerprint (5 November 2026, before
+ * any customer site had a ledger): a payment consolidation moves to
+ * another invoice posts again against it (PaymentTransferred).
  */
 final class PaymentSnapshot extends AbstractSnapshot
 {
@@ -34,6 +37,7 @@ final class PaymentSnapshot extends AbstractSnapshot
     public function fingerprint(): array
     {
         return [
+            'invoice_reference'     => $this->invoiceReference,
             'amount'                => $this->amount,
             'method'                => $this->method,
             'status'                => $this->status,

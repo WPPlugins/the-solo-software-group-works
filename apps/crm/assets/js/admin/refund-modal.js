@@ -171,7 +171,7 @@ jQuery(function ($) {
             confirmLabel: 'Approve',
             confirmClass: 'tssg-modal-btn-primary',
         }, function () {
-            $btn.prop('disabled', true).text('Processing...');
+            window.TSSGAjax.busyLabel($btn.prop('disabled', true), 'Processing...');
             TSSGAjax.post('tssg_invoice_approve_refund', {
                 payment_id:  paymentId,
                 skip_stripe: skipStripe,
@@ -198,7 +198,7 @@ jQuery(function ($) {
             confirmLabel: 'Deny',
             confirmClass: 'tssg-modal-btn-danger',
         }, function () {
-            $btn.prop('disabled', true).text('Processing...');
+            window.TSSGAjax.busyLabel($btn.prop('disabled', true), 'Processing...');
             TSSGAjax.post('tssg_invoice_deny_refund', {
                 payment_id:    paymentId,
                 denial_reason: reason,

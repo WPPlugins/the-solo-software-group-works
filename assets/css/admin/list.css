@@ -38,12 +38,53 @@
     color: var(--text-secondary);
     border-bottom: 1px solid var(--smoke);
     white-space: nowrap;
-    cursor: pointer;
     user-select: none;
+}
+
+/* Only a heading that sorts takes the pointer: a computed column
+   such as Last Used, and every heading of a report, does nothing
+   on a click and should not promise to. */
+.tssg-list-table thead th.sortable {
+    cursor: pointer;
 }
 
 .tssg-list-table thead th.sortable:hover {
     background: var(--smoke);
+}
+
+/* A heading that sorts is a stop for Tab (paginated-search.js). Its
+   ring sits inside the cell, so the phone's scrolling strip of chips
+   cannot cut it. */
+.tssg-list-table thead th.sortable:focus-visible {
+    outline: 2px solid var(--navy-mid);
+    outline-offset: -2px;
+}
+
+/* -- Select all
+   The head's box, with its own words: read out at every width and
+   kept off screen at a desk, where the box in the head's first cell
+   is the convention. A phone shows them (Cards on a phone, below).
+   wp-admin stretches any label in a check column over its cell,
+   absolutely placed, so the rule restates the label's own box one
+   class heavier. */
+.tssg-list-table .check-column .tssg-select-all {
+    position: static;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    width: auto;
+    height: auto;
+    margin: 0;
+    cursor: pointer;
+}
+
+.tssg-select-all__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
 .tssg-list-table .sort-arrow {
@@ -67,8 +108,23 @@
     background: var(--fog);
 }
 
+/* A row that opens a record is a stop for Tab (paginated-search.js,
+   and Books' ledger.js for the chart's groups). Its ring sits inside
+   the row, on a desk's table row and a phone's card alike. */
+.tssg-list-table tbody tr[tabindex]:focus-visible {
+    outline: 2px solid var(--navy-mid);
+    outline-offset: -2px;
+}
+
 .tssg-list-table tbody tr:not(:last-child) {
     border-bottom: 1px solid var(--smoke);
+}
+
+/* A row a search narrowed away in place (a list read whole, like the
+   Taxes page's Rates tab) stays hidden, as a card too. */
+.tssg-list-table tbody tr[hidden],
+.tssg-list-table.tssg-list-table--cards tbody tr[hidden] {
+    display: none;
 }
 
 .tssg-list-table td,
@@ -85,13 +141,29 @@
     color: var(--text-primary);
 }
 
-.tssg-list-table .column-title {
+/* The name leads a row at the left, in the weight a list is scanned
+   by, on every list: the cell RecordList::cardClasses() or a row
+   template marks column-primary, and its header with it. */
+.tssg-list-table .column-title,
+.tssg-list-table .column-primary {
     text-align: left;
+}
+
+.tssg-list-table tbody td.column-primary {
+    font-weight: 600;
 }
 
 .tssg-list-table .check-column {
     width: 40px;
     max-width: none;
+}
+
+/* A list the person only reads (ListDisplay::readOnly()): its records
+   belong to an app they do not hold, so there is nothing to select
+   them for. */
+.tssg-list-table.tssg-list-table--cards.tssg-list-table--readonly :is(th, td).check-column,
+.tssg-list-table.tssg-list-table--cards.tssg-list-table--readonly :is(th, td).column-delete {
+    display: none;
 }
 
 .tssg-list-table .column-delete {
@@ -117,9 +189,16 @@
 }
 
 .tssg-list-table .no-items .tssg-empty-add {
-    display: block;
+    display: flex;
+    width: fit-content;
     margin: 12px auto 0;
     font-style: normal;
+}
+
+/* The display above would outrank the hidden attribute, and the
+   button waits hidden until the script finds an Add New to open. */
+.tssg-list-table .no-items .tssg-empty-add[hidden] {
+    display: none;
 }
 
 /* -- Row actions */
@@ -258,6 +337,86 @@
     border-color: var(--navy-mid);
     outline: none;
     box-shadow: var(--shadow-focus);
+}
+
+/* -- The show select (x-tssg.show-select): a page's own choice of
+      what it shows, a year, drawn as a filter is and sized to what
+      it holds, on a phone too. */
+
+.tssg-show-select {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    margin: 0;
+}
+
+.tssg-show-select .filter-dropdown {
+    width: auto;
+}
+
+.tssg-show-select .filter-select {
+    width: auto;
+    min-width: 120px;
+    font-variant-numeric: tabular-nums;
+}
+
+/* -- A held first column (x-tssg.report-table, LISTS.md). A table
+      that stays a table on a phone: the first cell of every row
+      stays in view while the rest scrolls sideways inside the
+      wrapper. The table gives up its own clipping, which would make
+      it the cells' scroll box, and the wrapper takes the rounding
+      and the shadow. Never combined with --cards. The wrapper scrolls
+      at every width: a list's wrapper stops scrolling at desk width,
+      where its cells are cut to fit, but a held table shows every
+      cell whole and a wide one would push the page sideways. */
+
+.tssg-list-table-wrapper:has(> .tssg-list-table--held) {
+    overflow-x: auto;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    background: var(--white);
+}
+
+/* The wrapper is the scroller, and on a phone nothing said so but a
+   heading cut in half. It takes the strips' hint: a fade at its right
+   edge while columns wait off screen, gone at the end of the range.
+   paginated-search.js sets is-scroll-more, so a page without the
+   script, and a table that fits, shows no fade. */
+.tssg-list-table-wrapper.is-scroll-more:has(> .tssg-list-table--held) {
+    -webkit-mask-image: linear-gradient(to right,
+        #000 0, #000 calc(100% - 28px), transparent 100%);
+    mask-image: linear-gradient(to right,
+        #000 0, #000 calc(100% - 28px), transparent 100%);
+}
+
+@media print {
+    .tssg-list-table-wrapper.is-scroll-more:has(> .tssg-list-table--held) {
+        -webkit-mask-image: none;
+        mask-image: none;
+    }
+}
+
+.tssg-list-table--held {
+    overflow: visible;
+    box-shadow: none;
+    border-radius: 0;
+}
+
+.tssg-list-table--held th:first-child,
+.tssg-list-table--held td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--white);
+    box-shadow: 1px 0 0 var(--smoke);
+}
+
+.tssg-list-table--held thead th:first-child {
+    background: var(--fog);
+}
+
+.tssg-list-table--held tbody tr:hover td:first-child {
+    background: var(--fog);
 }
 
 /* -- Filters - modern interface
@@ -446,20 +605,28 @@
 }
 
 .tssg-view-tab-link {
+    --tssg-shape: var(--radius-pill);
+    --tssg-fg: var(--navy-mid);
     display: inline-flex;
     align-items: center;
     gap: 4px;
     padding: 3px 8px;
-    border-radius: var(--radius-pill);
+    border: 0;
+    border-radius: var(--tssg-shape);
+    background: transparent;
+    font: inherit;
     font-size: 13px;
-    color: var(--navy-mid);
+    line-height: 1.4;
+    color: var(--tssg-fg);
     text-decoration: none;
+    cursor: pointer;
     transition: background var(--t-base);
 }
 
 .tssg-view-tab-link:hover,
 .tssg-view-tab-link:active {
-    color: var(--navy);
+    --tssg-fg: var(--navy);
+    color: var(--tssg-fg);
     background: var(--tint-gold);
     text-decoration: none;
 }
@@ -471,27 +638,35 @@
 }
 
 .tssg-view-tab {
+    --tssg-shape: var(--radius-pill);
+    --tssg-fg: var(--navy-mid);
     display: inline-flex;
     align-items: center;
     gap: 4px;
+    font: inherit;
     font-size: 13px;
-    color: var(--navy-mid);
+    line-height: 1.4;
+    color: var(--tssg-fg);
     text-decoration: none;
     padding: 3px 8px;
-    border-radius: var(--radius-pill);
+    border: 0;
+    border-radius: var(--tssg-shape);
+    background: transparent;
+    cursor: pointer;
     transition: background var(--t-base), color var(--t-base);
     white-space: nowrap;
 }
 
 .tssg-view-tab:hover {
-    color: var(--navy);
+    --tssg-fg: var(--navy);
+    color: var(--tssg-fg);
     background: var(--tint-gold);
     text-decoration: none;
 }
 
-/* Tap feedback for touch, where :hover is unreliable. Colour
-   is deliberately left to the focus-suppression block below,
-   which owns it for :focus and :active. */
+/* Tap feedback for touch, where :hover is unreliable. Colour comes
+   from --tssg-fg through the anchor-state rule (components.css); the
+   press paints the tint only. */
 
 .tssg-view-tab:active {
     background: var(--tint-gold);
@@ -506,8 +681,9 @@
    so moving between states never resizes the tab. */
 
 .tssg-view-tab.is-active {
+    --tssg-fg: var(--text-primary);
     font-weight: 600;
-    color: var(--text-primary);
+    color: var(--tssg-fg);
     background: var(--tint-gold);
     text-decoration: none;
     cursor: default;
@@ -523,7 +699,8 @@
 }
 
 .tssg-view-tab[data-view-mode="trash"].is-active {
-    color: var(--error);
+    --tssg-fg: var(--error);
+    color: var(--tssg-fg);
     background: var(--tint-error-08);
 }
 
@@ -764,6 +941,272 @@
         opacity: 1;
         background: var(--white);
         border: 1px solid var(--smoke);
+    }
+
+    /* -- Cards on a phone
+       A list is one card a row, on every list (LISTS.md, Cards on a
+       phone): the name leads, and beside it at the right sits the one
+       thing the list is scanned for, a state pill or an amount; under
+       them the row's key values, two to a line, each after its
+       column's label; then the row's own buttons. A cell says where
+       it sits: column-primary, or tssg-card-aside, -start, -end,
+       -wide, -actions or -hide, written by RecordList::cardClasses()
+       or by a row template. A cell left unmarked takes a line of its
+       own under its label, and a status cell the place beside the
+       name.
+       Nothing scrolls sideways, and the record's own page holds what
+       a card leaves off. */
+
+    .tssg-list-table-wrapper:has(> .tssg-list-table--cards) {
+        overflow: visible;
+    }
+
+    .tssg-list-table.tssg-list-table--cards {
+        display: block;
+        min-width: 0;
+        width: 100%;
+    }
+
+    .tssg-list-table.tssg-list-table--cards tbody {
+        display: block;
+    }
+
+    /* Four columns: the checkbox where the list has one; the name
+       and the left of each line; then two that together hold the
+       right of each line, the last of them alone under what sits
+       beside the name, so the name runs up to it however wide a
+       value below is. The 48px a finger needs is the whole card,
+       padding included, so a card of one line is no taller than
+       that and holds its line in the middle. */
+    .tssg-list-table.tssg-list-table--cards tbody tr {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto auto;
+        row-gap: 3px;
+        align-items: baseline;
+        align-content: center;
+        box-sizing: border-box;
+        height: auto;
+        max-height: none;
+        min-height: 48px;
+        padding: 12px 14px;
+        overflow: visible;
+    }
+
+    .tssg-list-table.tssg-list-table--cards tbody th,
+    .tssg-list-table.tssg-list-table--cards tbody td {
+        display: block;
+        grid-column: 2 / -1;
+        min-width: 0;
+        max-width: none;
+        max-height: none;
+        padding: 0;
+        border: 0;
+        overflow: visible;
+        text-align: left;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        font-size: 13px;
+        line-height: 1.45;
+    }
+
+    /* Each cell brings its own gap, so a list with no checkbox keeps
+       none at its left. */
+    .tssg-list-table.tssg-list-table--cards tbody th.check-column {
+        grid-column: 1;
+        grid-row: 1;
+        align-self: start;
+        width: auto;
+        padding: 1px 12px 0 0;
+    }
+
+    .tssg-list-table.tssg-list-table--cards tbody td.column-primary {
+        grid-column: 2 / 4;
+        grid-row: 1;
+        font-size: 15px;
+        line-height: 1.35;
+        color: var(--navy);
+    }
+
+    /* With nothing beside it the name has the whole first line. */
+    .tssg-list-table.tssg-list-table--cards tbody tr:not(:has(> .tssg-card-aside, > .column-status:not([class*="tssg-card-"]))) > td.column-primary {
+        grid-column: 2 / -1;
+    }
+
+    .tssg-list-table.tssg-list-table--cards tbody td.tssg-card-aside,
+    .tssg-list-table.tssg-list-table--cards tbody td.column-status:not([class*="tssg-card-"]) {
+        grid-column: 4;
+        grid-row: 1;
+        justify-self: end;
+        padding-left: 12px;
+        text-align: right;
+    }
+
+    .tssg-list-table.tssg-list-table--cards tbody td.tssg-card-start {
+        grid-column: 2;
+        text-align: left;
+    }
+
+    .tssg-list-table.tssg-list-table--cards tbody td.tssg-card-wide {
+        text-align: left;
+    }
+
+    /* A card's buttons sit in the middle of the whole card, the
+       checkbox's column included, under everything it reads. */
+    .tssg-list-table.tssg-list-table--cards tbody td.tssg-card-actions {
+        grid-column: 1 / -1;
+        text-align: center;
+    }
+
+    /* The paired values first, then the lines of their own, then the
+       buttons, wherever the row's columns put them. */
+    .tssg-list-table.tssg-list-table--cards tbody td.tssg-card-wide {
+        order: 1;
+    }
+
+    .tssg-list-table.tssg-list-table--cards tbody td.tssg-card-actions {
+        order: 2;
+    }
+
+    /* A value at the right never takes more than half the card. */
+    .tssg-list-table.tssg-list-table--cards tbody td.tssg-card-end {
+        grid-column: 3 / -1;
+        justify-self: end;
+        max-width: 46vw;
+        padding-left: 12px;
+        text-align: right;
+    }
+
+    .tssg-list-table.tssg-list-table--cards tbody td.tssg-card-actions {
+        padding-top: 6px;
+    }
+
+    /* The bulk bar trashes a selection and the record's page one
+       record, so a card carries no delete of its own. */
+    .tssg-list-table.tssg-list-table--cards tbody td.tssg-card-hide,
+    .tssg-list-table.tssg-list-table--cards tbody td.column-delete,
+    .tssg-list-table.tssg-list-table--cards tbody td.tssg-card-actions:not(:has(*)) {
+        display: none;
+    }
+
+    /* A key value follows its column's label; the name, what sits
+       beside it and the buttons speak for themselves. */
+    .tssg-list-table.tssg-list-table--cards tbody td[data-label]:not([data-label=""], .column-primary, .tssg-card-aside, .tssg-card-actions, .column-status:not([class*="tssg-card-"]))::before {
+        content: attr(data-label);
+        margin-right: 6px;
+        font-size: 12px;
+        font-weight: 400;
+        color: var(--text-muted);
+    }
+
+    .tssg-list-table.tssg-list-table--cards tbody tr.no-items {
+        display: block;
+        min-height: 0;
+    }
+
+    .tssg-list-table.tssg-list-table--cards tbody tr.no-items td {
+        padding: 8px 0;
+        text-align: center;
+    }
+
+    /* The head stays as one strip above the cards where it has
+       something to offer: Select all for the bulk bar, and each
+       sortable column as a chip, the sorted one carrying its arrow.
+       It scrolls sideways inside itself; a head with neither is not
+       drawn. */
+    .tssg-list-table--cards thead {
+        display: none;
+    }
+
+    .tssg-list-table--cards thead:has(th.check-column, th.sortable) {
+        display: block;
+    }
+
+    .tssg-list-table--cards thead tr {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 14px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        background: var(--fog);
+        border-bottom: 1px solid var(--smoke);
+        -webkit-mask-image: linear-gradient(to right,
+            #000 0, #000 calc(100% - 28px), transparent 100%);
+        mask-image: linear-gradient(to right,
+            #000 0, #000 calc(100% - 28px), transparent 100%);
+    }
+
+    .tssg-list-table--cards thead tr::-webkit-scrollbar {
+        display: none;
+    }
+
+    /* The strip fades at its right edge while chips wait off screen,
+       the scroll strip's hint (below); paginated-search.js clears it
+       at the end of the range. */
+    .tssg-list-table--cards thead tr.is-scroll-end {
+        -webkit-mask-image: none;
+        mask-image: none;
+    }
+
+    .tssg-list-table--cards thead th {
+        display: none;
+        flex: 0 0 auto;
+        max-width: none;
+        padding: 0;
+        overflow: visible;
+        background: none;
+        border: 0;
+        font-size: 12px;
+        letter-spacing: 0;
+    }
+
+    /* Select all says what it is and stands apart behind a rule:
+       beside the word Sort with nothing between them, the bare box
+       read as a sort control. */
+    .tssg-list-table--cards thead th.check-column {
+        display: flex;
+        align-items: center;
+        order: -1;
+        width: auto;
+        margin-right: 4px;
+        padding-right: 12px;
+        border-right: 1px solid var(--smoke);
+    }
+
+    .tssg-list-table--cards .tssg-select-all__label {
+        position: static;
+        width: auto;
+        height: auto;
+        overflow: visible;
+        clip-path: none;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--text-secondary);
+    }
+
+    .tssg-list-table--cards thead tr:has(th.sortable)::before {
+        content: "Sort";
+        flex: 0 0 auto;
+        font-size: 12px;
+        color: var(--text-muted);
+    }
+
+    .tssg-list-table--cards thead th.sortable {
+        display: inline-flex;
+        align-items: center;
+        min-height: 30px;
+        padding: 0 12px;
+        border: 1px solid var(--smoke);
+        border-radius: 999px;
+        background: var(--white);
+        font-weight: 500;
+        color: var(--text-secondary);
+    }
+
+    .tssg-list-table--cards thead th.sortable:has(.sort-arrow) {
+        border-color: var(--gold);
+        background: var(--tint-gold);
+        color: var(--navy);
     }
 
     /* Legacy filter bar */
@@ -1182,17 +1625,22 @@
 /* -- Log pill tab (module list -> log list link) */
 
 .tssg-log-pill {
+    --tssg-shape: var(--radius-pill);
+    --tssg-fg: var(--gold-text);
     display: inline-flex;
     align-items: center;
     gap: 6px;
     padding: 3px 11px;
     background: transparent;
     border: 1px solid var(--gold);
-    border-radius: var(--radius-pill);
+    border-radius: var(--tssg-shape);
+    font: inherit;
     font-size: 12px;
     font-weight: 500;
-    color: var(--gold-text);
+    line-height: 1.4;
+    color: var(--tssg-fg);
     text-decoration: none;
+    cursor: pointer;
     transition: background var(--t-base);
 }
 
@@ -1343,8 +1791,9 @@
    Mirrors the header recipe (header.css): every interactive tab
    control drops the browser focus ring and the touch tap highlight
    in all states. Press feedback comes from each element's own
-   :active fill; WP admin's blue focus/active link color is locked
-   back to each element's palette. */
+   :active fill; the chips hold their pill radius and colour through
+   wp-admin's link states by their --tssg-shape and --tssg-fg tokens,
+   which the anchor-state rule in components.css reads. */
 
 .tssg-view-tab,
 .tssg-view-tab:focus,
@@ -1372,33 +1821,19 @@
     color: var(--text-primary);
 }
 
-.tssg-log-pill:focus,
-.tssg-log-pill:active {
-    color: var(--gold-text);
-}
-
-.tssg-view-tab:focus,
-.tssg-view-tab:active {
-    color: var(--navy-mid);
-}
-
-.tssg-view-tab-link:focus,
-.tssg-view-tab-link:active {
-    color: var(--navy);
-}
-
-/* WP core's link-focus style carries a 2px border-radius that
-   squares the rounded chips on click; lock their geometry. */
-.tssg-log-pill:focus,
-.tssg-log-pill:focus-visible,
-.tssg-log-pill:active,
-.tssg-view-tab:focus,
-.tssg-view-tab:focus-visible,
-.tssg-view-tab:active,
-.tssg-view-tab-link:focus,
-.tssg-view-tab-link:focus-visible,
-.tssg-view-tab-link:active {
-    border-radius: var(--radius-pill) !important;
+/* A keyboard still sees where it is. The ring is dropped above for a
+   tap, which a touch screen paints as focus; on a fine pointer, focus
+   that came from the keyboard takes the focus outline, drawn inside
+   the edge because the list nav scrolls sideways and would cut one
+   drawn outside it. */
+@media (hover: hover) and (pointer: fine) {
+    .tssg-view-tab:focus-visible,
+    .tssg-view-tab-link:focus-visible,
+    .tssg-log-pill:focus-visible,
+    .tssg-list-tab:focus-visible {
+        outline: 2px solid var(--navy-mid) !important;
+        outline-offset: -2px;
+    }
 }
 
 /* -- Omni results page */

@@ -25,6 +25,12 @@ use TSSG\Works\Vendor\Illuminate\View\Component;
  * Extra attributes land on the <tr> (e.g. reveal wiring on a
  * wrapping tbody is preferred, but row-level classes pass here).
  *
+ * managedAt is for a value another screen keeps (the tax rate
+ * while an app keeps named rates, TaxRates::managedAt()): the
+ * input is drawn read-only with no autosave wiring, and the
+ * keeper's label, linked to where the value is changed, takes
+ * the description's place.
+ *
  * Usage:
  *   <x-tssg.setting-amount-field
  *       setting-key="tax_rate"
@@ -44,6 +50,9 @@ class SettingAmountField extends Component
     public string  $placeholder;
     public bool    $hidden;
 
+    /** @var array{label: string, url: string}|null */
+    public ?array  $managedAt;
+
     public function __construct(
         string  $settingKey,
         string  $label,
@@ -52,7 +61,8 @@ class SettingAmountField extends Component
         ?string $percentField = null,
         ?string $description  = null,
         string  $placeholder  = '0.00',
-        bool    $hidden       = false
+        bool    $hidden       = false,
+        ?array  $managedAt    = null
     ) {
         $this->settingKey   = $settingKey;
         $this->label        = $label;
@@ -62,6 +72,7 @@ class SettingAmountField extends Component
         $this->description  = $description;
         $this->placeholder  = $placeholder;
         $this->hidden       = $hidden;
+        $this->managedAt    = $managedAt;
     }
 
     /**

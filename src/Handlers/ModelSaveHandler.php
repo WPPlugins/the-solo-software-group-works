@@ -6,7 +6,9 @@ namespace TSSG\Works\Handlers;
 
 defined('ABSPATH') || exit;
 
+use TSSG\Works\Apps\Apps;
 use TSSG\Works\Bootstrap\Access;
+use TSSG\Works\Contracts\LocksWithParent;
 use TSSG\Works\Crm\Components\ContactStatus;
 use TSSG\Works\Crm\Model\AbstractClient;
 use TSSG\Works\Crm\Model\AbstractProposal;
@@ -31,7 +33,9 @@ use TSSG\Works\Utils\FormatUtils;
  * POST: model_class, model_id, field, value, nonce.
  * Response includes title/status/is_draft so the frontend
  * can update the header and reveal draft-gated UI without
- * reloading.
+ * reloading, and stored where the save normalised what was
+ * posted (a rate typed 19.999 is kept as 20.00), so a page can
+ * show what the record holds and not what was typed.
  *
  * Client models also get recipient_state (the send-notifier
  * gating snapshot). An established client whose email is set or
@@ -65,6 +69,16 @@ use TSSG\Works\Utils\FormatUtils;
  * jobsite override and a service's jobsite are addresses; the UI
  * saves them through AddressSaveHandler, and an Address posted
  * here gets the same manage check.
+ *
+ * Two checks hold for every model. A model an app owns
+ * (Apps::ownerOfClass()) is behind that app's grant, the door the
+ * app's own handlers stand behind through Apps::ownerOfHandler()
+ * in doDispatch(); this handler takes the posted class, so it asks
+ * here, and a CRM-only Works User cannot autosave a Books vendor's
+ * field. Then a row-scoped record answers for its own rows with
+ * the edit ability (Access::canActOn()), so a Servicer changes the
+ * trips they drove and nobody else's, the way ListHandler asks
+ * manage before a trash.
  */
 final class ModelSaveHandler extends AbstractAjaxHandler
 {
@@ -125,6 +139,34 @@ final class ModelSaveHandler extends AbstractAjaxHandler
             self::throwGlobal('Record not found.', 404);
         }
 
+        // A record in the trash is read-only until it is restored,
+        // whatever its class: its page says so, and a save aimed at
+        // it by id used to land all the same (a trashed invoice's
+        // title, a trashed expense's memo).
+        if ($model->isDeleted()) {
+            self::throwGlobal('This record is in the trash. Restore it to change it.', 409);
+        }
+
+        $app = Apps::ownerOfClass($modelClass);
+        if ($app !== null && !Access::hasApp($app)) {
+            self::throwGlobal('You do not have access to the app this record belongs to.', 403);
+        }
+
+        // A record its page draws read-only answers why, after the app
+        // is known to be the person's (AbstractModel::fieldSaveRefusal()).
+        $refusal = $model->fieldSaveRefusal();
+        if ($refusal !== null) {
+            self::throwGlobal($refusal, 409);
+        }
+
+        // A line is saved by its document's own line handler, which
+        // settles the document (its totals, a sent proposal revised);
+        // no screen posts one here, and one written here settled
+        // nothing (security pass 5, R7 C4, R6 M13).
+        if ($model instanceof LocksWithParent) {
+            self::throwGlobal('A line is saved from its document\'s editor.', 409);
+        }
+
         if ($model instanceof Address && !Access::canActOn($model, 'manage')) {
             self::throwGlobal(
                 $model->owner_type === ServiceVisit::ADDRESS_OWNER_TYPE
@@ -142,6 +184,12 @@ final class ModelSaveHandler extends AbstractAjaxHandler
             && !Access::canActOn($model, 'manage')
         ) {
             self::throwGlobal("Only a manager or this service's lead can change that.", 403);
+        }
+
+        // The specific refusals above name what to do; a scoped record
+        // the person may not edit at all is refused in the plain words.
+        if (!Access::canActOn($model, 'edit')) {
+            self::throwGlobal('You do not have permission to do that.', 403);
         }
 
         $value = self::postedFieldValue($model, $field);
@@ -194,7 +242,41 @@ final class ModelSaveHandler extends AbstractAjaxHandler
             'is_draft' => method_exists($model, 'isDraft')
                             ? $model->isDraft()
                             : null,
+            'stored'   => self::storedWhereNormalised($modelClass, $model, $field, $value),
         ], $clientExtras, $totalsExtras), $result);
+    }
+
+    /**
+     * The field as the record holds it, when that is not what was
+     * posted: a money field rounds and gains its cents, a figure
+     * that is no figure is kept as nothing. Read from the stored
+     * row, so it is the text a reload of the page would print; null
+     * when the two read alike. A field the model holds as text and
+     * that came back as posted costs no read, which is nearly every
+     * save; a figure is read, since 1685 and 1685.00 are one amount
+     * and two texts.
+     */
+    private static function storedWhereNormalised(string $modelClass, object $model, string $field, mixed $posted): ?string
+    {
+        $held = $model->$field ?? null;
+
+        if (!is_scalar($posted) || ($held !== null && !is_scalar($held))) {
+            return null;
+        }
+
+        if (!is_float($held) && (string) ($held ?? '') === (string) $posted) {
+            return null;
+        }
+
+        $stored = $modelClass::find((int) $model->id)?->$field ?? null;
+
+        if ($stored !== null && !is_scalar($stored)) {
+            return null;
+        }
+
+        $text = (string) ($stored ?? '');
+
+        return $text === (string) $posted ? null : $text;
     }
 
     /**
@@ -240,10 +322,20 @@ final class ModelSaveHandler extends AbstractAjaxHandler
      */
     private static function maybeRecomputeTotals(object $model, string $field): array
     {
+        // A client that brings a rate of their own or a tax
+        // exemption moved the document's tax in the model's own
+        // save, which recomputed; the page redraws its tax controls.
+        if ($field === 'client_id') {
+            return method_exists($model, 'taxMovedWithClient') && $model->taxMovedWithClient()
+                ? ['tax_changed' => true]
+                : [];
+        }
+
         $totalsFields = [
             'discount_amount',
             'discount_is_percent',
             'tax_rate',
+            'tax_rate_ref',
             'include_tax',
             'currency',
         ];

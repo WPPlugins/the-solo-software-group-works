@@ -272,6 +272,14 @@ final class GoController extends AbstractPublicController
             return $fallback;
         }
 
+        // And the app, before the lookup: the Location header was the
+        // record's own page for an id that exists and the list for one
+        // that does not, to a person without the app (security pass 5,
+        // R4 P7).
+        if (!Apps::holds($class)) {
+            return $fallback;
+        }
+
         // A build without the row's module answers its page with the
         // Pro page (a visit or log without the services module),
         // which is no place for a Servicer following an older

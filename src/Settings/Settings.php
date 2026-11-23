@@ -6,6 +6,7 @@ namespace TSSG\Works\Settings;
 
 defined('ABSPATH') || exit;
 
+use TSSG\Works\Apps\Apps;
 use TSSG\Works\Repository\SettingsRepository;
 use TSSG\Works\Settings\SettingKeys;
 
@@ -17,6 +18,9 @@ use TSSG\Works\Settings\SettingKeys;
  */
 final class Settings
 {
+    /** @var array<string, mixed> key => the stored value kept() read this request, null for no row */
+    private static array $kept = [];
+
     /**
      * Raw get
      */
@@ -30,6 +34,8 @@ final class Settings
      */
     public static function set(string $key, $value): bool
     {
+        self::$kept = [];
+
         return SettingsRepository::set($key, $value);
     }
 
@@ -38,7 +44,55 @@ final class Settings
      */
     public static function delete(string $key): bool
     {
+        self::$kept = [];
+
         return SettingsRepository::delete($key);
+    }
+
+    /**
+     * A display preference, read once and kept for the request. A
+     * page of figures asks for the number format and the currency
+     * position once a cell, and every plain read is a query: a
+     * report of six thousand open invoices made thirty-seven
+     * thousand of them. Any setting this request writes drops what
+     * was kept, so a save that changes the format answers in the new
+     * one, and another request's write is seen by the next request,
+     * which is all a display preference needs. Not for a value code
+     * acts on (a cursor, a switch, a counter): those read the row.
+     */
+    public static function kept(string $key, string $default = ''): string
+    {
+        if (!array_key_exists($key, self::$kept)) {
+            self::$kept[$key] = self::get($key);
+        }
+
+        return self::$kept[$key] === null ? $default : (string) self::$kept[$key];
+    }
+
+    /**
+     * The sentence of the first app that holds a setting fixed, or
+     * null while none does (AbstractApp::heldSettings()). The
+     * settings save refuses a held key with it, and a field drawn
+     * for the key shows it in place of the control. Asked per key,
+     * so an app's own answer may read a setting.
+     */
+    public static function heldBy(string $key): ?string
+    {
+        foreach (Apps::all() as $app) {
+            $holder = $app::heldSettings()[$key] ?? '';
+
+            if ($holder === '' || !is_callable($holder)) {
+                continue;
+            }
+
+            $sentence = $holder($key);
+
+            if (is_string($sentence) && $sentence !== '') {
+                return $sentence;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -125,6 +179,25 @@ final class Settings
     public static function companyName(): string
     {
         return self::string(SettingKeys::COMPANY_NAME);
+    }
+
+    /**
+     * How long the cleanup leaves an abandoned draft, in the words a
+     * draft's page says it in: "a day", "3 days", "12 hours". Read
+     * from Draft retention (SettingKeys::DRAFT_RETENTION_HOURS), so a
+     * page never promises a day on a site that keeps drafts a week.
+     */
+    public static function draftWindow(): string
+    {
+        $hours = max(1, self::int(SettingKeys::DRAFT_RETENTION_HOURS, 24));
+
+        if ($hours % 24 === 0) {
+            $days = intdiv($hours, 24);
+
+            return $days === 1 ? 'a day' : $days . ' days';
+        }
+
+        return $hours === 1 ? 'an hour' : $hours . ' hours';
     }
 
     /**

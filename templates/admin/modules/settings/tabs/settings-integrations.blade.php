@@ -4,7 +4,9 @@
 
 {{--
     Variables from SettingsController::render():
-      $integrationSettings  (array)  stored keys and credentials
+      $integrationSettings  (array)  the plain keys (publishable key, SID,
+                                     from phone); each secret's field reads
+                                     its own saved key (x-tssg.secret-input)
       $twilioFromPhoneHint  (string)
       $mmsSettingsUrl       (string)
       $stripeWebhookUrl     (string) endpoint to register in Stripe
@@ -30,7 +32,6 @@
                 type="password"
                 name="settings[stripe_secret_key]"
                 label="Secret Key"
-                :value="$integrationSettings['stripe_secret_key']"
                 autosaveKey="stripe_secret_key"
                 placeholder="sk_live_..."
             />
@@ -39,7 +40,6 @@
                 type="password"
                 name="settings[stripe_webhook_secret]"
                 label="Webhook Secret"
-                :value="$integrationSettings['stripe_webhook_secret']"
                 autosaveKey="stripe_webhook_secret"
                 placeholder="whsec_..."
             />

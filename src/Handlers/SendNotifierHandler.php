@@ -10,6 +10,7 @@ defined('ABSPATH') || exit;
 // messages here are caught by the AJAX dispatch envelope and returned as JSON,
 // or logged; none is written into HTML.
 
+use TSSG\Works\Apps\Apps;
 use TSSG\Works\Crm\Model\AbstractClient;
 use TSSG\Works\Crm\Model\Invoice;
 use TSSG\Works\Service\NotificationService;
@@ -99,6 +100,16 @@ final class SendNotifierHandler extends AbstractAjaxHandler
         $invoiceId = self::optionalInt('invoice_id');
 
         if ($invoiceId) {
+            // The handler is core's, so no app's grant stands in front
+            // of it, and an invoice named by id passes no posted class
+            // through resolveModelClass(), where the other path meets
+            // that grant. Asked here, before anything is loaded: until
+            // pass 5 a person with Books and not the CRM sent a notice
+            // to any client by naming an invoice.
+            if (!Apps::holds(Invoice::class)) {
+                throw new AjaxException('You do not have access to the app this record belongs to.', 403);
+            }
+
             $invoice = Invoice::find($invoiceId);
             if ($invoice && $invoice->client_id) {
                 $client = AbstractClient::resolveById($invoice->client_id);

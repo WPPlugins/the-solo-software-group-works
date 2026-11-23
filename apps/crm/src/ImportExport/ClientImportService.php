@@ -395,7 +395,14 @@ final class ClientImportService implements Importer
 
     // -- Creation ----------------------------------------------------------
 
-    private function createClient(
+    /**
+     * One client made from canonical fields, whole: the path every row
+     * of a client import travels, and the one the move's Customers
+     * card calls (ImportExport\Move\QuickBooksCustomers), so a client
+     * the move makes is made exactly as an imported one is. $options
+     * carries the status a row that names none is given.
+     */
+    public function createClient(
         string $type,
         array $fields,
         array $options,
@@ -564,9 +571,10 @@ final class ClientImportService implements Importer
      * Update mode: incoming non-empty values fill only empty
      * fields on the existing client, its primary contact, and
      * its primary address. Consent, verification, type, and
-     * status are never touched.
+     * status are never touched. The move's Customers card fills a
+     * client it matched through here too.
      */
-    private function fillBlanks(AbstractClient $client, array $fields, array &$warnings): bool
+    public function fillBlanks(AbstractClient $client, array $fields, array &$warnings): bool
     {
         $wrote = false;
 

@@ -19,7 +19,7 @@
       $recurringSource    (Invoice|null)  recurring source (when viewing a child)
       $recurringChildren  (array)         all children from this recurring chain
       $sourcedCredits     (array)         reference, status, statusLabel,
-                                          amountFormatted, viewUrl
+                                          goodwill, amountFormatted, viewUrl
 --}}
 
 @if($parentInvoice || !empty($depositInvoices) || !empty($recurringSource) || !empty($recurringChildren) || !empty($sourcedCredits))
@@ -99,6 +99,9 @@
                     </a>
                     <span class="tssg-linked-record-meta">
                         <span class="tssg-badge tssg-badge-credit-{{ $credit['status'] }}">{{ $credit['statusLabel'] }}</span>
+                        @if(!empty($credit['goodwill']))
+                            <span class="tssg-badge tssg-badge-credit-goodwill">Goodwill</span>
+                        @endif
                     </span>
                     <span class="tssg-linked-record-amount">{{ $credit['amountFormatted'] }}</span>
                 </div>

@@ -2,16 +2,22 @@
 // Copyright (c) 2026 The Solo Software Group
 
 /**
- * Proposal action buttons: duplicate, convert, addendum, create job.
+ * Proposal action buttons: duplicate, convert, addendum, create job,
+ * and Mark as Declined.
  *
- * Each action hits its AJAX endpoint, then redirects to the new
- * record's edit page on success. The addendum flow has two
+ * Each of the first four hits its AJAX endpoint, then redirects to
+ * the new record's edit page on success. The addendum flow has two
  * interrupts before a draft is written: an existing pending change
  * order (open vs create-new) and a recurring agreement (permanent
  * amendment vs one-time charge). A one-time charge against a
  * recurring agreement is diverted to a fresh standalone proposal.
  *
- * Requires: jQuery, TSSGAjax, TSSGDom, TSSGModal
+ * Mark as Declined records an answer the client gave some other
+ * way: its modal says what the mark does and takes the client's
+ * reason, and the page reloads on the answer. Mark as Sent, the
+ * other answer staff record by hand, is doc-send.js's.
+ *
+ * Requires: jQuery, TSSGAjax, TSSGDom, TSSGModal, TSSGFormModal
  */
 
 jQuery(function ($) {
@@ -236,9 +242,64 @@ jQuery(function ($) {
         });
     });
 
+    // -- Mark as Declined
+    //
+    // The button sits in the send region, which is swapped in place,
+    // so the click is delegated from the panel; the modal's shell is
+    // outside it and bound once. The modal opens once the page's
+    // saves are in, and the page reloads on the answer: the status,
+    // the reason's notice and the actions all change with it.
+
+    var $declineReason = $('#tssg-proposal-decline-reason');
+
+    var declineModal = TSSGFormModal.bind({
+        modal:       $('#tssg-proposal-decline-modal'),
+        backdrop:    $('#tssg-proposal-decline-backdrop'),
+        closeBtn:    $('#tssg-proposal-decline-close'),
+        cancelBtn:   $('#tssg-proposal-decline-cancel'),
+        submitBtn:   $('#tssg-proposal-decline-submit'),
+        feedback:    $('#tssg-proposal-decline-feedback'),
+        focusOnOpen: $declineReason,
+        resetForm:   function () { $declineReason.val(''); },
+        history:     true,
+        id:          'proposal-decline-modal',
+        onSubmit:    function (api) {
+            api.busy('Marking...');
+
+            TSSGAjax.post('tssg_proposal_send', {
+                action_type: 'mark_declined',
+                proposal_id: proposalId,
+                reason:      $.trim($declineReason.val()),
+            }, { silentFail: true })
+                .done(function () {
+                    api.close().then(TSSGDom.reloadPage);
+                })
+                .fail(function (res, textStatus) {
+                    api.busy(false);
+                    api.feedback(
+                        textStatus === 'error'
+                            ? TSSGAjax.message(res, 'Could not mark as declined.')
+                            : 'Network error. Try again.',
+                        'error'
+                    );
+                });
+        },
+    });
+
+    $panel.on('click', '#tssg-proposal-mark-declined', function () {
+        if (window.TSSGSave && typeof window.TSSGSave.whenIdle === 'function') {
+            window.TSSGSave.whenIdle().always(function () { declineModal.open(); });
+        } else {
+            declineModal.open();
+        }
+    });
+
     // -- Feedback
+    //
+    // The panel's own feedback line, by its class: the partial that
+    // draws it gives it no id here.
 
     function showFeedback(msg, type) {
-        TSSGDom.flashFeedback($('#tssg-send-feedback'), msg, type);
+        TSSGDom.flashFeedback($panel.find('.tssg-send-feedback'), msg, type);
     }
 });

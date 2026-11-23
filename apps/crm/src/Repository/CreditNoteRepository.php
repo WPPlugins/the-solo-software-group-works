@@ -132,9 +132,90 @@ final class CreditNoteRepository extends AbstractRepository
         );
     }
 
+    /**
+     * The available credits an invoice raised that are the client's
+     * money, oldest first: what a refund may cash out and what the
+     * client may ask back. A goodwill credit is left out, being no
+     * claim on the invoice's cash (CREDIT_NOTES.md, Two kinds of
+     * credit).
+     *
+     * @return CreditNote[]
+     */
+    public function findRefundableFrom(int $invoiceId): array
+    {
+        return $this->execute(
+            $this->query()
+                ->filter('source_invoice_id', $invoiceId)
+                ->filter('status', CreditNote::STATUS_AVAILABLE)
+                ->wherePrepared('(source_kind IS NULL OR source_kind <> %s)', CreditNote::SOURCE_GOODWILL)
+                ->sortBy('created_at', 'ASC')
+        );
+    }
+
+    /**
+     * What the goodwill credits applied to an invoice come to: the
+     * part of its funding that was never the client's money, which a
+     * scope reduction may not hand back as cash.
+     */
+    public function sumGoodwillApplied(int $invoiceId): float
+    {
+        $total = $this->aggregate(
+            $this->query()
+                ->filter('applied_invoice_id', $invoiceId)
+                ->filter('status', CreditNote::STATUS_APPLIED)
+                ->filter('source_kind', CreditNote::SOURCE_GOODWILL),
+            'SUM',
+            'amount'
+        );
+
+        return round((float) $total, 2);
+    }
+
+    /**
+     * The credits a split made from one, oldest first.
+     *
+     * @return CreditNote[]
+     */
+    public function findSplitFrom(int $creditId): array
+    {
+        return $this->execute(
+            $this->query()
+                ->filter('split_from_id', $creditId)
+                ->sortBy('id', 'ASC')
+        );
+    }
+
+    /**
+     * A credit of a client that arose on a day for an amount and still
+     * stands: how the move recognises a credit it, or a person, already
+     * brought in. A split's children are passed over, their parent
+     * being the credit that was brought in.
+     */
+    public function findStanding(int $clientId, string $day, float $amount): ?CreditNote
+    {
+        $rows = $this->execute(
+            $this->query()
+                ->filter('client_id', $clientId)
+                ->filter('status', CreditNote::STATUS_VOIDED, '!=')
+                ->filter('amount', number_format($amount, 2, '.', ''))
+                ->wherePrepared('split_from_id IS NULL AND COALESCE(issued_on, DATE(created_at)) = %s', $day)
+                ->sortBy('id', 'ASC')
+                ->limit(1)
+        );
+
+        return ($rows[0] ?? null) instanceof CreditNote ? $rows[0] : null;
+    }
+
     /** Find a credit note by its memo token. */
     public function findByToken(string $token): ?CreditNote
     {
+        // An empty token is nobody's: findOneBy() reads '' as "is
+        // null", which a credit note from before the memo page had a
+        // token would match.
+        if ($token === '') {
+            return null;
+        }
+
         return $this->findOneBy('public_token', $token, true);
     }
 
@@ -147,7 +228,8 @@ final class CreditNoteRepository extends AbstractRepository
      * against the reduced balance is refundable in full. A credit
      * applied elsewhere did leave, as value the client received on
      * another invoice, so those dollars cannot also be refunded here.
-     * Only the second kind reduces a refundable ceiling.
+     * Only the second kind reduces a refundable ceiling. A goodwill
+     * credit is no part of the invoice's cash and takes nothing off it.
      */
     public function sumSourcedAppliedElsewhere(int $invoiceId): float
     {
@@ -155,6 +237,7 @@ final class CreditNoteRepository extends AbstractRepository
             $this->query()
                 ->filter('source_invoice_id', $invoiceId)
                 ->filter('status', CreditNote::STATUS_APPLIED)
+                ->wherePrepared('(source_kind IS NULL OR source_kind <> %s)', CreditNote::SOURCE_GOODWILL)
                 ->wherePrepared(
                     '(applied_invoice_id IS NULL OR applied_invoice_id <> %d)',
                     $invoiceId
@@ -167,15 +250,17 @@ final class CreditNoteRepository extends AbstractRepository
     }
 
     /**
-     * Sum of credit notes sourced from a specific invoice in a given
-     * status.
+     * Sum of the credit notes sourced from a specific invoice in a
+     * given status that are the client's money. Every reader asks what
+     * the client may have refunded, so a goodwill credit is left out.
      */
     public function sumSourcedFrom(int $invoiceId, string $status): float
     {
         $total = $this->aggregate(
             $this->query()
                 ->filter('source_invoice_id', $invoiceId)
-                ->filter('status', $status),
+                ->filter('status', $status)
+                ->wherePrepared('(source_kind IS NULL OR source_kind <> %s)', CreditNote::SOURCE_GOODWILL),
             'SUM',
             'amount'
         );
@@ -205,10 +290,11 @@ final class CreditNoteRepository extends AbstractRepository
     /**
      * One page of credit notes for the export: rows plus the
      * linked invoice's reference (applied first, else source),
-     * date-bounded on created_at, optionally scoped to an
-     * invoice-id set via either link. Prepared SQL because the
-     * dual LEFT JOIN and COALESCE reference do not fit
-     * QueryBuilder.
+     * date-bounded on the day the credit arose (issued_on where a
+     * move or a split wrote one, else the day its row was made),
+     * optionally scoped to an invoice-id set via either link.
+     * Prepared SQL because the dual LEFT JOIN and COALESCE
+     * reference do not fit QueryBuilder.
      *
      * @param int[]|null $invoiceIds null = all
      * @return array<int, array<string, ?string>>
@@ -230,11 +316,11 @@ final class CreditNoteRepository extends AbstractRepository
         $params = [];
 
         if ($dateFrom !== '') {
-            $where[]  = 'cn.created_at >= %s';
+            $where[]  = 'COALESCE(TIMESTAMP(cn.issued_on), cn.created_at) >= %s';
             $params[] = $dateFrom;
         }
         if ($dateTo !== '') {
-            $where[]  = 'cn.created_at <= %s';
+            $where[]  = 'COALESCE(TIMESTAMP(cn.issued_on), cn.created_at) <= %s';
             $params[] = $dateTo;
         }
         if (is_array($invoiceIds)) {
@@ -252,7 +338,7 @@ final class CreditNoteRepository extends AbstractRepository
                 LEFT JOIN %i ia   ON ia.id = cn.applied_invoice_id
                 LEFT JOIN %i isrc ON isrc.id = cn.source_invoice_id
                 WHERE " . implode(' AND ', $where) . "
-                ORDER BY cn.created_at DESC, cn.id DESC
+                ORDER BY COALESCE(TIMESTAMP(cn.issued_on), cn.created_at) DESC, cn.id DESC
                 LIMIT %d OFFSET %d";
 
         return $this->db->get_results(
@@ -262,6 +348,48 @@ final class CreditNoteRepository extends AbstractRepository
     }
 
     // -- The billing source
+
+    /**
+     * The credit notes a ledger starting on a day would meet, counted
+     * for CrmBillingSource::countsFrom(): those that arose on or
+     * after the day and stand; those that arose before it and were
+     * still on account on it, which is every one available now and
+     * every one applied, refunded or voided since; and those that
+     * arose before it and were done with by then. A note arose the
+     * day it says it did (issued_on, on a credit brought in or
+     * split), else the day its row was created.
+     *
+     * @return array{from: int, held_before: int, done_before: int}
+     */
+    public function countsFrom(string $date): array
+    {
+        $start = $date . ' 00:00:00';
+
+        $row = $this->db->get_row(
+            $this->db->prepare(
+                "SELECT COALESCE(SUM(CASE WHEN COALESCE(TIMESTAMP(issued_on), created_at) >= %s AND status <> %s THEN 1 ELSE 0 END), 0) AS from_count,
+                        COALESCE(SUM(CASE WHEN COALESCE(TIMESTAMP(issued_on), created_at) < %s AND (status = %s OR updated_at >= %s) THEN 1 ELSE 0 END), 0) AS held_before,
+                        COALESCE(SUM(CASE WHEN COALESCE(TIMESTAMP(issued_on), created_at) < %s AND status <> %s AND updated_at < %s THEN 1 ELSE 0 END), 0) AS done_before
+                 FROM %i",
+                $start,
+                CreditNote::STATUS_VOIDED,
+                $start,
+                CreditNote::STATUS_AVAILABLE,
+                $start,
+                $start,
+                CreditNote::STATUS_AVAILABLE,
+                $start,
+                $this->table
+            ),
+            ARRAY_A
+        ) ?: [];
+
+        return [
+            'from'        => (int) ($row['from_count'] ?? 0),
+            'held_before' => (int) ($row['held_before'] ?? 0),
+            'done_before' => (int) ($row['done_before'] ?? 0),
+        ];
+    }
 
     /**
      * Credit notes changed after a cursor, oldest change first with

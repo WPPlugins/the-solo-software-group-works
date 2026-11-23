@@ -21,7 +21,10 @@
  *
  * Draft promotion: ModelSaveHandler returns is_draft after every
  * save. When a record graduates (is_draft transitions to false),
- * any elements with the .tssg-draft-gate class are revealed.
+ * any elements with the .tssg-draft-gate class are revealed. A page
+ * that drew a gate hidden began as a draft, so the first save can be
+ * the one that graduates it (an item needs its name and nothing
+ * else).
  *
  * Load order:
  *   tssg-validation
@@ -42,11 +45,17 @@ jQuery(function ($) {
     if (!window.TSSGSave) return;
 
     // Track draft state so we can detect the promotion transition.
-    var wasDraft = null;
+    var wasDraft = $('.tssg-draft-gate[hidden]').length ? true : null;
 
+    // One save at a time, in the order made, on the turn the
+    // record's lines share: each save reads the record before it
+    // writes, so the second of two overlapping saves would decide
+    // the draft's promotion, the title and the totals on a record
+    // that lacks the first.
     TSSGSave.bindSaveListeners({
         selector:   '[data-field]',
         ajaxAction: 'tssg_autosave_field',
+        serial:     'record',
 
         buildPayload: function ($field) {
             return {

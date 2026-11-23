@@ -7,8 +7,11 @@ namespace TSSG\Works\Handlers;
 defined('ABSPATH') || exit;
 
 use TSSG\Works\Apps\Apps;
+use TSSG\Works\Contracts\TaxRates;
+use TSSG\Works\Repository\SettingsRepository;
 use TSSG\Works\Settings\Settings;
 use TSSG\Works\Settings\SettingKeys;
+use TSSG\Works\Utils\Log;
 use TSSG\Works\Utils\ValidationError;
 
 /**
@@ -48,9 +51,12 @@ final class SettingsSaveHandler extends AbstractAjaxHandler
      *   saved).
      * - TWILIO_TFV_STATUS: TwilioVerifyHandler.
      * - SETUP_COMPLETED, WIZARD_PROGRESS: InstallWizardHandler.
+     * - The APP_SETUP_DECLINED_PREFIX keys: AppSetupHandler.
+     * - ITEM_SUGGESTIONS_HIDDEN: the CRM's ItemSuggestions::hide().
      *
      * The CATEGORY_* constants are tab names and SECRET_MASK_PREFIX
-     * is a display mask; neither is a key.
+     * is the leader of the mask pages drew until 3.0.0; neither is a
+     * key.
      */
     private const EDITABLE_KEYS = [
         // Company details
@@ -147,6 +153,12 @@ final class SettingsSaveHandler extends AbstractAjaxHandler
             );
         }
 
+        // Removing a saved secret is asked for in so many words, never
+        // read from an empty value (x-tssg.secret-input's Remove).
+        if (self::optionalBool('remove')) {
+            return self::removeSecret($key);
+        }
+
         $value = !self::hasPosted('value') ? null : match (true) {
             self::isUrlKey($key)      => self::optionalUrl('value'),
             self::isRichTextKey($key) => self::optionalHtml('value'),
@@ -160,8 +172,13 @@ final class SettingsSaveHandler extends AbstractAjaxHandler
         }
 
         $sanitized = self::sanitizeValue($key, $value);
+        $secret    = in_array($key, SettingKeys::SECRET_KEYS, true);
 
-        if (!Settings::set($key, $sanitized)) {
+        // A secret's field is empty until a new key is typed into it
+        // (x-tssg.secret-input), and an empty one never clears the key
+        // saved behind it (security pass 5, D7): each integration has
+        // its own way off.
+        if (!($secret && $sanitized === '') && !Settings::set($key, $sanitized)) {
             self::throwFromValidationError(
                 ValidationError::system($key, 'Failed to save setting.'),
                 500
@@ -171,10 +188,46 @@ final class SettingsSaveHandler extends AbstractAjaxHandler
         self::maybeAutoEnableMms($key);
         self::maybeClearProxyDetected($key);
 
+        // A secret is answered with what the page may show of it, its
+        // last four, and never the value.
         return self::mergeWarning(
-            ['key' => $key, 'value' => $sanitized],
+            $secret
+                ? ['key' => $key, 'ends' => SettingsRepository::lastFour(Settings::string($key, ''))]
+                : ['key' => $key, 'value' => $sanitized],
             $result
         );
+    }
+
+    /**
+     * Clear a saved secret on its field's Remove, after the question
+     * the field asks first. Only a key SettingKeys::REMOVABLE_SECRETS
+     * names: a key whose page has its own way off (Twilio's Detach,
+     * the license's Deactivate) is refused here. An empty value never
+     * clears a key (process()), so this is the one way a saved secret
+     * leaves its field (security pass 5, D7). Key changes are logged
+     * where the receipt inbox token's rotation is, the debug log, by
+     * the key's name and never its value.
+     *
+     * @return array{key: string, ends: string, removed: bool}
+     */
+    private static function removeSecret(string $key): array
+    {
+        if (!array_key_exists($key, SettingKeys::REMOVABLE_SECRETS)) {
+            self::throwFromValidationError(
+                ValidationError::validation($key, 'This key is not removed here.')
+            );
+        }
+
+        if (!Settings::delete($key)) {
+            self::throwFromValidationError(
+                ValidationError::system($key, 'The key could not be removed.'),
+                500
+            );
+        }
+
+        Log::debug('[settings] ' . $key . ' removed by user ' . get_current_user_id());
+
+        return ['key' => $key, 'ends' => '', 'removed' => true];
     }
 
     /**
@@ -213,6 +266,14 @@ final class SettingsSaveHandler extends AbstractAjaxHandler
      */
     private static function validateValue(string $key, mixed $value): true|ValidationError
     {
+        // A setting an app holds fixed is refused with the holder's
+        // sentence, whatever was posted: the field is drawn read-only,
+        // so a value arriving here did not come from it.
+        $held = Settings::heldBy($key);
+        if ($held !== null) {
+            return ValidationError::validation($key, $held);
+        }
+
         if (self::isEmailKey($key)) {
             if (!empty($value) && filter_var(trim($value), FILTER_VALIDATE_EMAIL) === false) {
                 return ValidationError::validation($key, 'Please enter a valid email address.');
@@ -238,6 +299,14 @@ final class SettingsSaveHandler extends AbstractAjaxHandler
         }
 
         if ($key === SettingKeys::TAX_RATE) {
+            // While an app keeps named rates its default rate writes
+            // this setting, so the tab's own save is refused with the
+            // keeper's sentence (TaxRates::managedAt()).
+            $managedAt = Apps::provider(TaxRates::class)?->managedAt();
+            if ($managedAt !== null) {
+                return ValidationError::validation($key, $managedAt['label']);
+            }
+
             $float = floatval($value);
             if ($float < 0 || $float > 100) {
                 return ValidationError::validation($key, 'Tax rate must be between 0 and 100.');
@@ -281,6 +350,8 @@ final class SettingsSaveHandler extends AbstractAjaxHandler
 
         return match(true) {
             $key === SettingKeys::OWNER_USER_ID => intval($value),
+            // A rate keeps four decimals, the precision a document stores.
+            $key === SettingKeys::TAX_RATE      => round(floatval($value), 4),
             self::isEmailKey($key)     => sanitize_email((string) $value),
             self::isUrlKey($key)       => esc_url_raw((string) $value),
             self::isIntegerKey($key)   => intval($value),

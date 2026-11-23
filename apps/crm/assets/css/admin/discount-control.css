@@ -147,6 +147,26 @@
     white-space: nowrap;
 }
 
+/* The rate sits left of the amount: the percentage field alone, or,
+   where rates are named, the select with the percentage field under
+   it for Other. A named rate hides the field. */
+.tssg-tax-rate {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 0 1 320px;
+    min-width: 0;
+}
+
+.tssg-tax-rate-select {
+    width: 100%;
+    max-width: none;
+}
+
+.tssg-tax-rate-other[hidden] {
+    display: none;
+}
+
 /* ============================================================================
    EMBEDDED PROMO WIDGET
    The promo apply/remove widget defaults to a narrow right-aligned column for

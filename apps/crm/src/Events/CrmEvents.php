@@ -23,9 +23,11 @@ use TSSG\Works\Events\Billing\InvoiceIssued;
 use TSSG\Works\Events\Billing\InvoiceVoided;
 use TSSG\Works\Events\Billing\PaymentRecorded;
 use TSSG\Works\Events\Billing\PaymentRefunded;
+use TSSG\Works\Events\Billing\PaymentTransferred;
 use TSSG\Works\Events\Billing\PromoRedeemed;
 use TSSG\Works\Events\Events;
 use TSSG\Works\Model\AbstractModel;
+use TSSG\Works\Utils\CalculationUtils;
 
 /**
  * The CRM's dispatch points (EVENTS.md, The events; CRM_V2.md,
@@ -44,20 +46,29 @@ final class CrmEvents
      * The row columns whose change makes an issued invoice a new
      * revision. The lines ride the snapshot and change the row's
      * totals when they change money; a line's wording alone does
-     * not, and the catch-up walk carries that to Books.
+     * not, and the catch-up walk carries that to Books. The deposit
+     * applied is in the snapshot's fingerprint, since the ledger
+     * relieves Customer Deposits by it, so a deposit requested,
+     * cancelled or refunded after the parent was issued, or a change
+     * to an issued deposit's amount, reposts the parent at once
+     * rather than on the next walk (syncParentDepositAllocation()).
+     * The rate and its name are here since per-line tax: a named rate
+     * chosen over a typed percentage of the same size moves no amount,
+     * and Books splits the tax by that name.
      */
     private const INVOICE_ROW_FIELDS = [
         'client_id', 'issue_date', 'due_date', 'currency', 'subtotal',
-        'discount_amount', 'discount_is_percent', 'tax_amount', 'total',
-        'is_recurring', 'is_deposit',
+        'discount_amount', 'discount_is_percent', 'tax_rate', 'tax_rate_ref',
+        'tax_amount', 'total', 'deposit_applied', 'is_recurring', 'is_deposit',
     ];
 
     // -- Invoices
 
     /**
      * After Invoice::save(): issued on the first leave from unsent,
-     * voided on the move to cancelled or superseded, edited when an
-     * issued invoice's row fields moved. A draft, an unsent invoice
+     * voided on the move to cancelled or superseded (and, for a
+     * deposit, refunded: it no longer holds money for its invoice),
+     * edited when an issued invoice's row fields moved. A draft, an unsent invoice
      * and a status the row already had announce nothing. The void
      * carries the revision Books holds, which the status change
      * itself leaves as it was: status is no part of the fingerprint.
@@ -77,15 +88,15 @@ final class CrmEvents
             && self::issued((string) ($before['status'] ?? ''));
 
         if (!$wasIssued) {
-            if (!self::voided($status)) {
+            if (!self::voidedFor($invoice, $status)) {
                 Events::dispatch(new InvoiceIssued(CrmSnapshots::invoice($invoice)));
             }
 
             return;
         }
 
-        if (self::voided($status)) {
-            if (!self::voided((string) ($before['status'] ?? ''))) {
+        if (self::voidedFor($invoice, $status)) {
+            if (!self::voidedFor($invoice, (string) ($before['status'] ?? ''))) {
                 $snapshot = CrmSnapshots::invoice($invoice);
                 Events::dispatch(new InvoiceVoided($snapshot, AbstractDomainEvent::revisionOf($snapshot->fingerprint())));
             }
@@ -112,6 +123,34 @@ final class CrmEvents
         return AbstractDomainEvent::revisionOf(CrmSnapshots::invoice($invoice)->fingerprint());
     }
 
+    /**
+     * After Invoice::restore(): an issued invoice that is not void comes
+     * back into the ledger at once. The trash reversed its entry, and
+     * InvoiceEdited carries the current snapshot, which the ledger posts
+     * again (a revision it reversed posts under a repeat key).
+     */
+    public static function invoiceRestored(Invoice $invoice): void
+    {
+        $status = (string) ($invoice->status ?? '');
+
+        if ($invoice->isDraft() || !self::issued($status) || self::voidedFor($invoice, $status)) {
+            return;
+        }
+
+        Events::dispatch(new InvoiceEdited(CrmSnapshots::invoice($invoice)));
+    }
+
+    /**
+     * An issued invoice whose ledger figure moved with no row field
+     * moving: a write-off refund changes what a deposit still holds
+     * (snapshot version 3, writtenOff), so InvoiceEdited carries the
+     * new snapshot. A void one says nothing more.
+     */
+    public static function invoiceRestated(Invoice $invoice): void
+    {
+        self::invoiceRestored($invoice);
+    }
+
     /** After Invoice::delete() or forceDelete(), with the revision read before it. */
     public static function invoiceDeleted(Invoice $invoice, ?string $revision): void
     {
@@ -132,6 +171,17 @@ final class CrmEvents
     public static function paymentRefunded(Payment $refund): void
     {
         Events::dispatch(new PaymentRefunded(CrmSnapshots::payment($refund)));
+    }
+
+    /**
+     * After consolidation moved a completed payment to the consolidated
+     * invoice: the snapshot reads its new invoice, $fromReference the one
+     * it left, and its fingerprint changed through the invoice reference,
+     * so the ledger reposts it there.
+     */
+    public static function paymentTransferred(Payment $payment, string $fromReference): void
+    {
+        Events::dispatch(new PaymentTransferred(CrmSnapshots::payment($payment), $fromReference));
     }
 
     // -- Credit notes
@@ -208,6 +258,18 @@ final class CrmEvents
         return in_array($status, [Invoice::STATUS_CANCELLED, Invoice::STATUS_SUPERSEDED], true);
     }
 
+    /**
+     * Void as the ledger reads it: cancelled or superseded, and for a
+     * deposit refunded too, since a deposit refunded in full holds no
+     * money for its invoice (Books' POSTING.md, Deposit chain). A
+     * refunded ordinary invoice is not void: its sale stands and the
+     * refund posts on its own.
+     */
+    private static function voidedFor(Invoice $invoice, string $status): bool
+    {
+        return self::voided($status) || ($invoice->isDeposit() && $status === Invoice::STATUS_REFUNDED);
+    }
+
     /** The revision of the row fields alone, normalised the way the snapshot carries them. */
     private static function rowRevision(array $row): string
     {
@@ -220,6 +282,8 @@ final class CrmEvents
                 'client_id'              => (int) $value,
                 'issue_date', 'due_date' => CrmSnapshots::day($value),
                 'currency'               => strtoupper((string) ($value ?? '')),
+                'tax_rate'               => CalculationUtils::percentString($value),
+                'tax_rate_ref'           => trim((string) ($value ?? '')),
                 'discount_is_percent',
                 'is_recurring',
                 'is_deposit'             => !empty($value),

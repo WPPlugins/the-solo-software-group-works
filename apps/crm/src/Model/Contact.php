@@ -126,6 +126,31 @@ final class Contact extends AbstractModel implements HasSmsConsent
         return (bool) ($this->is_primary ?? false);
     }
 
+    // -- A record's contact
+
+    /**
+     * The contact a record of $clientId names, or null where it is
+     * another client's, in the trash or gone. A document's Attention
+     * line, its recipient and the save of its contact all read
+     * through here: the picker offers the client's own contacts, and
+     * a contact id posted beside it sent one client's invoice to
+     * another client's contact (security pass 5, R8a F5, R11 4).
+     */
+    public static function ofClient(mixed $contactId, mixed $clientId): ?self
+    {
+        $contactId = (int) $contactId;
+        $clientId  = (int) $clientId;
+        if ($contactId <= 0 || $clientId <= 0) {
+            return null;
+        }
+
+        $contact = self::find($contactId);
+
+        return ($contact instanceof self && !$contact->isDeleted() && (int) $contact->client_id === $clientId)
+            ? $contact
+            : null;
+    }
+
     // -- Validators (complex, non-declarative)
 
     protected function validateEmail(mixed $value): true|ValidationError

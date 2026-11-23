@@ -6,7 +6,11 @@
      only in autosave mode (inputName + autosaveKey set); in manual
      mode the consuming script drives the pad and reads toDataURL().
      Autosave pads start locked; Edit unlocks, Confirm commits and
-     re-locks, and Clear is independent. Manual pads stay drawable. --}}
+     re-locks, and Clear is independent. Manual pads stay drawable.
+     The canvas is named for a reader. Drawing needs a pointer, so a
+     screen that takes a signature offers a typed one beside the pad
+     (Type signature instead), and My Profile's falls back to the
+     person's display name. --}}
 
 <div class="tssg-signature-pad @if($autoInit) is-locked @endif"
      data-signature-pad
@@ -18,7 +22,7 @@
     @endif
 
     <div class="tssg-sig-pad-surface">
-        <canvas class="tssg-sig-pad-canvas"></canvas>
+        <canvas class="tssg-sig-pad-canvas" role="img" aria-label="{{ $label ?: 'Signature' }}"></canvas>
         <span class="tssg-sig-pad-baseline" aria-hidden="true"></span>
         <span class="tssg-sig-pad-placeholder @if(($value ?? '') !== '') is-hidden @endif" aria-hidden="true">Sign here</span>
         @if($autoInit)

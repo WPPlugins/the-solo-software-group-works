@@ -67,6 +67,7 @@
                            class="tssg-sign-name"
                            value="{{ $signerName }}"
                            placeholder="{{ $signerPlaceholder }}"
+                           aria-label="Printed name"
                            autocomplete="off"
                            @unless($signerIsCommercial) hidden @endunless>
                     <button type="button"

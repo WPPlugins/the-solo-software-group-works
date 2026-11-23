@@ -15,6 +15,7 @@ use TSSG\Works\Crm\Model\Service;
 use TSSG\Works\Crm\Model\ServicePlan;
 use TSSG\Works\Crm\Model\PresetLineItem;
 use TSSG\Works\Crm\Model\PresetTask;
+use TSSG\Works\Crm\Service\DocumentTax;
 use TSSG\Works\Crm\Service\PresetService;
 
 /**
@@ -54,7 +55,13 @@ class PresetEditController extends AbstractEditController
 
     protected function listMenuSlug(): ?string
     {
-        return 'tssg-presets-list';
+        return PresetListController::SLUG;
+    }
+
+    /** Back to the Presets tab of the Library, where the preset is listed. */
+    protected function resolveBackUrl(AbstractModel $model): ?string
+    {
+        return admin_url('admin.php?page=' . PresetListController::SLUG . '&tab=presets');
     }
 
     protected function afterModelLoaded(AbstractModel $model): array
@@ -75,11 +82,19 @@ class PresetEditController extends AbstractEditController
 
         $lineItems = $model->id ? PresetLineItem::findByPreset($model->id) : [];
         $tasks     = $model->id ? PresetTask::findByPreset($model->id) : [];
+        $rates     = DocumentTax::namedRates();
 
         return [
             'lineItems'       => $lineItems,
             'tasks'           => $tasks,
-            'sectionExpanded' => $this->resolveSectionExpansion($model, $lineItems, $tasks),
+            // The named rates a preset may name, and each one's
+            // percentage for preset.js to show beside the choice.
+            'taxRateOptions'  => array_column($rates, 'label', 'ref'),
+            'taxRatePercents' => (string) wp_json_encode(array_map(
+                [DocumentTax::class, 'plain'],
+                array_column($rates, 'percent', 'ref')
+            )),
+            'sectionExpanded' => $this->resolveSectionExpansion($model, $tasks),
             'depositDueOptions' => [
                 'immediately' => 'Immediately on acceptance',
                 'net7'        => 'Net 7 (7 days)',
@@ -117,12 +132,13 @@ class PresetEditController extends AbstractEditController
      */
     private function resolveSectionExpansion(
         Preset $model,
-        array $lineItems,
         array $tasks
     ): array {
+        // The lines are a section of their own above Common Fields,
+        // so they no longer open it.
         $hasCommon = $this->anyFilled($model, [
             'personal_note', 'terms_override', 'description', 'tax_rate',
-        ]) || !empty($lineItems);
+        ]);
 
         $hasProposal = $this->anyFilled($model, [
             'deposit_amount', 'deposit_is_percent', 'deposit_due',

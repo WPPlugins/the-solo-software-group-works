@@ -221,42 +221,6 @@
 }
 
 /* ============================================================================
-   MODAL FOOTERS
-   The shared .tssg-modal-footer right-aligns auto-width buttons. The
-   meeting modals want full-width buttons instead:
-     - schedule/reschedule: one button spanning the row
-     - cancel confirm: two equal buttons splitting the row
-   width: 100% on the single case and flex: 1 on the pair guarantee the
-   fill without depending on justify-content stretch behavior.
-   ============================================================================ */
-
-/* Single-action footer (schedule / reschedule). */
-.tssg-meeting-footer-single .tssg-modal-btn {
-    width: 100%;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    min-height: 48px;
-    line-height: 1.2;
-}
-
-/* Two-action footer (cancel confirm: Reschedule + Cancel Meeting). */
-#tssg-meeting-cancel-modal .tssg-modal-footer {
-    justify-content: stretch;
-}
-
-#tssg-meeting-cancel-modal .tssg-modal-footer .tssg-modal-btn {
-    flex: 1;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    min-height: 48px;
-    line-height: 1.2;
-}
-
-/* ============================================================================
    SIDEBAR MEETING ACTION BUTTON
    Schedule Meeting is the plain silver .tssg-send-btn (tier 3); the
    navy/default state needs no override. Cancel states stay silver but

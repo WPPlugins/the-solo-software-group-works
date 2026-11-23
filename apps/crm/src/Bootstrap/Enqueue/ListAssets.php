@@ -130,11 +130,21 @@ final class ListAssets
             );
         }
 
-        // Presets list
-        if ($page === 'tssg-presets-list') {
+        // The Library: the preset list's stylesheet, the tab badges
+        // kept live as rows are trashed and restored, and the Items
+        // tab's Suggested from your invoices panel.
+        if ($page === 'tssg-library-list') {
             AssetConfig::style(
                 'tssg-preset', 'preset.css',
                 ['tssg-components'], root: 'crm'
+            );
+            AssetConfig::script(
+                'tssg-list-tabs', 'list-tabs.js',
+                ['jquery', 'tssg-paginated-search']
+            );
+            AssetConfig::script(
+                'tssg-item-suggestions', 'item-suggestions.js',
+                ['jquery', 'tssg-ajax-core', 'tssg-paginated-search'], root: 'crm'
             );
         }
     }
@@ -202,8 +212,7 @@ final class ListAssets
      * badge refresh.
      *
      * list-tabs.js is a shared utility for any tabbed list
-     * page. It currently serves the campaigns list and will
-     * serve future tabbed pages without modification.
+     * page. It serves the campaigns list and the Library.
      */
     private static function loadCampaignListAssets(
         string $page

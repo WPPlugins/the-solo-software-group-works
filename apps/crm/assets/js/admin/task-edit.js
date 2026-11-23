@@ -88,7 +88,7 @@ jQuery(function ($) {
 
     function executeAction($btn, actionType) {
         var originalHtml = $btn.html();
-        $btn.prop('disabled', true).text('Saving...');
+        window.TSSGAjax.busyLabel($btn.prop('disabled', true), 'Saving...');
 
         TSSGAjax.post('tssg_job_task', {
             action_type: actionType,

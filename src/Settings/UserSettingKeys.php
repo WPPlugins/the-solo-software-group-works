@@ -61,6 +61,14 @@ final class UserSettingKeys
     // UserSettingsSaveHandler::EDITABLE_KEYS.
     const CALENDAR_PREFS = 'calendar_prefs';
 
+    // The order the person keeps each app's dashboard panels in, as
+    // one array of app slug => panel keys (meta
+    // tssg_user_dashboard_order, read through DashboardLayout). An
+    // app with no entry draws its default order. DashboardHandler is
+    // its only writer, so it stays off
+    // UserSettingsSaveHandler::EDITABLE_KEYS.
+    const DASHBOARD_ORDER = 'dashboard_order';
+
     // The personal calendar feed. The hash is sha256 of the feed
     // token, never the token itself, so a database read cannot
     // rebuild anyone's link; no hash means the feed is off. Detail

@@ -29,8 +29,9 @@ use TSSG\Works\Handlers\AbstractAjaxHandler;
  * keep their bindings. The related records panel is refreshed because
  * refunding a credit changes its status there.
  *
- * The two modal sub-regions (#tssg-apply-credit-select and
- * #tssg-region-refund-credit) are here for the same reason: their
+ * The modal sub-regions (#tssg-apply-credit-select,
+ * #tssg-apply-deposit-select and #tssg-region-refund-credit) are
+ * here for the same reason: their
  * modals are rendered once with the page and must keep their
  * bindings, while what they show depends on money state that only
  * exists after an AJAX operation.
@@ -124,8 +125,18 @@ final class InvoiceViewRefreshHandler extends AbstractAjaxHandler
                     'appliedCredits'    => $data['appliedCredits'] ?? [],
                     'amountRefunded'    => $data['amountRefunded'] ?? 0.0,
                     'reopeningRefunds'  => $data['reopeningRefunds'] ?? 0.0,
+                    'creditOnAccount'   => $data['creditOnAccount'] ?? [],
                     'fmt'            => fn($v): string => FormatUtils::currency($v ?? 0),
                     'isEdit'         => fn(): bool => true,
+                ]
+            ),
+
+            '#tssg-region-chase' => tssg_works_render_view(
+                'admin.modules.invoice.partials.invoice-chase-held',
+                [
+                    'model'           => $invoice,
+                    'chaseHeld'       => $data['chaseHeld'] ?? false,
+                    'chaseCreditLine' => $data['chaseCreditLine'] ?? '',
                 ]
             ),
 
@@ -140,9 +151,20 @@ final class InvoiceViewRefreshHandler extends AbstractAjaxHandler
             '#tssg-apply-credit-select' => class_exists(CreditNoteHandler::class)
                 ? tssg_works_render_view(
                     'admin.modules.invoice.sections.modals.apply-credit-options',
-                    ['availableCredits' => $data['availableCredits'] ?? []]
+                    [
+                        'availableCredits' => $data['availableCredits'] ?? [],
+                        'creditNotices'    => $data['creditNotices'] ?? [],
+                        'onAccountSources' => $data['onAccountSources'] ?? [],
+                    ]
                 )
                 : '',
+
+            // Apply Deposit ships in every build, so its options always
+            // render (empty when the invoice cannot take a deposit).
+            '#tssg-apply-deposit-select' => tssg_works_render_view(
+                'admin.modules.invoice.sections.modals.apply-deposit-options',
+                ['applicableDeposits' => $data['applicableDeposits'] ?? []]
+            ),
 
             '#tssg-region-refund-credit' => tssg_works_render_view(
                 'admin.partials.refund-credit-disposition',

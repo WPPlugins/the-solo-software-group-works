@@ -55,7 +55,7 @@ final class GenericInvoicesPreset extends InvoiceExportPreset
             $this->money($invoice->subtotal),
             $this->money($invoice->discount_amount),
             (string) ($invoice->discount_code ?? ''),
-            $this->money($invoice->tax_rate),
+            $this->percent($invoice->tax_rate),
             $this->money($invoice->tax_amount),
             $this->money($invoice->total),
             $this->money($invoice->amount_paid),

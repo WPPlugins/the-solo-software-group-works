@@ -97,6 +97,13 @@
     text-overflow: ellipsis;
 }
 
+/* The label opens and folds the block from a keyboard
+   (add-address.js), so keyboard focus outlines it. */
+.address-block__label:focus-visible {
+    outline:        2px solid var(--navy-mid);
+    outline-offset: 2px;
+}
+
 /* ── Role pills ──────────────────────────────────────────────────────────── */
 
 .address-block__roles {

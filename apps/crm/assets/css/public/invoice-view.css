@@ -466,12 +466,16 @@
     padding: 20px;
 }
 
+/* Cancel and Submit Request stand in the row of buttons public.css
+   carries, one width and centered (core COMPONENTS.md, A row of
+   buttons). */
 .iv-modal-footer {
-    display: flex;
-    justify-content: flex-end;
-    gap: 10px;
     padding: 14px 20px;
     border-top: 1px solid var(--smoke);
+}
+
+.iv-modal-footer > .tssg-btn-row {
+    margin-top: 0;
 }
 
 .iv-modal-btn {
@@ -534,11 +538,11 @@
 
 /* -- Receipt view actions ----------------------------------------------- */
 
+/* Print Receipt and View Invoice stand in the row of buttons
+   public.css carries, one width and centered (core COMPONENTS.md, A
+   row of buttons). */
 .iv-receipt-actions {
     margin-top: 20px;
-    display: flex;
-    justify-content: center;
-    gap: 12px;
 }
 
 .iv-invoice-link-btn {

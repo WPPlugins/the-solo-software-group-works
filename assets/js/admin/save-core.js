@@ -24,8 +24,7 @@
  *                                          now; returns a jQuery promise
  *                                          that resolves once no tracked
  *                                          request is in flight and no hold
- *                                          is open. Done and the back link
- *                                          wait on it before they navigate
+ *                                          is open
  *   track(promise)                         Count a write this file did not
  *                                          start (a status change, a preset,
  *                                          a schedule change) until it
@@ -38,6 +37,23 @@
  *                                          confirm decides whether a write
  *                                          happens; returns a release
  *                                          function, safe to call twice
+ *   onLeave(request)                       Register the page's parting
+ *                                          request: a function given
+ *                                          { idle } and answering
+ *                                          { action, payload }, or null
+ *                                          while there is nothing to send
+ *   beforeLeave()                          whenIdle(), then the parting
+ *                                          request; resolves when both are
+ *                                          in. Done, the back link and a
+ *                                          clicked link wait on it before
+ *                                          they navigate
+ *
+ * Leaving the page (see "Leaving the page" below): a plain click on a
+ * link waits for the page's saves before it loads the next one, and
+ * whatever has not been sent when the page goes anyway (the back
+ * button, a reload, a closed tab) is sent as a beacon. A page may
+ * register one parting request (onLeave), sent after its saves by
+ * either way out.
  *
  * tssg:field-saved event shape:
  *   $(document).trigger('tssg:field-saved', [{
@@ -53,13 +69,18 @@
  *                time, in the order they were made. For fields that
  *                save into one stored array, where two overlapping
  *                requests would each write back the other's old
- *                value. Each payload is still built when its field
- *                changes.
+ *                value. A name in place of true shares the turn with
+ *                every binding that gives the same name: 'record' is
+ *                the page's record, its own fields and its lines,
+ *                whose totals each save works out from the whole.
+ *                Each payload is still built when its field changes.
  *
  * Requires:
  *   tssg-ajax-core     (window.TSSGAjax)
  *   tssg-validation    (window.TSSGValidation)
  *   tssg-input-format  (window.TSSGFormat, for money comparisons)
+ *   tssg-dom-core      (window.TSSGDom, for a date whose year is
+ *                       still being typed)
  */
 
 (function (window, $) {
@@ -71,6 +92,8 @@
     ];
     var DEBOUNCE_MS = 3000;
     var FLASH_MS    = 380;
+    // The longest a link waits for the page's saves before it leaves.
+    var LEAVE_MS    = 4000;
 
     // Idle state, shared by every binding on the page: requests in
     // flight, open holds, whenIdle() promises still waiting, and each
@@ -80,6 +103,20 @@
     var waiters  = [];
     var flushes  = {};
     var bindings = 0;
+
+    // Leaving state: true from pagehide until the page is shown again,
+    // and each serial binding's way to send what still waits its turn.
+    var leaving = false;
+    var unsent  = {};
+
+    // The page's parting request (onLeave), and whether this leave has
+    // sent it.
+    var parting     = null;
+    var partingSent = false;
+
+    // The turn a named serial binding shares with the others of its
+    // name: the tail of the chain, by name.
+    var turns = {};
 
     // -- Helpers
 
@@ -210,6 +247,9 @@
     function track(promise) {
         if (!promise) return promise;
 
+        // A write after the parting request leaves more to send.
+        partingSent = false;
+
         var settled = false;
         var settle  = function () {
             if (settled) return;
@@ -229,6 +269,14 @@
         return promise;
     }
 
+    /** Send every typed value still waiting out its debounce. */
+    function flushPending() {
+        var pending = flushes;
+        flushes = {};
+
+        Object.keys(pending).forEach(function (key) { pending[key](); });
+    }
+
     /**
      * Send every pending debounce now, then resolve when nothing is
      * in flight and nothing is held. A flushed save starts its request
@@ -237,10 +285,7 @@
      * another ends (a serial binding's next save) is waited for too.
      */
     function whenIdle() {
-        var pending = flushes;
-        flushes = {};
-
-        Object.keys(pending).forEach(function (key) { pending[key](); });
+        flushPending();
 
         var idle = $.Deferred();
         waiters.push(idle);
@@ -281,15 +326,40 @@
      * nothing when the page is locked.
      */
     function performSave(ajaxAction, payload, $field) {
-        // Read-only guard: skip when page is locked.
+        // Read-only guard: skip when page is locked. A field in a
+        // region the lock leaves open (.tssg-lock-open, edit.css)
+        // still saves; a trashed record has no such region.
         if ($('#poststuff').hasClass('is-deleted')
-            || $('#poststuff').hasClass('is-locked')) {
+            || ($('#poststuff').hasClass('is-locked')
+                && !$field.closest('.tssg-lock-open').length)) {
+            return;
+        }
+
+        // The page is going. A request started now would be dropped
+        // with it, so the save goes as a beacon and has no answer;
+        // like any write, it makes the parting request due again.
+        if (leaving) {
+            partingSent = false;
+            window.TSSGAjax.beacon(ajaxAction, payload);
             return;
         }
 
         return track(window.TSSGAjax.post(ajaxAction, payload, { silentFail: true })
             .done(function (data, response) {
                 showSavedFlash($field);
+
+                // An error a refused save left under the field ends
+                // with the save that goes through. A date field has
+                // no blur validation to clear it, and typing a date
+                // over another empties the field on the way, which
+                // the server refuses: the date then saved under an
+                // error that was no longer true.
+                if ($field.data('save-refused')) {
+                    // The word about a year left half typed is the
+                    // field's own, and stays until the year is whole.
+                    if (!$field.data('year-unfinished')) clearError($field);
+                    $field.removeData('save-refused');
+                }
 
                 $(document).trigger('tssg:field-saved', [{
                     field:        payload.field || payload.key || null,
@@ -323,6 +393,7 @@
                     message: (res.data && res.data.message) || 'Error saving field.',
                     level:   (res.data && res.data.level)   || 'error',
                 });
+                $field.data('save-refused', true);
             }));
     }
 
@@ -342,7 +413,10 @@
 
         var bindingId     = ++bindings;
         var debounceTimer = null;
+        var shared        = typeof config.serial === 'string' ? config.serial : '';
         var queue         = $.when();
+        var waiting       = [];
+        var typed         = null;
 
         // Every save below goes through here. A serial binding
         // chains each request on the one before, failed or not.
@@ -353,16 +427,34 @@
         // the thenable itself would let the next request start at
         // once. The chain is tracked from the moment a save joins
         // it, so whenIdle() also waits for saves still queued.
+        //
+        // A serial save that has not had its turn waits in `waiting`,
+        // so a page that goes before the turn comes can still send it
+        // (unsent, read by the pagehide handler).
         function save($field) {
             var payload = buildPayload($field);
 
-            if (!config.serial) {
+            forget($field);
+
+            if (!config.serial || leaving) {
                 performSave(ajaxAction, payload, $field);
                 return;
             }
 
+            var job = { payload: payload, $field: $field };
+            waiting.push(job);
+
             var run = function () {
-                var sent    = $.Deferred();
+                var sent = $.Deferred();
+                var at   = waiting.indexOf(job);
+
+                // Gone already: the page left and came back from the
+                // back-forward cache, and the job went as a beacon.
+                if (at === -1) {
+                    return sent.resolve().promise();
+                }
+                waiting.splice(at, 1);
+
                 var request = performSave(ajaxAction, payload, $field);
 
                 if (request) {
@@ -374,32 +466,90 @@
                 return sent.promise();
             };
 
-            queue = queue.then(run, run);
-            track(queue);
+            // A named turn is one chain for every binding of the name.
+            var tail = shared ? (turns[shared] || $.when()) : queue;
+
+            tail = tail.then(run, run);
+            track(tail);
+
+            if (shared) {
+                turns[shared] = tail;
+            } else {
+                queue = tail;
+            }
         }
 
-        // The input debounce. While it is pending, whenIdle() can
-        // send it at once through this binding's entry in flushes;
-        // the entry goes when the timer fires or a blur, change or
-        // force-save takes over.
+        // Beacons go out together and may land in any order, so of
+        // several saves of one field only the last is sent, and none
+        // for the field sendTyped() is about to send again.
+        unsent[bindingId] = function () {
+            var jobs = waiting.splice(0);
+
+            jobs.forEach(function (job, at) {
+                var field = job.$field[0];
+                var later = jobs.slice(at + 1).some(function (next) { return next.$field[0] === field; });
+
+                if (later || (typed && typed[0] === field)) return;
+
+                performSave(ajaxAction, job.payload, job.$field);
+            });
+        };
+
+        // The input debounce: the timer alone. What a page that is
+        // leaving must still send is kept apart, in `typed`.
         function debounce(send) {
             cancelDebounce();
 
             debounceTimer = setTimeout(function () {
-                cancelDebounce();
+                debounceTimer = null;
                 send();
             }, DEBOUNCE_MS);
-
-            flushes[bindingId] = function () {
-                cancelDebounce();
-                send();
-            };
         }
 
         function cancelDebounce() {
             clearTimeout(debounceTimer);
             debounceTimer = null;
+        }
+
+        // The field that holds a typed value not sent yet. While
+        // there is one, this binding's entry in flushes sends it:
+        // whenIdle() before a page goes on, and the page itself when
+        // it is hidden or leaves. It is kept whether or not the
+        // debounce saves this kind of field, so a line, an address or
+        // a contact, which save when the field is left, are sent too
+        // when the page leaves with one still focused.
+        function remember($field) {
+            typed = $field;
+            flushes[bindingId] = sendTyped;
+        }
+
+        function forget($field) {
+            if (!typed || ($field && typed[0] !== $field[0])) return;
+
+            typed = null;
             delete flushes[bindingId];
+        }
+
+        // What a blur would send, without the messages a blur shows:
+        // the page is going, so nobody is there to read them.
+        function sendTyped() {
+            var $field = typed;
+
+            cancelDebounce();
+            forget();
+
+            if (!$field || !$.contains(document.documentElement, $field[0])) return;
+
+            var value = getFieldValue($field);
+            if (sameValue($field, value, $field.data('original-value'))) return;
+
+            if (Validation) {
+                var res = Validation.validateField(getFieldKey($field), value);
+                if (res !== null && !res.valid && res.level === 'error') return;
+            }
+
+            $field.data('original-value', value);
+            save($field);
         }
 
         // Focus: capture baseline value.
@@ -417,7 +567,15 @@
 
             var value    = getFieldValue($field);
             var original = $field.data('original-value');
-            if (sameValue($field, value, original)) return;
+
+            // Typed back to what it was: nothing waits to be sent.
+            if (sameValue($field, value, original)) {
+                cancelDebounce();
+                forget($field);
+                return;
+            }
+
+            remember($field);
 
             debounce(function () {
                 if (Validation) {
@@ -425,12 +583,19 @@
                     if (res !== null && !res.valid && res.level === 'error') return;
                 }
 
-                // Field may have been detached mid-debounce. Any
-                // autosave field carries one of these two keys;
-                // testing only data-field meant a settings field
-                // never passed and settings saved on blur alone.
+                // A value still being typed saves by itself only on
+                // a record's own field or a setting, the two keys
+                // below. Every other binding (a line, an address, a
+                // contact, a profile field) saves when its field is
+                // left; sendTyped() is that for a page that leaves.
                 if (!$field.attr('data-field')
                     && !$field.attr('data-autosave-key')) return;
+
+                // A secret's field (x-tssg.secret-input) saves when it
+                // is left as well, setting or not: a half-typed key
+                // would replace a working one, and its Cancel could
+                // not take it back.
+                if ($field.is('[data-save-when-left]')) return;
 
                 // The posted value is the new baseline. Without this,
                 // typing back to the focus value afterwards matches
@@ -450,7 +615,18 @@
 
             var tag  = ($field.prop('tagName') || '').toLowerCase();
             var type = ($field.attr('type')    || '').toLowerCase();
+
+            // A date left with its year half typed was never saved
+            // (the change handler below), and the field says why.
+            if (type === 'date' && Validation && window.TSSGDom.unfinishedYear(getFieldValue($field))) {
+                Validation.showFieldError($field, { valid: false, level: 'error', message: 'Enter the year in four digits.' });
+                $field.data('year-unfinished', true);
+            }
+
             if (type === 'checkbox' || type === 'date' || tag === 'select') return;
+
+            // The field is left: it saves below or has nothing to.
+            forget($field);
 
             var value    = getFieldValue($field);
             var original = $field.data('original-value');
@@ -518,8 +694,31 @@
             if (type === 'date') {
                 var value    = getFieldValue($field);
                 var original = $field.data('original-value');
+
+                // A date typed at a keyboard changes with every
+                // digit, and its year reads 0002, 0020 and 0202 on
+                // the way to 2026. Each was saved, and logged, as a
+                // date of the first millennium. A year of fewer than
+                // four digits is one still being typed: the change
+                // that completes it saves.
+                if (window.TSSGDom.unfinishedYear(value)) return;
+
+                // The year is whole again, whether or not the date
+                // is a new one: the word a blur left about it goes.
+                if (Validation && $field.data('year-unfinished')) {
+                    Validation.clearFieldError($field);
+                    $field.removeData('year-unfinished');
+                }
                 if (value === original) return;
 
+                // The posted date is the new baseline, as a select's
+                // value is. The focus stays in a date field through
+                // every pick and every typed segment, so without
+                // this a date changed and then put back to what the
+                // field held on focus matched the stale baseline and
+                // was never sent: the screen read one date and the
+                // record kept the other.
+                $field.data('original-value', value);
                 cancelDebounce();
                 save($field);
                 return;
@@ -559,6 +758,156 @@
         });
     }
 
+    // -- Leaving the page
+    //
+    // Done and the back link wait for the page's saves themselves
+    // (header.js). Every other way out is handled here, in three
+    // parts.
+    //
+    // A plain click on a link that would load another page in this
+    // tab waits for the saves first, LEAVE_MS at most: the blur that
+    // click caused has just started one, and the browser drops a
+    // request that is still out when the page unloads. The listener
+    // sits on window, after every handler on the document, so a link
+    // another script has taken (a tab, a modal, Done) is left to it.
+    //
+    // A page that goes with no link (the back button, a reload, a
+    // closed tab) cannot be made to wait. What it has not sent yet,
+    // a typed value in its debounce or a serial save waiting its
+    // turn, is sent as a beacon, which the browser delivers after
+    // the page is gone. A request already out is the browser's.
+    //
+    // A hidden page (another tab, another app on a phone) sends its
+    // typed values at once: a phone may never show the page again.
+    //
+    // A page may have one request of its own to send on the way out,
+    // after its saves (a Books editor posts what was saved). It
+    // registers a function with onLeave() that answers { action,
+    // payload }, or null while there is nothing to send. A link, Done
+    // and the back link wait for the answer; a page that goes with no
+    // link sends it as a beacon behind its saves. The function is
+    // told whether the saves are in ({ idle: true }) or were still on
+    // their way as the page went ({ idle: false }), when the server
+    // may read the parting request before them. A hidden page keeps
+    // it: the person may come back and carry on.
+
+    function busy() {
+        return inFlight > 0 || Object.keys(flushes).length > 0;
+    }
+
+    function onLeave(request) {
+        parting = request;
+    }
+
+    /** The parting request this leave has still to send, or null. */
+    function partingRequest(idle) {
+        if (!parting || partingSent || !window.TSSGAjax) return null;
+
+        var request = parting({ idle: idle });
+
+        return request && request.action ? request : null;
+    }
+
+    /**
+     * The page's saves, then its parting request: resolved when both
+     * are in, whatever either answered. What Done, the back link and a
+     * clicked link wait for.
+     */
+    function beforeLeave() {
+        var done = $.Deferred();
+
+        whenIdle().always(function () {
+            var request = partingRequest(true);
+
+            if (!request) {
+                done.resolve();
+                return;
+            }
+
+            // Counted like a save, so a second press of Done, or a
+            // link clicked while this one is out, waits for its answer
+            // too and does not leave ahead of it.
+            var sent = track(window.TSSGAjax.post(request.action, request.payload || {}, { silentFail: true }));
+
+            partingSent = true;
+            sent.always(function () { done.resolve(); });
+        });
+
+        return done.promise();
+    }
+
+    function leavesThisTab(link) {
+        var href = link.getAttribute('href') || '';
+
+        if (href === '' || href.charAt(0) === '#') return false;
+        if (/^(javascript|mailto|tel):/i.test(href)) return false;
+        if (link.hasAttribute('download')) return false;
+
+        return !link.target || link.target === '_self';
+    }
+
+    // The wait a clicked link is in, or null. One runs at a time and
+    // follows the last link clicked. A page that goes another way
+    // first (the back button) ends it, so the page cannot jump to the
+    // link when the browser shows it again.
+    var leave = null;
+
+    window.addEventListener('click', function (e) {
+        if (e.defaultPrevented || e.button !== 0) return;
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+
+        var link = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+        if (!link || !leavesThisTab(link)) return;
+
+        if (leave) {
+            e.preventDefault();
+            leave.href = link.href;
+            return;
+        }
+        if (!busy() && !partingRequest(true)) return;
+
+        e.preventDefault();
+
+        var mine = leave = { href: link.href };
+        var go   = function () {
+            if (leave !== mine) return;
+            leave = null;
+            window.location.href = mine.href;
+        };
+
+        beforeLeave().always(go);
+        setTimeout(go, LEAVE_MS);
+    });
+
+    // Oldest first: the saves waiting their turn, then the values
+    // typed since, then the parting request, unless a link's wait
+    // already sent it.
+    window.addEventListener('pagehide', function () {
+        var idle = !busy();
+
+        leaving = true;
+        leave   = null;
+
+        Object.keys(unsent).forEach(function (key) { unsent[key](); });
+        flushPending();
+
+        var request = partingRequest(idle);
+        if (request) {
+            partingSent = true;
+            window.TSSGAjax.beacon(request.action, request.payload || {});
+        }
+    });
+
+    // Back from the back-forward cache: the page saves as it did.
+    window.addEventListener('pageshow', function () {
+        leaving     = false;
+        partingSent = false;
+    });
+
+    document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'hidden' && !leaving) flushPending();
+    });
+
     // -- Public API
 
     window.TSSGSave = {
@@ -572,6 +921,8 @@
         whenIdle:          whenIdle,
         track:             track,
         hold:              hold,
+        onLeave:           onLeave,
+        beforeLeave:       beforeLeave,
     };
 
 }(window, jQuery));

@@ -87,7 +87,7 @@ class ProcessMessageQueue extends AbstractTask
                 }
 
                 $worked = true;
-                self::dispatch($leased) ? $sent++ : $failed++;
+                self::dispatchGuarded($leased) ? $sent++ : $failed++;
 
                 if (microtime(true) >= $deadline) {
                     break 2;
@@ -117,7 +117,7 @@ class ProcessMessageQueue extends AbstractTask
                 }
 
                 $worked = true;
-                if (self::dispatch($leased)) {
+                if (self::dispatchGuarded($leased)) {
                     $retried++;
                 }
 
@@ -137,6 +137,35 @@ class ProcessMessageQueue extends AbstractTask
     }
 
     // -- Per-row dispatch
+
+    /**
+     * dispatch(), with a throw kept to its own row. A row the throw
+     * left leased is marked failed and announced like any failed
+     * send, so the retry loop takes it at its next attempt; a row
+     * already marked sent or cancelled keeps that state, since a send
+     * that went out is never sent again. Until the review of 20
+     * November 2026 one throw ended the whole run, the row waited in
+     * processing for the stale-lease reclaim, and the rest of the
+     * batch waited for the next tick.
+     */
+    private static function dispatchGuarded(MessageQueue $row): bool
+    {
+        try {
+            return self::dispatch($row);
+        } catch (\Throwable $e) {
+            static::log('Dispatch error on row ' . (int) $row->id . ': ' . $e->getMessage());
+
+            $stored = MessageQueue::find((int) $row->id);
+            if (!$stored instanceof MessageQueue || !$stored->isProcessing()) {
+                return $stored instanceof MessageQueue && $stored->isSent();
+            }
+
+            $stored->markFailed('Dispatch error: ' . $e->getMessage());
+            self::announceFailure($stored);
+
+            return false;
+        }
+    }
 
     private static function dispatch(MessageQueue $row): bool
     {

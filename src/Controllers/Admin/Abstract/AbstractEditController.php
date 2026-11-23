@@ -272,7 +272,8 @@ abstract class AbstractEditController extends AbstractController
     /**
      * Create the draft a no-id visit lands on. $prefill holds the
      * request values preLoad() read for prefillParams(), sanitized
-     * to text; the model's own setters narrow them further.
+     * to text; each is then held to the model's own rules, as the
+     * autosave would hold it (accepted()).
      *
      * @param array<string, string> $prefill param => value
      */
@@ -282,7 +283,7 @@ abstract class AbstractEditController extends AbstractController
         $model        = new $class();
         $model->draft = true;
 
-        foreach ($prefill as $param => $value) {
+        foreach ($this->accepted($class, $prefill) as $param => $value) {
             $model->{$param} = $value;
         }
 
@@ -290,6 +291,41 @@ abstract class AbstractEditController extends AbstractController
 
         $model->save();
         return $model;
+    }
+
+    /**
+     * The prefill values the model's own rules take, each sanitized and
+     * validated as the autosave would, on a draft that holds all of them,
+     * so a rule that reads another field (a job of the client named)
+     * sees it. One refused is dropped and the draft starts without it.
+     * The signed link admits the page, not the values riding on it:
+     * until pass 5 of the security review a value added to it by hand
+     * reached the table unchecked, a bill to a team member, an expense
+     * for an archived vendor, a job of another client, a second account
+     * of one name (R3 F10).
+     *
+     * @param class-string<AbstractModel> $class
+     * @param array<string, string>       $prefill
+     * @return array<string, mixed>
+     */
+    private function accepted(string $class, array $prefill): array
+    {
+        $probe        = new $class();
+        $probe->draft = true;
+
+        $clean = [];
+        foreach ($prefill as $param => $value) {
+            $clean[$param]   = $probe->sanitizeField($param, $value);
+            $probe->{$param} = $clean[$param];
+        }
+
+        foreach ($clean as $param => $value) {
+            if ($probe->validateField($param, $value) !== true) {
+                unset($clean[$param]);
+            }
+        }
+
+        return $clean;
     }
 
     /**
@@ -318,5 +354,11 @@ abstract class AbstractEditController extends AbstractController
     protected function listMenuSlug(): ?string
     {
         return null;
+    }
+
+    /** An edit page sits under the list its back link leads to. */
+    public function underSlug(): string
+    {
+        return (string) ($this->listMenuSlug() ?? '');
     }
 }

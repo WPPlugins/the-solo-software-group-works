@@ -1,49 +1,8 @@
 /* assets/css/admin/import-export.css */
 /* Copyright (c) 2026 The Solo Software Group */
 
-/* -- Header list actions -------------------------------------------------- */
-
-.tssg-list-action-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 6px 12px;
-    border: 1px solid var(--tssg-border, #dcdcde);
-    border-radius: 6px;
-    background: #fff;
-    color: var(--tssg-text, #1d2327);
-    font-size: 13px;
-    line-height: 1;
-    cursor: pointer;
-}
-
-.tssg-list-action-btn .dashicons {
-    font-size: 16px;
-    width: 16px;
-    height: 16px;
-}
-
-.tssg-list-action-btn:hover {
-    border-color: var(--tssg-primary, #1B2D4F);
-    color: var(--tssg-primary, #1B2D4F);
-}
-
-/* Space the action group off the Add New control, either variant. */
-.tssg-list-action-btn + .tssg-add-new-wrap,
-.tssg-list-action-btn + .tssg-add-new-btn {
-    margin-left: 8px;
-}
-
-/* Icon-forward on narrow screens: the label collapses. */
-@media (max-width: 640px) {
-    .tssg-list-action-btn .tssg-list-action-label {
-        display: none;
-    }
-
-    .tssg-list-action-btn {
-        padding: 6px 8px;
-    }
-}
+/* The header's Import and Export buttons are header.css's (List
+   actions): the header draws them on any list that declares one. */
 
 /* -- Shared modal sizing --------------------------------------------------- */
 

@@ -86,11 +86,8 @@ abstract class AbstractProposalEditController extends AbstractEditController
             $model->followup_days = $model->seededDefault('followup_days');
         }
 
-        // Tax rate default: the default rate when tax is on and one
-        // is set, matching the invoice draft seeding.
-        if ((float) ($model->tax_rate ?? 0) == 0.0) {
-            $model->tax_rate = $model->seededDefault('tax_rate');
-        }
+        // The tax rate is seeded by the model on this first save
+        // (DocumentTax): the prefilled client's own, else the default.
 
         $this->seedDepositDefaults($model);
     }

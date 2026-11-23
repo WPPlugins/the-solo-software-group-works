@@ -2,8 +2,9 @@
 {{-- templates/admin/components/calendar-dashboard-widget.blade.php --}}
 {{-- Copyright (c) 2026 The Solo Software Group --}}
 {{--
-    The calendar widget, first on the dashboard. Every value arrives
-    ready from CalendarDashboardWidget; the view lays it out.
+    The calendar widget, a dashboard panel: first in the CRM's order,
+    last in Books', wherever the person has moved it. Every value
+    arrives ready from CalendarDashboardWidget; the view lays it out.
 
     The root and the detail sheet render once, with the page. What
     sits between them is the body, which calendar.js replaces with

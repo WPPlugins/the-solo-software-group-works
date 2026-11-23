@@ -164,6 +164,11 @@ abstract class AbstractTable
     /**
      * Add a foreign key if it does not already exist.
      * Safe to call on every activation.
+     *
+     * A key is known by what it joins, this column to that table's
+     * column, under whatever name it stands, so a site keeps the keys
+     * it has. A new key takes $name where the database has no
+     * constraint of that name (constraintName()).
      */
     protected static function addFk(
         \wpdb $wpdb,
@@ -178,16 +183,22 @@ abstract class AbstractTable
         $exists = $wpdb->get_var(
             $wpdb->prepare(
                 "SELECT CONSTRAINT_NAME
-                 FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS
-                 WHERE TABLE_SCHEMA    = DATABASE()
-                   AND TABLE_NAME      = %s
-                   AND CONSTRAINT_NAME = %s",
+                 FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+                 WHERE TABLE_SCHEMA           = DATABASE()
+                   AND TABLE_NAME             = %s
+                   AND COLUMN_NAME            = %s
+                   AND REFERENCED_TABLE_NAME  = %s
+                   AND REFERENCED_COLUMN_NAME = %s",
                 $table,
-                $name
+                $column,
+                $refTable,
+                $refColumn
             )
         );
 
         if (!$exists) {
+            $name = self::constraintName($wpdb, $table, $name);
+
             // Schema DDL. Every identifier is a class constant and is
             // bound as one; the ON DELETE action picks one of two
             // literal statements, the only two the tables declare.
@@ -208,6 +219,42 @@ abstract class AbstractTable
             }
             // phpcs:enable
         }
+    }
+
+    /**
+     * The name a new key takes. A constraint's name is unique in the
+     * whole database, not in its table, so a second WordPress in the
+     * same database (another table prefix, a multisite's next site)
+     * finds the plain name taken by the first one's table, and every
+     * key it asked for failed with a duplicate (the 3.0.0 rehearsal,
+     * 19 November 2026: a free install beside a paid one held none of
+     * its 126). The plain name stands where it is free, which is
+     * every site with one install; where it is taken the name is the
+     * table's own name before it, cut to MySQL's 64 characters with
+     * eight of its hash so the cut stays unique.
+     */
+    private static function constraintName(\wpdb $wpdb, string $table, string $name): string
+    {
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- schema introspection during install, prepared, no request input
+        $taken = (int) $wpdb->get_var(
+            $wpdb->prepare(
+                "SELECT COUNT(*)
+                 FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS
+                 WHERE CONSTRAINT_SCHEMA = DATABASE()
+                   AND CONSTRAINT_NAME   = %s",
+                $name
+            )
+        );
+
+        if ($taken === 0) {
+            return $name;
+        }
+
+        $qualified = $table . '_' . $name;
+
+        return strlen($qualified) <= 64
+            ? $qualified
+            : substr($qualified, 0, 55) . '_' . substr(md5($qualified), 0, 8);
     }
 
     /** Whether this table has an index of this name. */

@@ -6,6 +6,7 @@ namespace TSSG\Works\Crm\Repository;
 
 defined('ABSPATH') || exit;
 
+use TSSG\Works\Crm\Database\Tables\ClientTable;
 use TSSG\Works\Crm\Database\Tables\InvoiceTable;
 use TSSG\Works\Crm\Model\Payment;
 use TSSG\Works\Repository\AbstractRepository;
@@ -82,6 +83,92 @@ final class PaymentRepository extends AbstractRepository
                  WHERE invoice_id = %d
                    AND type = 'refund'
                    AND status = 'completed'",
+                $this->table,
+                $invoiceId
+            )
+        );
+
+        return round((float) $total, 2);
+    }
+
+    /**
+     * Write-off refunds by invoice, in one read (positive values; an
+     * invoice with none is absent): the refunds that closed a debt
+     * with the money they returned, which a deposit's snapshot carries
+     * as writtenOff.
+     *
+     * @param int[] $invoiceIds
+     * @return array<int, float>
+     */
+    public function writeOffsByInvoice(array $invoiceIds): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $invoiceIds))));
+        if ($ids === []) {
+            return [];
+        }
+
+        $rows = $this->db->get_results(
+            $this->db->prepare(
+                'SELECT invoice_id, COALESCE(SUM(ABS(amount)), 0) AS written_off
+                 FROM %i
+                 WHERE invoice_id IN (' . implode(',', array_fill(0, count($ids), '%d')) . ")
+                   AND type = 'refund'
+                   AND status = 'completed'
+                   AND refund_kind = 'writeoff'
+                 GROUP BY invoice_id",
+                $this->table,
+                ...$ids
+            )
+        ) ?: [];
+
+        $out = [];
+        foreach ($rows as $row) {
+            $out[(int) $row->invoice_id] = round((float) $row->written_off, 2);
+        }
+
+        return $out;
+    }
+
+    /**
+     * Sum completed refunds of the invoice's own money (positive
+     * value): every refund but a row that cashed out a credit note,
+     * which the credit accounts for (CreditOnAccountService).
+     */
+    public function sumOwnRefunds(int $invoiceId): float
+    {
+        $total = $this->db->get_var(
+            $this->db->prepare(
+                "SELECT COALESCE(SUM(ABS(amount)), 0)
+                 FROM %i
+                 WHERE invoice_id = %d
+                   AND type = 'refund'
+                   AND status = 'completed'
+                   AND refund_credit_note_id IS NULL",
+                $this->table,
+                $invoiceId
+            )
+        );
+
+        return round((float) $total, 2);
+    }
+
+    /**
+     * The reversal refunds among sumOwnRefunds() (positive value): the
+     * money returned without giving back part of the sale. A refund
+     * with no kind predates the kinds and reads as a reversal, as
+     * sumReopeningRefunds() reads it.
+     */
+    public function sumOwnReversals(int $invoiceId): float
+    {
+        $total = $this->db->get_var(
+            $this->db->prepare(
+                "SELECT COALESCE(SUM(ABS(amount)), 0)
+                 FROM %i
+                 WHERE invoice_id = %d
+                   AND type = 'refund'
+                   AND status = 'completed'
+                   AND refund_credit_note_id IS NULL
+                   AND (refund_kind IS NULL OR refund_kind = 'reversal')",
                 $this->table,
                 $invoiceId
             )
@@ -273,7 +360,138 @@ final class PaymentRepository extends AbstractRepository
         return $map;
     }
 
+    // -- Reports (the Books repo's modules/reports.md 5 and 10)
+
+    /**
+     * Money in and out by month over a window, both days inclusive:
+     * the completed payments that came through Stripe, the completed
+     * ones recorded by hand, and the completed refunds, each a
+     * positive figure. A payment counts in the month it was paid, or
+     * was written where no paid date was kept. A method is stripe or
+     * other and nothing finer, so there is no split by check or cash.
+     *
+     * @return list<array{month: string, stripe: string, other: string, refunded: string}> oldest month first
+     */
+    public function receivedByMonth(string $from, string $to): array
+    {
+        $rows = $this->db->get_results(
+            $this->db->prepare(
+                "SELECT LEFT(COALESCE(paid_at, created_at), 7) AS month,
+                        COALESCE(SUM(CASE WHEN type = %s AND method = %s THEN amount ELSE 0 END), 0) AS stripe,
+                        COALESCE(SUM(CASE WHEN type = %s AND method <> %s THEN amount ELSE 0 END), 0) AS other,
+                        COALESCE(SUM(CASE WHEN type = %s THEN ABS(amount) ELSE 0 END), 0) AS refunded
+                 FROM %i
+                 WHERE status = %s
+                   AND deleted_at IS NULL
+                   AND DATE(COALESCE(paid_at, created_at)) BETWEEN %s AND %s
+                 GROUP BY month
+                 ORDER BY month ASC",
+                Payment::TYPE_PAYMENT,
+                Payment::METHOD_STRIPE,
+                Payment::TYPE_PAYMENT,
+                Payment::METHOD_STRIPE,
+                Payment::TYPE_REFUND,
+                $this->table,
+                Payment::STATUS_COMPLETED,
+                $from,
+                $to
+            ),
+            ARRAY_A
+        );
+
+        return array_map(static fn(array $row): array => [
+            'month'    => (string) $row['month'],
+            'stripe'   => (string) $row['stripe'],
+            'other'    => (string) $row['other'],
+            'refunded' => (string) $row['refunded'],
+        ], $rows ?: []);
+    }
+
+    /**
+     * The same money by client over the same window: how many
+     * completed payments each client made, what came through Stripe,
+     * what was recorded by hand and what was refunded. A payment is
+     * its invoice's client's. The conditions are receivedByMonth()'s,
+     * so the two views of one period add up to the same totals.
+     *
+     * @return list<array{client_id: int, client: string, payments: int, stripe: string, other: string, refunded: string}> by client id
+     */
+    public function receivedByClient(string $from, string $to): array
+    {
+        $rows = $this->db->get_results(
+            $this->db->prepare(
+                "SELECT i.client_id, c.title AS client,
+                        COALESCE(SUM(CASE WHEN p.type = %s THEN 1 ELSE 0 END), 0) AS payments,
+                        COALESCE(SUM(CASE WHEN p.type = %s AND p.method = %s THEN p.amount ELSE 0 END), 0) AS stripe,
+                        COALESCE(SUM(CASE WHEN p.type = %s AND p.method <> %s THEN p.amount ELSE 0 END), 0) AS other,
+                        COALESCE(SUM(CASE WHEN p.type = %s THEN ABS(p.amount) ELSE 0 END), 0) AS refunded
+                 FROM %i p
+                 INNER JOIN %i i ON i.id = p.invoice_id
+                 LEFT JOIN %i c ON c.id = i.client_id
+                 WHERE p.status = %s
+                   AND p.deleted_at IS NULL
+                   AND DATE(COALESCE(p.paid_at, p.created_at)) BETWEEN %s AND %s
+                 GROUP BY i.client_id, c.title
+                 ORDER BY i.client_id ASC",
+                Payment::TYPE_PAYMENT,
+                Payment::TYPE_PAYMENT,
+                Payment::METHOD_STRIPE,
+                Payment::TYPE_PAYMENT,
+                Payment::METHOD_STRIPE,
+                Payment::TYPE_REFUND,
+                $this->table,
+                InvoiceTable::tableName(),
+                ClientTable::tableName(),
+                Payment::STATUS_COMPLETED,
+                $from,
+                $to
+            ),
+            ARRAY_A
+        );
+
+        return array_map(static fn(array $row): array => [
+            'client_id' => (int) ($row['client_id'] ?? 0),
+            'client'    => trim((string) ($row['client'] ?? '')),
+            'payments'  => (int) $row['payments'],
+            'stripe'    => (string) $row['stripe'],
+            'other'     => (string) $row['other'],
+            'refunded'  => (string) $row['refunded'],
+        ], $rows ?: []);
+    }
+
     // -- The billing source
+
+    /**
+     * The payments and refunds a ledger starting on a day would
+     * post, and the ones it would never read, counted for
+     * CrmBillingSource::countsFrom(): completed rows by the day they
+     * were paid, the day the row was created where it has no paid
+     * time. The cash leg of a refunded credit note is left out, since
+     * the credit's own posting carries it.
+     *
+     * @return array{from: int, before: int}
+     */
+    public function countsFrom(string $date): array
+    {
+        $row = $this->db->get_row(
+            $this->db->prepare(
+                "SELECT COALESCE(SUM(CASE WHEN COALESCE(paid_at, created_at) >= %s THEN 1 ELSE 0 END), 0) AS from_count,
+                        COALESCE(SUM(CASE WHEN COALESCE(paid_at, created_at) < %s THEN 1 ELSE 0 END), 0) AS before_count
+                 FROM %i
+                 WHERE deleted_at IS NULL AND status = %s AND refund_credit_note_id IS NULL",
+                $date . ' 00:00:00',
+                $date . ' 00:00:00',
+                $this->table,
+                Payment::STATUS_COMPLETED
+            ),
+            ARRAY_A
+        ) ?: [];
+
+        return [
+            'from'   => (int) ($row['from_count'] ?? 0),
+            'before' => (int) ($row['before_count'] ?? 0),
+        ];
+    }
 
     /**
      * Payments and refunds changed after a cursor, oldest change

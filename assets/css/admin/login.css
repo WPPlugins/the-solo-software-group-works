@@ -378,6 +378,10 @@ body.tssg-login #login #nav {
     text-align: center;
 }
 
+body.tssg-login #login #nav a {
+    border-radius: 4px;
+}
+
 body.tssg-login #login #nav a,
 body.tssg-login #login #nav a:hover,
 body.tssg-login #login #nav a:focus {
@@ -393,7 +397,6 @@ body.tssg-login #login #nav a:hover {
 body.tssg-login #login #nav a:focus-visible,
 body.tssg-login .tssg-login-links a:focus-visible {
     outline: none;
-    border-radius: 4px;
     box-shadow: var(--shadow-focus);
 }
 
@@ -504,6 +507,7 @@ body.tssg-login .language-switcher {
 }
 
 body.tssg-login .tssg-login-links a {
+    border-radius: 4px;
     display: inline-flex;
     align-items: center;
     gap: 6px;

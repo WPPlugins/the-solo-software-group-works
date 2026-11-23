@@ -24,10 +24,15 @@
     recommended; the origin line reports where the credit came from
     and the owner decides.
 
+    A goodwill credit comes off an invoice and is never paid out
+    (CREDIT_NOTES.md, Two kinds of credit). Where every credit here
+    is one, Refund is not offered; where some are, Refund pays out the
+    others and the hint names the ones it keeps.
+
     Renders nothing when the invoice carries no credit.
 
     Variables:
-      $refundAppliedCredit  ?array  total, refs, origin
+      $refundAppliedCredit  ?array  total, refs, origin, refundable, goodwill
 --}}
 
 @if($refundAppliedCredit ?? null)
@@ -63,12 +68,14 @@
                 <span>Void</span>
             </label>
 
-            <label class="tssg-segmented-toggle__option">
-                <input type="radio"
-                       name="tssg-refund-credit-disposition"
-                       value="refund">
-                <span>Refund</span>
-            </label>
+            @if($refundAppliedCredit['refundable'] ?? true)
+                <label class="tssg-segmented-toggle__option">
+                    <input type="radio"
+                           name="tssg-refund-credit-disposition"
+                           value="refund">
+                    <span>Refund</span>
+                </label>
+            @endif
 
         </div>
 
@@ -79,9 +86,20 @@
             Cancelled. The client no longer has it and it cannot be applied or
             refunded later.
         </p>
-        <p class="tssg-refund-disposition-hint" data-for="refund">
-            Paid out as cash on top of this refund. Recorded only; move the
-            money outside the CRM.
-        </p>
+        @if($refundAppliedCredit['refundable'] ?? true)
+            <p class="tssg-refund-disposition-hint" data-for="refund">
+                Paid out as cash on top of this refund. Recorded only; move the
+                money outside the CRM.
+                @if(($refundAppliedCredit['goodwill'] ?? '') !== '')
+                    {{ $refundAppliedCredit['goodwill'] }} is a goodwill credit and is kept:
+                    it comes off an invoice and is never paid out.
+                @endif
+            </p>
+        @else
+            <p class="field-hint">
+                A goodwill credit comes off an invoice and is never paid out, so
+                there is no refund to choose.
+            </p>
+        @endif
     </div>
 @endif

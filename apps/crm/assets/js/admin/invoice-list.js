@@ -117,7 +117,7 @@ jQuery(function ($) {
             var $btn   = $bulkBar.find('.bulk-btn-consolidate');
             var $label = $btn.find('.bulk-btn-label');
             $btn.prop('disabled', true);
-            $label.text('Consolidating...');
+            window.TSSGAjax.busyLabel($label, 'Consolidating...');
 
             TSSGAjax.post('tssg_list_bulk_consolidate', { ids: ids }, {
                 errorTitle:    'Consolidation Failed',

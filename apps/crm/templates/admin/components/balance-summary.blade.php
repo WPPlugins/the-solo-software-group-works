@@ -17,9 +17,11 @@
     Edit mode delegates the discount surface (promo / percent /
     flat) to <x-tssg.discount-control>. Tax is a single percent
     rate (blank = none); the row mirrors the discount manual row
-    so the input and the resulting amount line up. Both the
-    currency override and tax row are gated by their global
-    settings.
+    so the input and the resulting amount line up. Where named
+    rates are on offer a select leads the row, each rate by name
+    and then Other, which shows the percentage field; totals-core
+    keeps the two in step. Both the currency override and tax row
+    are gated by their global settings.
 
     data-currency carries the record's effective currency so
     totals-core formats every value in the correct symbol and
@@ -64,17 +66,39 @@
     @endif
 
     {{-- Tax (gated by the global tax setting). A single percent
-         rate; blank means no tax. --}}
+         rate; blank means no tax. With named rates the select
+         picks one and the percentage field shows for Other only. --}}
     @if($isEdit() && $taxEnabled())
         <div class="tssg-tax-block">
             <span class="tssg-totals-label">Tax</span>
+
             <div class="tssg-tax-row">
-                <x-tssg.amount-field
-                    :model="$model"
-                    name="tax_rate"
-                    fixed="percent"
-                    label=""
-                    placeholder="0.00" />
+                <div class="tssg-tax-rate">
+                    @if($hasNamedRates())
+                        <select id="tssg-tax-rate-ref"
+                                data-field="tax_rate_ref"
+                                class="widefat autosave-field tssg-tax-rate-select"
+                                aria-label="Tax rate">
+                            @foreach($namedRates() as $rate)
+                                <option value="{{ $rate['ref'] }}"
+                                        data-percent="{{ $rate['percent'] }}"
+                                        {{ $selectedRateRef() === $rate['ref'] ? 'selected' : '' }}>
+                                    {{ $rate['label'] }}
+                                </option>
+                            @endforeach
+                            <option value="" {{ $selectedRateRef() === '' ? 'selected' : '' }}>Other</option>
+                        </select>
+                    @endif
+
+                    <div class="tssg-tax-rate-other" @if($selectedRateRef() !== '') hidden @endif>
+                        <x-tssg.amount-field
+                            :model="$model"
+                            name="tax_rate"
+                            fixed="percent"
+                            label=""
+                            placeholder="0.00" />
+                    </div>
+                </div>
                 <span class="tssg-totals-value tssg-tax-value" id="tssg-tax-amount">
                     {{ $fmt($model->tax_amount ?? 0) }}
                 </span>
@@ -104,6 +128,7 @@
                 'appliedCredits'   => $appliedCredits,
                 'amountRefunded'   => $amountRefunded,
                 'reopeningRefunds' => $reopeningRefunds,
+                'creditOnAccount'  => $creditOnAccount,
                 'fmt'              => $fmt,
                 'isEdit'           => $isEdit,
             ])

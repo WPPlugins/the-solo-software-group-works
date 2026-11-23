@@ -132,6 +132,7 @@ final class RefundHandler extends AbstractAjaxHandler
         );
 
         $handled = [];
+        $kept    = [];
 
         // Credit rows only exist where the module shipped; a build
         // without it (the free build) has none to settle.
@@ -144,7 +145,22 @@ final class RefundHandler extends AbstractAjaxHandler
             // keeps crediting a balance against a note that no longer
             // stands. An already-available credit is a no-op here.
             if ($credit->isApplied()) {
-                CreditNoteService::unapply($credit, $invoice);
+                // A credit whose money backs credit on account drawn from
+                // this invoice stays where it is: the refund already went
+                // through, and the credit in use keeps it (INVOICES.md,
+                // Credit on Account).
+                try {
+                    CreditNoteService::unapply($credit, $invoice);
+                } catch (\InvalidArgumentException $e) {
+                    continue;
+                }
+            }
+
+            // A goodwill credit is never paid out: Refund takes it off
+            // the invoice and leaves it on the account, as Keep would.
+            if ($disposition === 'refund' && $credit->isGoodwill()) {
+                $kept[] = (string) $credit->reference_number;
+                continue;
             }
 
             $done = $disposition === 'void'
@@ -156,15 +172,22 @@ final class RefundHandler extends AbstractAjaxHandler
             }
         }
 
-        if (empty($handled)) {
-            return '';
+        $said = [];
+
+        if ($handled !== []) {
+            $said[] = $disposition === 'void'
+                ? 'Credit ' . implode(', ', $handled) . ' voided.'
+                : 'Credit ' . implode(', ', $handled) . ' refunded to the client.';
         }
 
-        $refs = implode(', ', $handled);
+        if ($kept !== []) {
+            $said[] = implode(', ', $kept)
+                . (count($kept) === 1
+                    ? ' is a goodwill credit and stays on the account. It comes off an invoice and is never paid out.'
+                    : ' are goodwill credits and stay on the account. Each comes off an invoice and is never paid out.');
+        }
 
-        return $disposition === 'void'
-            ? 'Credit ' . $refs . ' voided.'
-            : 'Credit ' . $refs . ' refunded to the client.';
+        return implode(' ', $said);
     }
 
     // -- Client refund request approval/denial

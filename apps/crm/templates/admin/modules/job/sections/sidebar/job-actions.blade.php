@@ -41,7 +41,8 @@
 
             {{-- Renewing on the client's behalf. Appears only inside
                  the renewal window, so the button and the client's
-                 own renewal link always offer the same term. --}}
+                 own renewal link always offer the same term, and only
+                 for a Works Admin, whose action it is. --}}
             @if(!empty($canRenewNow))
                 <button type="button"
                         class="tssg-send-btn tssg-btn-money tssg-service-renew-btn"

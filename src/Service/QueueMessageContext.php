@@ -103,8 +103,9 @@ final class QueueMessageContext
 
         $subject = self::resolveSubject($row);
         if ($subject) {
-            $name = self::subjectMergeKey((string) $row->subject_model);
-            if ($name !== null && !isset($objects[$name])) {
+            $name = self::subjectMergeKey((string) $row->subject_model)
+                ?? self::appSubjectKey((string) $row->subject_model);
+            if (!isset($objects[$name])) {
                 $objects[$name] = $subject;
             }
         }
@@ -168,6 +169,18 @@ final class QueueMessageContext
         }
 
         return $objects;
+    }
+
+    /**
+     * An app's own subject (a Books bill) merges under its snake-cased
+     * short class name, 'bill', the key the app's mergeTagContext()
+     * reads it back by; the CRM's subjects keep their named keys.
+     */
+    private static function appSubjectKey(string $class): string
+    {
+        $short = (string) substr((string) strrchr('\\' . ltrim($class, '\\'), '\\'), 1);
+
+        return strtolower((string) preg_replace('/(?<!^)[A-Z]/', '_$0', $short));
     }
 
     private static function subjectMergeKey(string $class): ?string

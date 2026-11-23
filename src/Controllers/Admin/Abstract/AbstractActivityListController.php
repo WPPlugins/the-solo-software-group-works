@@ -37,6 +37,12 @@ abstract class AbstractActivityListController
     /** Back link target slug (e.g. "tssg-invoices-list"). */
     abstract protected function backSlug(): string;
 
+    /** An activity page sits under the list its back link leads to. */
+    public function underSlug(): string
+    {
+        return $this->backSlug();
+    }
+
     /** Back link label (e.g. "Invoices"). */
     abstract protected function backLabel(): string;
 

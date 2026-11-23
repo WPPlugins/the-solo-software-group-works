@@ -10,6 +10,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use TSSG\Works\Apps\Apps;
 use TSSG\Works\Bootstrap\Access;
+use TSSG\Works\Contracts\DescribesCalendarEntry;
 use TSSG\Works\Crm\Repository\AddressRepository;
 use TSSG\Works\Repository\CalendarEntryRepository;
 use TSSG\Works\Service\IcsEvent;
@@ -476,6 +477,13 @@ class CalendarEntry extends AbstractModel
         } elseif ($subject instanceof Project) {
             $shown['title'] = self::titleOr($subject->title, $shown['title']);
             $shown['url']   = !empty($links[self::KIND_PROJECT]) ? $subject->adminEditUrl() : '';
+        } elseif ($subject instanceof DescribesCalendarEntry) {
+            // An app's own kind names its title and the link this
+            // viewer may follow; the system viewer (0) gets no link.
+            $described       = $subject->calendarDisplay($viewer, $today);
+            $shown['title']  = self::titleOr($described['title'] ?? '', $shown['title']);
+            $shown['client'] = $clientName !== '' ? $clientName : trim((string) ($described['client'] ?? ''));
+            $shown['url']    = $viewer > 0 ? (string) ($described['url'] ?? '') : '';
         }
 
         return $shown;
@@ -699,14 +707,24 @@ class CalendarEntry extends AbstractModel
             $end = ($end && $end >= $start) ? $end : null;
         }
 
+        $kind    = (string) $this->kind;
         $summary = (string) $display['title'];
         $client  = (string) $display['client'];
+
+        // An app's own kind is titled by its subject, and Books titles a
+        // row with a payee and what is owed ("Home Depot, $120.00 due").
+        // A feed leaves the site on a link anyone holding it can read and
+        // promises no prices, so such a row is its kind's own title
+        // there, with the detail opt-in on or off (CALENDAR.md Part 12;
+        // security pass 5, R12 1).
+        if (!in_array($kind, [self::KIND_VISIT, self::KIND_MEETING, self::KIND_TASK, self::KIND_PROJECT], true)) {
+            $summary = (string) (self::kinds()[$kind]['fallbackTitle'] ?? $this->kindLabel());
+        }
 
         if ($detail && $client !== '') {
             $summary .= ' - ' . $client;
         }
 
-        $kind        = (string) $this->kind;
         $status      = (string) ($this->status ?? '');
         $eventStatus = IcsEvent::STATUS_CONFIRMED;
 

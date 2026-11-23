@@ -2,20 +2,19 @@
 /* Copyright (c) 2026 The Solo Software Group */
 
 /*
- * Dashboard page styles: the layout, the calendar widget and its
- * week strip, the module launcher, and the feedback widget.
- * Loaded by Enqueue::adminConditional() when $page === 'tssg-works',
- * after calendar.css, which styles the rows the widget lists.
+ * Dashboard page styles: the layout, the panels' frame and Arrange
+ * panels, the calendar widget and its week strip, the module
+ * launcher, and the feedback widget. Loaded by
+ * Enqueue::adminConditional() when $page === 'tssg-works', after
+ * calendar.css, which styles the rows the widget lists.
  *
- * Phone first. The base rules are the 390px layout: one column with
- * the calendar widget on top. From 783px (WordPress's own break) the
- * cards and the widget's header open out; from 1100px the launcher
- * moves into a narrow column beside the widgets.
+ * Phone first. The base rules are the 390px layout: one column of
+ * panels in the person's order. From 783px (WordPress's own break)
+ * the cards and the widget's header open out; from 1100px the
+ * launcher moves into a narrow column beside the panels.
  */
 
-/* ============================================================
- * LAYOUT
- * ============================================================ */
+/* -- Layout */
 
 /* On a phone WordPress leaves the wrap 10px from the left edge and
    12px from the right; the side padding brings both to 16px. The foot
@@ -30,17 +29,226 @@
     padding: 16px 4px 88px 6px;
 }
 
-.tssg-dashboard__main {
+.tssg-dashboard__main,
+.tssg-dashboard__panels {
     display: flex;
     flex-direction: column;
     gap: 24px;
     min-width: 0;
 }
 
-/* The feedback widget brings its own bottom margin from the days it
-   sat above the cards; the column's gap spaces it now. */
-.tssg-dashboard__main > .tssg-feedback-widget {
+/* Arrange brings the list back into view when folding or unfolding
+   leaves its top under the sticky admin header, which is taller on a
+   phone (as the month panel in calendar.css). */
+.tssg-dashboard__panels {
+    scroll-margin-top: 140px;
+}
+
+/* -- Panels
+
+   Each panel is drawn whole inside its frame (x-tssg.dashboard-panel),
+   which is what the person's order moves. Most panels bring their own
+   bottom margin from the days they sat above the cards; the column's
+   gap spaces them now, so every panel sits the same distance from
+   the next. */
+
+.tssg-dashboard-panel {
+    min-width: 0;
+}
+
+.tssg-dashboard-panel__body > :last-child {
     margin-bottom: 0;
+}
+
+/* The bar that stands in for a panel while the person arranges the
+   dashboard: the line item's handle (line-items.css) at a finger's
+   size, then the panel's name, on a card one row tall. */
+.tssg-dashboard-panel__bar {
+    display: none;
+    align-items: center;
+    gap: 4px;
+    min-height: 56px;
+    padding: 0 16px 0 6px;
+    background: var(--white);
+    border: 1.5px solid var(--smoke);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-xs);
+    transition: border-color var(--t-base), background var(--t-base);
+}
+
+/* Under the bar, so the size outranks WordPress's own .dashicons
+   rule (20px square), which the handle's glyph comes from. */
+.tssg-dashboard-panel__bar > .tssg-dashboard-panel__grip {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius);
+    color: var(--text-faint);
+    cursor: grab;
+    touch-action: none;
+}
+
+.tssg-dashboard-panel__bar > .tssg-dashboard-panel__grip:active {
+    cursor: grabbing;
+}
+
+.tssg-dashboard-panel__bar > .tssg-dashboard-panel__grip:focus-visible {
+    outline: 2px solid var(--navy-mid);
+    outline-offset: -2px;
+}
+
+.tssg-dashboard-panel__label {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--navy);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* -- Arranging
+
+   While the dashboard is arranged every movable panel folds to its
+   bar, so the list is one short row a panel and fits a phone's
+   screen, and a panel can be carried past the rest. The pinned
+   panels step aside, since they do not move, and a line over the
+   list says how. */
+
+.tssg-dashboard.is-arranging .tssg-dashboard__panels {
+    gap: 8px;
+}
+
+.tssg-dashboard.is-arranging .tssg-dashboard-panel__bar {
+    display: flex;
+}
+
+.tssg-dashboard.is-arranging .tssg-dashboard-panel__body,
+.tssg-dashboard.is-arranging .tssg-dashboard-panel--pinned {
+    display: none;
+}
+
+/* bindDragDrop marks the row it lifts with the line item's own source
+   classes and the row under the pointer or the finger with this
+   frame's; the touch clone is a copy of the frame on the page's
+   body, outside the arranged dashboard, so it folds itself. */
+.tssg-dashboard-panel.tssg-line-item--mouse-source {
+    opacity: 0.4;
+}
+
+.tssg-dashboard-panel.tssg-line-item--touch-source {
+    opacity: 0.3;
+}
+
+.tssg-dashboard-panel--drop-target .tssg-dashboard-panel__bar {
+    border-color: var(--gold);
+    background: var(--gold-pale);
+}
+
+.tssg-dashboard-panel.tssg-drag-clone {
+    position: fixed;
+    z-index: 10000;
+    margin: 0;
+    opacity: 0.9;
+    pointer-events: none;
+}
+
+.tssg-dashboard-panel.tssg-drag-clone .tssg-dashboard-panel__bar {
+    display: flex;
+    border-color: var(--gold);
+    box-shadow: var(--shadow-md);
+}
+
+.tssg-dashboard-panel.tssg-drag-clone .tssg-dashboard-panel__body {
+    display: none;
+}
+
+.tssg-dashboard__arrange-hint {
+    display: none;
+    margin: 0;
+    padding: 0 4px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+}
+
+.tssg-dashboard.is-arranging .tssg-dashboard__arrange-hint {
+    display: block;
+}
+
+/* -- Arrange, in the title bar
+
+   The context bar's own action button (header.css, the list pages'
+   Export and Import), handed to the header through its actions slot.
+   On a phone the header drops a list action's word; here the word
+   stays, since Arrange is the dashboard's one control. Arrange turns
+   into Done while the panels are folded and is drawn as the primary
+   it then is; its two faces, each an icon beside its word, sit in one
+   cell, so the button keeps one width as it turns and either face is
+   centered as a pair. Reset joins it while the order is the person's
+   own. The header's rule draws the button whatever its hidden
+   attribute says, so the attribute is restated here, above every
+   display the buttons are given below. */
+
+.tssg-context-dashboard .tssg-arrange-btn[hidden] {
+    display: none;
+}
+
+/* Reset and Arrange stand together, so they are one width, as a row of
+   buttons is (components.css, A row of buttons): equal columns sized to
+   the wider, which is Arrange's cell of two faces, so Done keeps its
+   width when Reset comes and goes, and a hidden Reset leaves no
+   column. The header's spacing between two list actions gives way to
+   the grid's gap, and each button centers what it holds. */
+.tssg-context-dashboard .tssg-context-right {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    width: fit-content;
+}
+
+.tssg-context-dashboard .tssg-arrange-btn {
+    justify-content: center;
+}
+
+.tssg-context-dashboard .tssg-arrange-btn + .tssg-arrange-btn {
+    margin-left: 0;
+}
+
+.tssg-context-dashboard .tssg-list-action-btn .tssg-list-action-label {
+    display: inline;
+}
+
+.tssg-context-dashboard .tssg-arrange-toggle {
+    display: inline-grid;
+    justify-items: center;
+}
+
+.tssg-arrange-toggle__face {
+    display: inline-flex;
+    grid-area: 1 / 1;
+    align-items: center;
+    gap: 6px;
+}
+
+.tssg-arrange-toggle__face:last-child,
+.tssg-arrange-toggle.is-on .tssg-arrange-toggle__face:first-child {
+    visibility: hidden;
+}
+
+.tssg-arrange-toggle.is-on .tssg-arrange-toggle__face:last-child {
+    visibility: visible;
+}
+
+.tssg-arrange-toggle.is-on,
+.tssg-arrange-toggle.is-on:hover {
+    background: var(--navy);
+    border-color: var(--navy);
+    color: var(--white);
 }
 
 .tssg-dashboard__modules {
@@ -184,13 +392,11 @@
     color: var(--gold);
 }
 
-/* ============================================================
- * CALENDAR WIDGET
- *
- * The card around the day. The rows inside are calendar.css's
- * (the compact and ongoing variants); this sheet lays out the
- * header, the week strip, the lists and the footer lines.
- * ============================================================ */
+/* -- Calendar widget
+
+   The card around the day. The rows inside are calendar.css's (the
+   compact and ongoing variants); this sheet lays out the header, the
+   week strip, the lists and the footer lines. */
 
 .tssg-calendar-widget {
     padding: 16px 14px 14px;
@@ -528,14 +734,16 @@
     }
 }
 
-/* ============================================================
- * WIDER SCREENS
- * ============================================================ */
+/* -- Wider screens */
 
 @media (min-width: 783px) {
     .tssg-dashboard {
         gap: 32px;
         padding: 20px 0 80px;
+    }
+
+    .tssg-dashboard__panels {
+        scroll-margin-top: 110px;
     }
 
     .tssg-dashboard__grid {
@@ -654,15 +862,13 @@
     }
 }
 
-/* ============================================================
- * FEEDBACK WIDGET
- *
- * Two-column responsive section above the card groups.
- * Modifiers on the wrapper drive the grid:
- *   .tssg-feedback-widget--two-col
- *   .tssg-feedback-widget--one-col-testimonials
- *   .tssg-feedback-widget--one-col-surveys
- * ============================================================ */
+/* -- Feedback widget
+
+   Two-column responsive section above the card groups. Modifiers on
+   the wrapper drive the grid:
+     .tssg-feedback-widget--two-col
+     .tssg-feedback-widget--one-col-testimonials
+     .tssg-feedback-widget--one-col-surveys */
 
 .tssg-feedback-widget {
     width:         100%;
@@ -930,9 +1136,10 @@
     text-align:  center;
 }
 
+/* The gold underline is the prose link's (components.css, Bare links). */
 .tssg-feedback-widget__empty a {
-    color:           var(--navy);
-    text-decoration: underline;
+    color:       var(--navy);
+    font-weight: 500;
 }
 
 .tssg-feedback-widget__empty a:hover {

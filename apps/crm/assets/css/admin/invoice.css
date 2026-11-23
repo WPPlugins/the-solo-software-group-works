@@ -10,7 +10,10 @@
    STATUS BADGES (invoice-specific)
    ============================================================================ */
 
-.tssg-badge-overdue {
+/* Overdue beside the status on the invoice's page, and Past Due in
+   the list's Status cell, which is the same fact in the filter's word. */
+.tssg-badge-overdue,
+.tssg-badge-status-past_due {
     background: var(--tint-error);
     color: var(--error);
 }
@@ -449,8 +452,26 @@
 .tssg-refund-disposition:has(input[value="void"]:checked)
     .tssg-refund-disposition-hint[data-for="void"],
 .tssg-refund-disposition:has(input[value="refund"]:checked)
-    .tssg-refund-disposition-hint[data-for="refund"] {
+    .tssg-refund-disposition-hint[data-for="refund"],
+.tssg-refund-disposition:has(input[value="goodwill"]:checked)
+    .tssg-refund-disposition-hint[data-for="goodwill"],
+.tssg-refund-disposition:has(input[value="money"]:checked)
+    .tssg-refund-disposition-hint[data-for="money"] {
     display: block;
+}
+
+/* Create Credit's first field, What is this credit?, is the same
+   toggle with two longer answers: on a narrow modal they share its
+   width and wrap inside their segments instead of pushing past it. */
+.tssg-credit-kind .tssg-segmented-toggle {
+    width:     100%;
+    max-width: 420px;
+}
+
+.tssg-credit-kind .tssg-segmented-toggle__option {
+    flex:        1 1 0;
+    white-space: normal;
+    text-align:  center;
 }
 
 .tssg-refund-stripe-info {
@@ -569,10 +590,11 @@
     line-height: 1.4;
 }
 
-.tssg-refund-pending-actions {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
+/* Approve, Approve (Outside Stripe) and Deny stand in core's button
+   row, one width and centered (core COMPONENTS.md, A row of
+   buttons); the paragraph above already spaces them. */
+.tssg-notice-refund-pending .tssg-refund-pending-actions {
+    margin-top: 0;
 }
 
 .tssg-refund-pending-actions .tssg-btn-primary,
@@ -652,6 +674,12 @@
     color: var(--text-secondary);
     margin: 0 0 10px;
     line-height: 1.4;
+}
+
+/* Reminders and late fees held: core's info notice, with room
+   between its sentence and its one button. */
+.tssg-notice-chase-held p {
+    margin: 4px 0 10px;
 }
 
 /* The reference and amount are inline text, the action is a padded

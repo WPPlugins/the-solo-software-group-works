@@ -35,6 +35,20 @@
     pointer-events: none;
 }
 
+/* -- Keyboard focus on the zone
+   The prompt is the zone's control from a keyboard (file-upload.js),
+   so its focus rings the whole zone rather than the words inside. */
+
+.upload-prompt:focus {
+    outline: none;
+}
+
+.upload-zone:has(> .upload-prompt:focus-visible) {
+    border-color: var(--navy-mid);
+    outline: 2px solid var(--navy-mid);
+    outline-offset: 2px;
+}
+
 .upload-prompt .dashicons {
     font-size: 48px;
     width: 48px;
@@ -630,6 +644,23 @@
 
 .file-name-edit-icon:hover {
     color: var(--navy-mid);
+}
+
+/* -- Keyboard focus on a thumbnail
+   The pencil, Remove and Download wait unseen for a hover, which a
+   keyboard never makes, so focus shows each of them; the pencil, a
+   tab stop of its own (file-upload.js), takes the focus outline. */
+
+.file-name-edit-icon:focus-visible,
+.file-preview-remove:focus-visible,
+.file-preview-download:focus-visible {
+    opacity: 1;
+}
+
+.file-name-edit-icon:focus-visible {
+    color: var(--navy-mid);
+    outline: 2px solid var(--navy-mid);
+    outline-offset: 2px;
 }
 
 /* Edit mode */

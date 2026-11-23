@@ -13,7 +13,10 @@ use TSSG\Works\Model\Traits\HasReferenceNumber;
 use TSSG\Works\Model\Traits\HasTitleOwnership;
 use TSSG\Works\Crm\Repository\AbstractProposalRepository;
 use TSSG\Works\Service\HasScheduledMessages;
+use TSSG\Works\Crm\Service\DocumentTax;
 use TSSG\Works\Crm\Service\ProposalService;
+use TSSG\Works\Crm\Traits\CarriesDocumentTax;
+use TSSG\Works\Crm\Traits\NamesClientContact;
 use TSSG\Works\Service\SchedulesMessages;
 use TSSG\Works\Settings\Settings;
 use TSSG\Works\Settings\SettingKeys;
@@ -38,6 +41,8 @@ abstract class AbstractProposal extends AbstractModel implements HasScheduledMes
     use HasReferenceNumber;
     use HasCurrency;
     use SchedulesMessages;
+    use CarriesDocumentTax;
+    use NamesClientContact;
 
     protected static string $uploadDir = 'proposals';
 
@@ -281,7 +286,7 @@ abstract class AbstractProposal extends AbstractModel implements HasScheduledMes
     {
         return match ($field) {
             'terms_override'       => $this->defaultTerms(),
-            'tax_rate'             => self::seededTaxRate(),
+            'tax_rate'             => $this->seededTaxRate(),
             'expiry_reminder_days' => self::positiveOr(
                 Settings::int(SettingKeys::DEFAULT_EXPIRY_REMINDER_DAYS, 2), 2
             ),
@@ -319,23 +324,20 @@ abstract class AbstractProposal extends AbstractModel implements HasScheduledMes
         }
 
         return match ($field) {
-            'tax_rate'       => abs((float) $current - (float) $default) < 0.005,
+            'tax_rate'       => abs((float) $current - (float) $default) < 0.00005,
             'terms_override' => trim((string) $current) === trim((string) $default),
             default          => (string) $current === (string) $default,
         };
     }
 
     /**
-     * Tax rate a draft starts with: the default rate when tax is
-     * on and one is set, otherwise none.
+     * Tax rate a draft starts with: its client's own where they
+     * carry one, else the business default, none while tax is off
+     * (DocumentTax, which seeds it on the first save).
      */
-    private static function seededTaxRate(): float
+    private function seededTaxRate(): float
     {
-        $rate = Settings::float(SettingKeys::TAX_RATE);
-
-        return Settings::bool(SettingKeys::TAX_ENABLED, true) && $rate > 0
-            ? $rate
-            : 0.0;
+        return (float) DocumentTax::forClient($this->client_id ? (int) $this->client_id : null)['rate'];
     }
 
     /**
@@ -392,7 +394,19 @@ abstract class AbstractProposal extends AbstractModel implements HasScheduledMes
         ], true);
     }
 
+    /** Sent or viewed, not expired, and, for a change order, written on the agreement as it stands (isOvertaken()). */
     public function canAccept(): bool
+    {
+        return $this->awaitsAnswer() && !$this->isOvertaken();
+    }
+
+    /** An overtaken change order may still be declined. */
+    public function canReject(): bool
+    {
+        return $this->awaitsAnswer();
+    }
+
+    private function awaitsAnswer(): bool
     {
         return in_array($this->status, [
             self::STATUS_SENT,
@@ -400,9 +414,38 @@ abstract class AbstractProposal extends AbstractModel implements HasScheduledMes
         ], true) && !$this->isExpired();
     }
 
-    public function canReject(): bool
+    /**
+     * A change order another has overtaken: a sibling of the same
+     * original was accepted after this one was written, so the
+     * agreement it was built on is gone, and accepting it would bill
+     * against that old agreement. Two change orders out at once, or a
+     * declined one sent again after another was accepted, reached it,
+     * and the order of the client's answers decided whether accepted
+     * work was billed (pass 5 of the security review). Every way in
+     * asks canAccept(): the client's link, signing in person and a
+     * visit's field action.
+     */
+    public function isOvertaken(): bool
     {
-        return $this->canAccept();
+        if (!$this->isAddendum() || empty($this->created_at)) {
+            return false;
+        }
+
+        $repo = static::repo();
+        if (!$repo) {
+            return false;
+        }
+
+        foreach ($repo->findByParent((int) $this->parent_id) as $sibling) {
+            if ((int) $sibling->id !== (int) $this->id
+                && !empty($sibling->accepted_at)
+                && (string) $sibling->accepted_at > (string) $this->created_at
+            ) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function canRevise(): bool
@@ -570,6 +613,10 @@ abstract class AbstractProposal extends AbstractModel implements HasScheduledMes
             }
         }
 
+        // The rate a new proposal starts with, and a change of
+        // client on one not sent yet (DocumentTax).
+        $this->noteTaxBeforeSave();
+
         $this->applyTitleOwnership();
 
         // Auto-transition to revised on user edits
@@ -607,6 +654,13 @@ abstract class AbstractProposal extends AbstractModel implements HasScheduledMes
             $this->revisedThisSave = false;
             $this->logRevision();
         }
+
+        $this->settleTaxAfterSave();
+    }
+
+    protected function recomputeTaxTotals(): void
+    {
+        ProposalService::recomputeTotals($this);
     }
 
     /**

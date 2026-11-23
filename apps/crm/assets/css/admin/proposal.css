@@ -6,7 +6,8 @@
  *
  * Type badges, status badges, addendum banner, locked state,
  * terms preview, date range hint, create job dropdown,
- * version history, optional line item badge.
+ * version history, optional line item badge, the decline modal's
+ * reason field.
  *
  */
 
@@ -416,4 +417,19 @@
 
 .tssg-line-item__role-toggle:hover {
     color: var(--navy);
+}
+
+/* ============================================================================
+   MARK AS DECLINED
+   ============================================================================ */
+
+/* The reason under the modal's sentence: the shared modal body
+   spaces a message and a subtle line, not a field. */
+.tssg-proposal-decline-field {
+    margin: 16px 0 0;
+}
+
+.tssg-proposal-decline-field label {
+    display: block;
+    margin-bottom: 6px;
 }

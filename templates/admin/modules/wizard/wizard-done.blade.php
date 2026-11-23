@@ -14,6 +14,7 @@
       $dashboardUrl (string)
       $clientsUrl   (string)
       $notifiersUrl (string)
+      $moveUrl      (string)  the Move from QuickBooks page, '' when no app brings a list in
 --}}
 
 <div class="tssg-wizard-panel">
@@ -29,10 +30,15 @@
     <div class="tssg-wizard-card">
         <ul class="tssg-wizard-summary" data-wizard-summary>
             @foreach($checkRows as $row)
+                {{-- A row's label names what done looks like ("Stripe
+                     connected"), and its dot says whether it is. The
+                     dot's words are for a reader who does not see it;
+                     wizard.js repaints them with the dot. --}}
                 <li class="tssg-wizard-summary-row {{ $row['complete'] ? 'is-complete' : 'is-skipped' }}"
                     data-check-key="{{ $row['key'] }}">
-                    <span class="tssg-wizard-summary-state"></span>
+                    <span class="tssg-wizard-summary-state" aria-hidden="true"></span>
                     <span class="tssg-wizard-summary-label">{{ $row['label'] }}</span>
+                    <span class="screen-reader-text" data-wizard-summary-words>{{ $row['complete'] ? __('Done', 'the-solo-software-group-works') : __('Not done yet', 'the-solo-software-group-works') }}</span>
                     <a class="tssg-link tssg-wizard-summary-link"
                        href="{!! esc_url($row['url']) !!}">
                         {{ __('Set up', 'the-solo-software-group-works') }}
@@ -57,6 +63,12 @@
                 <a class="tssg-link" href="{!! esc_url($notifiersUrl) !!}">{{ __('Review your notifiers', 'the-solo-software-group-works') }}</a>
                 <span class="description">{{ __('Stock messages are ready to send; adjust wording to match your voice.', 'the-solo-software-group-works') }}</span>
             </li>
+            @if($moveUrl !== '')
+                <li>
+                    <a class="tssg-link" href="{!! esc_url($moveUrl) !!}">{{ __('Move from QuickBooks', 'the-solo-software-group-works') }}</a>
+                    <span class="description">{{ __('Bring your customers, your items and what is still owed over. Drop your exports in any order; each list is checked before it comes in, and nothing is added twice.', 'the-solo-software-group-works') }}</span>
+                </li>
+            @endif
         </ul>
     </div>
 

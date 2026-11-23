@@ -101,6 +101,10 @@ jQuery(function ($) {
         mode = next;
         setError('');
 
+        // The field's name says what it holds now, in the words the
+        // field panel's sign form uses (field-actions.js).
+        $nameInput.attr('aria-label', mode === 'type' ? 'Type the name to sign' : 'Printed name');
+
         if (mode === 'type') {
             // The name input is the typed signature now.
             $padWrap.hide();

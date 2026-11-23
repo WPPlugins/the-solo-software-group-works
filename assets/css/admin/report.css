@@ -1,0 +1,926 @@
+/* assets/css/admin/report.css */
+/* Copyright (c) 2026 The Solo Software Group */
+
+/*
+ * The Reports page and the dashboard's report panels (REPORTS.md).
+ * The index's cards wear the dashboard tile's recipe; the table is
+ * list.css's, held at its first column; the stat cards are
+ * stat-strip.css's. Depends on components.css and stat-strip.css,
+ * and on list.css on the Reports page itself.
+ */
+
+/* -- The index */
+
+.tssg-report-index {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    margin-top: 16px;
+}
+
+@media (min-width: 783px) {
+    .tssg-report-index {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+    }
+}
+
+/* A card is its icon on a tile, then its title, its one line and
+   what it takes. */
+.tssg-report-card {
+    --tssg-shape: var(--radius-lg);
+    --tssg-fg: var(--text-primary);
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    min-height: 48px;
+    padding: 16px;
+    border: 1.5px solid var(--smoke);
+    border-radius: var(--tssg-shape);
+    background: var(--white);
+    color: var(--tssg-fg);
+    text-decoration: none;
+    transition: transform var(--t-base), box-shadow var(--t-base);
+}
+
+.tssg-report-card__icon {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-lg);
+    background: var(--fog);
+    color: var(--navy);
+    transition: background var(--t-base), color var(--t-base);
+}
+
+.tssg-report-card__icon .tssg-icon {
+    width: 24px;
+    height: 24px;
+}
+
+.tssg-report-card__text {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.tssg-report-card__title {
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--navy);
+}
+
+.tssg-report-card__line {
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--text-secondary);
+}
+
+.tssg-report-card__facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 6px;
+    margin-top: 6px;
+}
+
+.tssg-report-card__fact {
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+    background: var(--fog);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.5;
+    color: var(--text-muted);
+}
+
+/* The card lifts under a pointer and nowhere else: a tap would
+   leave a hover state standing on a phone. Its rim never darkens,
+   and the rule is written with the element so a click, which puts
+   focus on the card and meets .tssg-wrap a:focus, keeps the lift's
+   shadow in place of trading it for an outline. */
+@media (hover: hover) {
+    a.tssg-report-card:hover {
+        text-decoration: none;
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-md);
+    }
+
+    a.tssg-report-card:hover .tssg-report-card__icon {
+        background: var(--gold-pale);
+        color: var(--gold-text);
+    }
+}
+
+.tssg-report-card:active {
+    transform: translateY(0);
+    box-shadow: var(--shadow-xs);
+}
+
+.tssg-report-empty {
+    margin: 24px 4px;
+    font-size: 14px;
+    color: var(--text-secondary);
+}
+
+/* -- A report */
+
+.tssg-report-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    margin: 4px 0 8px;
+}
+
+/* The actions are one row of equal columns, so Download and Print
+   are the width of the wider label whatever a report offers. */
+.tssg-report-actions {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 8px;
+}
+
+.tssg-report-actions .tssg-btn {
+    padding: 6px 14px;
+}
+
+.tssg-report-actions .dashicons {
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+}
+
+.tssg-report-notes {
+    margin: 12px 4px 0;
+    padding: 0;
+    list-style: none;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+}
+
+.tssg-report-notes li {
+    margin: 0 0 4px;
+}
+
+/* -- The toolbar: one GET form. Its fields are the filter's (the
+      label over the control), in one row that wraps. */
+
+.tssg-report-toolbar {
+    margin: 8px 0 4px;
+    transition: opacity var(--t-base);
+}
+
+.tssg-report-toolbar.is-pending {
+    opacity: 0.55;
+    pointer-events: none;
+}
+
+.tssg-report-toolbar__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 12px 16px;
+}
+
+.tssg-report-toolbar .tssg-show-select--field {
+    margin: 0;
+}
+
+/* A date field wears the filter select's box without its arrow. */
+.tssg-report-date__input {
+    min-width: 150px;
+    padding-right: 12px;
+    background-image: none;
+    cursor: text;
+    font-variant-numeric: tabular-nums;
+}
+
+/* The basis is the segmented toggle as every page wears it: the
+   filled track and no rim. Only its height is the toolbar's, so it
+   stands level with the selects on either side. */
+.tssg-report-basis .tssg-segmented-toggle {
+    align-self: flex-start;
+    box-sizing: border-box;
+    min-height: 40px;
+    margin: 0;
+}
+
+.tssg-report-basis .tssg-segmented-toggle__option {
+    min-width: 72px;
+}
+
+.tssg-report-basis__hint {
+    max-width: 260px;
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.35;
+    color: var(--text-muted);
+}
+
+/* The Filters toggle follows the fields on desktop; on a phone it is
+   list.css's FAB and the panel its sheet. */
+.tssg-report-toolbar .tssg-filter-toggle-container {
+    margin-top: 10px;
+}
+
+@media (max-width: 782px) {
+    .tssg-report-toolbar__row {
+        gap: 10px 12px;
+    }
+
+    .tssg-report-toolbar .tssg-show-select--field,
+    .tssg-report-toolbar .tssg-report-date {
+        flex: 1 1 140px;
+    }
+
+    .tssg-report-toolbar .tssg-show-select--field .filter-dropdown,
+    .tssg-report-toolbar .tssg-show-select--field .filter-select,
+    .tssg-report-date__input {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .tssg-report-basis {
+        flex: 1 1 100%;
+    }
+}
+
+/* -- The table (x-tssg.report-table). list.css gives it its look and
+      holds its first column; these rules make it a statement: no row
+      is a link, a name is read whole, figures line up on the right,
+      and the row kinds are told apart. */
+
+.tssg-report-table-wrapper {
+    margin: 12px 0 16px;
+}
+
+.tssg-report-table {
+    min-width: 100%;
+}
+
+.tssg-report-table thead th {
+    cursor: default;
+    user-select: auto;
+}
+
+.tssg-report-table tbody tr {
+    cursor: default;
+    height: auto;
+    max-height: none;
+}
+
+.tssg-report-table tbody tr:not(:last-child) {
+    border-bottom: 1px solid var(--smoke);
+}
+
+/* A section is a tbody of its own (ReportTable::groups()), so the
+   last row of every section but the table's last keeps its rule. */
+.tssg-report-table tbody:not(:last-child) tr:last-child {
+    border-bottom: 1px solid var(--smoke);
+}
+
+.tssg-report-table td,
+.tssg-report-table th {
+    max-width: none;
+    max-height: none;
+    padding: 10px 16px;
+    overflow: visible;
+    text-overflow: clip;
+}
+
+.tssg-report-table .column-primary {
+    min-width: 180px;
+    max-width: 420px;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.tssg-report-table tbody td.column-primary {
+    font-weight: 400;
+}
+
+.tssg-report-table .tssg-report-cell--left {
+    text-align: left;
+}
+
+.tssg-report-table .tssg-report-cell--money,
+.tssg-report-table .tssg-report-cell--count,
+.tssg-report-table .tssg-report-cell--percent {
+    font-variant-numeric: tabular-nums;
+}
+
+/* A cell that leads somewhere wears the house link's gold rule
+   (components.css, Text link), a hair thinner so a statement of
+   thirty linked names stays quiet. Without it a drill-down reads as
+   plain text until the pointer finds it, and a phone has no pointer.
+   The anchor carries a class so the bare-link rule, which draws no
+   underline, leaves it to this one. */
+a.tssg-report-link,
+a.tssg-report-link:visited {
+    --tssg-shape: 2px;
+    --tssg-fg: var(--navy);
+    color: var(--tssg-fg);
+    background: transparent;
+    text-decoration: underline;
+    text-decoration-color: var(--gold);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    transition: color var(--t-base), text-decoration-color var(--t-base);
+}
+
+a.tssg-report-link:hover,
+a.tssg-report-link:focus,
+a.tssg-report-link:active {
+    --tssg-fg: var(--gold-text);
+    color: var(--tssg-fg);
+    background: transparent;
+    text-decoration-color: currentColor;
+}
+
+/* Detail rows step in by their depth, under the section they sit in. */
+.tssg-report-table .tssg-report-depth-1 td.column-primary { padding-left: 32px; }
+.tssg-report-table .tssg-report-depth-2 td.column-primary { padding-left: 48px; }
+.tssg-report-table .tssg-report-depth-3 td.column-primary { padding-left: 64px; }
+.tssg-report-table .tssg-report-depth-4 td.column-primary { padding-left: 80px; }
+
+.tssg-report-table .tssg-report-row--header td {
+    padding-top: 16px;
+    padding-bottom: 6px;
+    background: var(--white);
+}
+
+.tssg-report-table .tssg-report-row--header td.column-primary {
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--navy);
+}
+
+.tssg-report-table tbody tr.tssg-report-row--header:hover,
+.tssg-report-table tbody tr.tssg-report-row--header:hover td:first-child {
+    background: var(--white);
+}
+
+.tssg-report-table .tssg-report-row--subtotal td {
+    font-weight: 600;
+    border-top: 1px solid var(--text-faint);
+}
+
+.tssg-report-table .tssg-report-row--total td {
+    font-weight: 700;
+    color: var(--navy);
+    border-top: 3px double var(--navy);
+}
+
+.tssg-report-table tbody td.column-primary:is(.tssg-report-row--subtotal *, .tssg-report-row--total *) {
+    font-weight: inherit;
+}
+
+/* Polarity: a rise that helps, and one that costs. Muted sets a
+   cell back, link and all. */
+.tssg-report-table td.is-good { color: var(--money); }
+.tssg-report-table td.is-bad  { color: var(--error-text); }
+.tssg-report-table td.is-muted,
+.tssg-report-table td.is-muted a.tssg-report-link { --tssg-fg: var(--text-muted); color: var(--text-muted); }
+
+.tssg-report-table .tssg-report-row--empty td {
+    padding: 28px 16px;
+    text-align: center;
+    color: var(--text-secondary);
+}
+
+@media (max-width: 782px) {
+    .tssg-report-table td,
+    .tssg-report-table th {
+        padding: 9px 12px;
+    }
+
+    /* The held name takes what it needs up to under half the screen,
+       so two figures stay in view beside it. */
+    .tssg-report-table .column-primary {
+        min-width: 132px;
+        max-width: 44vw;
+    }
+
+    .tssg-report-table .tssg-report-depth-1 td.column-primary { padding-left: 22px; }
+    .tssg-report-table .tssg-report-depth-2 td.column-primary { padding-left: 32px; }
+    .tssg-report-table .tssg-report-depth-3 td.column-primary { padding-left: 42px; }
+    .tssg-report-table .tssg-report-depth-4 td.column-primary { padding-left: 52px; }
+}
+
+/* -- Charts (x-tssg.chart-bars, -lines, -stacked, -donut). Inline SVG
+      on the white card. A mark takes its colour from --tssg-chart-ink,
+      which a colour class sets from a token: the four categorical
+      slots in their fixed order, the navy ramp for ordered steps, one
+      navy for magnitude, money and error either side of zero. Text in
+      and around a chart wears text tokens, never a series colour. */
+
+.tssg-chart {
+    margin: 0 0 16px;
+    padding: 16px 18px 14px;
+    background: var(--white);
+    border: 1px solid var(--smoke);
+    border-radius: var(--radius);
+}
+
+.tssg-chart__svg {
+    display: block;
+    overflow: visible;
+}
+
+/* A chart with a value scale keeps a gutter at its left: the scale's
+   labels are drawn there, past the plot's own left edge, so a label
+   never sits under a column. */
+.tssg-chart--scaled > .tssg-chart__svg {
+    width: calc(100% - 46px);
+    margin-left: 46px;
+}
+
+.tssg-chart-c1    { --tssg-chart-ink: var(--periwinkle); }
+.tssg-chart-c2    { --tssg-chart-ink: var(--gold); }
+.tssg-chart-c3    { --tssg-chart-ink: var(--money); }
+.tssg-chart-c4    { --tssg-chart-ink: var(--purple-light); }
+.tssg-chart-other,
+.tssg-chart-muted { --tssg-chart-ink: var(--text-faint); }
+.tssg-chart-s     { --tssg-chart-ink: var(--navy-light); }
+.tssg-chart-o1    { --tssg-chart-ink: var(--navy-tint-2); }
+.tssg-chart-o2    { --tssg-chart-ink: var(--navy-tint-1); }
+.tssg-chart-o3    { --tssg-chart-ink: var(--navy-light); }
+.tssg-chart-o4    { --tssg-chart-ink: var(--navy-mid); }
+.tssg-chart-o5    { --tssg-chart-ink: var(--navy); }
+.tssg-chart-pos   { --tssg-chart-ink: var(--money); }
+.tssg-chart-neg   { --tssg-chart-ink: var(--error); }
+
+.tssg-chart__mark rect,
+.tssg-chart__dot {
+    fill: var(--tssg-chart-ink);
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+}
+
+/* The 2px gap between a bar's parts is a stroke in the surface
+   colour, and so is the ring that keeps a marker clear of its line. */
+.tssg-chart__mark rect.tssg-chart__segment,
+.tssg-chart__dot {
+    stroke: var(--white);
+    stroke-width: 2;
+}
+
+.tssg-chart__line {
+    fill: none;
+    stroke: var(--tssg-chart-ink);
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+
+.tssg-chart__slice {
+    fill: none;
+    stroke: var(--tssg-chart-ink);
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+}
+
+.tssg-chart__slice.is-active {
+    opacity: 0.82;
+}
+
+.tssg-chart__grid {
+    stroke: var(--smoke);
+    stroke-width: 1;
+}
+
+.tssg-chart__axis {
+    stroke: var(--text-faint);
+    stroke-width: 1;
+}
+
+.tssg-chart__crosshair {
+    stroke: var(--text-secondary);
+    stroke-width: 1;
+    pointer-events: none;
+}
+
+/* The band behind a mark: the hover target, larger than the mark,
+   and the one thing that lights when the pointer is over it. */
+.tssg-chart__hit {
+    fill: transparent;
+    pointer-events: all;
+}
+
+.tssg-chart__hit.is-active {
+    fill: var(--tint-navy);
+}
+
+/* A band that opens something: the whole band is the link, and the
+   ring shows where the keyboard stands. */
+.tssg-chart__link .tssg-chart__hit {
+    cursor: pointer;
+}
+
+.tssg-chart__link:focus {
+    outline: none;
+}
+
+.tssg-chart__link:focus-visible .tssg-chart__hit {
+    stroke: var(--navy-mid);
+    stroke-width: 2;
+}
+
+.tssg-chart__mark,
+.tssg-chart__line,
+.tssg-chart__dot,
+.tssg-chart text {
+    pointer-events: none;
+}
+
+.tssg-chart__label,
+.tssg-chart__tick,
+.tssg-chart__value,
+.tssg-chart__total,
+.tssg-chart__total-label {
+    font-family: var(--font-ui);
+    font-size: 12px;
+    fill: var(--text-secondary);
+}
+
+.tssg-chart__tick {
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+}
+
+.tssg-chart__value {
+    font-weight: 500;
+    fill: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+.tssg-chart__total {
+    font-size: 18px;
+    font-weight: 600;
+    fill: var(--text-primary);
+}
+
+.tssg-chart__total-label {
+    font-size: 11px;
+}
+
+.tssg-chart__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.tssg-chart__legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+}
+
+.tssg-chart__key {
+    flex: 0 0 auto;
+    background: var(--tssg-chart-ink);
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+}
+
+.tssg-chart__key--box {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+}
+
+.tssg-chart__key--line {
+    width: 14px;
+    height: 2px;
+    border-radius: 1px;
+}
+
+/* A donut sits beside its legend, and above it on a phone. */
+.tssg-chart--donut {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 28px;
+}
+
+.tssg-chart--donut .tssg-chart__legend {
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    font-size: 13px;
+}
+
+/* On a dashboard panel a chart draws no card of its own. */
+.tssg-chart--widget {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+
+@media (max-width: 782px) {
+    .tssg-chart {
+        padding: 12px 12px 10px;
+    }
+
+    /* Past six positions every second or third label is left out on
+       a phone, and the values over the columns with them, so they
+       never collide; the tooltip names each one. */
+    .tssg-chart__tick--thin,
+    .tssg-chart__value--dense {
+        display: none;
+    }
+
+    .tssg-chart--scaled > .tssg-chart__svg {
+        width: calc(100% - 40px);
+        margin-left: 40px;
+    }
+}
+
+/* A horizontal chart's names: whole on a desk, cut on a phone. */
+.tssg-chart__label--clipped {
+    display: none;
+}
+
+@media (max-width: 782px) {
+    .tssg-chart__label--whole {
+        display: none;
+    }
+
+    .tssg-chart__label--clipped {
+        display: inline;
+    }
+}
+
+/* -- The tooltip report-chart.js adds: the card's own tokens, the
+      value first and the series after it. */
+
+.tssg-chart-tip {
+    position: fixed;
+    z-index: 100000;
+    min-width: 120px;
+    max-width: 260px;
+    padding: 8px 10px;
+    background: var(--white);
+    border: 1px solid var(--smoke);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-md);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--text-primary);
+    pointer-events: none;
+}
+
+.tssg-chart-tip__label {
+    margin-bottom: 4px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    overflow-wrap: anywhere;
+}
+
+.tssg-chart-tip__row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.tssg-chart-tip__row strong {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.tssg-chart-tip__key {
+    flex: 0 0 auto;
+    width: 12px;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--tssg-chart-ink);
+}
+
+.tssg-chart-tip__series {
+    color: var(--text-secondary);
+}
+
+/* -- A report on the dashboard (x-tssg.report-widget): a panel on the
+      shelf the dashboard's widgets share, its name in the display
+      face over the period its figures are for. */
+
+.tssg-report-widget {
+    width: 100%;
+    box-sizing: border-box;
+    margin-bottom: 32px;
+    padding: 20px;
+    background: var(--white);
+    border: 1.5px solid var(--smoke);
+    border-radius: var(--radius);
+    text-align: left;
+}
+
+.tssg-report-widget__header {
+    margin-bottom: 4px;
+}
+
+.tssg-report-widget__heading {
+    margin: 0 0 4px !important;
+    padding: 0 !important;
+    border: none !important;
+    font-family: var(--font-display) !important;
+    font-size: 22px !important;
+    font-style: italic;
+    font-weight: 600 !important;
+    color: var(--navy);
+}
+
+.tssg-report-widget__heading a {
+    --tssg-fg: var(--navy);
+    color: var(--tssg-fg);
+    text-decoration: none;
+}
+
+.tssg-report-widget__heading a:hover {
+    text-decoration: underline;
+}
+
+.tssg-report-widget__subheading {
+    margin: 0;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.tssg-report-widget .tssg-stat-strip {
+    margin: 12px 0 0;
+}
+
+.tssg-report-widget__foot {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--smoke);
+    font-size: 13px;
+}
+
+.tssg-report-widget .tssg-chart {
+    margin-top: 14px;
+}
+
+/* -- The printed sheet (admin.layouts.print): a bare document, the
+      business and the report's title above the same figures, chart
+      and table as the page. */
+
+body.tssg-print {
+    margin: 0;
+    background: var(--white);
+    color: var(--text-primary);
+    font-family: var(--font-ui);
+    font-size: 14px;
+}
+
+.tssg-report-sheet {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 32px 28px 48px;
+}
+
+.tssg-report-sheet__head {
+    margin-bottom: 20px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--smoke);
+}
+
+.tssg-report-sheet__business {
+    margin: 0 0 2px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+}
+
+.tssg-report-sheet__title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 30px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--navy);
+}
+
+.tssg-report-sheet__period {
+    margin: 6px 0 0;
+    font-size: 14px;
+}
+
+.tssg-report-sheet__printed {
+    margin: 2px 0 0;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+/* -- On paper: the sheet above, and the Reports page itself when it
+      is printed from the browser's own menu. The chrome, the toolbar
+      and the actions go; the figures, the chart and the table stay.
+      A row is never split, a section's name stays with its first row,
+      a total with the rows it sums and the notes with the table. */
+
+@page tssg-report-wide {
+    size: landscape;
+    margin: 12mm;
+}
+
+@media print {
+    @page {
+        margin: 14mm 12mm;
+    }
+
+    #wpadminbar,
+    #adminmenumain,
+    #wpfooter,
+    #tssg-admin-header,
+    #tssg-ai-widget,
+    .tssg-notice-region,
+    .tssg-report-head,
+    .tssg-report-toolbar,
+    .tssg-chart-tip {
+        display: none !important;
+    }
+
+    #wpcontent {
+        margin-left: 0 !important;
+        padding-left: 0 !important;
+    }
+
+    .tssg-report-sheet {
+        max-width: none;
+        padding: 0;
+    }
+
+    .tssg-report .tssg-list-table-wrapper {
+        overflow: visible;
+        box-shadow: none;
+    }
+
+    .tssg-report .tssg-list-table--held th:first-child,
+    .tssg-report .tssg-list-table--held td:first-child {
+        position: static;
+        box-shadow: none;
+    }
+
+    .tssg-report-table tr,
+    .tssg-report .tssg-stat-card,
+    .tssg-chart {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    .tssg-report-table .tssg-report-row--header {
+        break-after: avoid;
+        page-break-after: avoid;
+    }
+
+    .tssg-report-table .tssg-report-row--subtotal,
+    .tssg-report-table .tssg-report-row--total {
+        break-before: avoid;
+        page-break-before: avoid;
+    }
+
+    /* A short section of a statement stays on one sheet: its name,
+       its rows and its total (ReportTable::KEEP_ROWS). A long one
+       breaks between rows, as before. */
+    .tssg-report-table .tssg-report-group--keep {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    /* A report of seven columns or more is printed across the sheet:
+       upright, an aging's five buckets left its names a sliver. */
+    .tssg-report-sheet--wide {
+        page: tssg-report-wide;
+    }
+
+    /* The notes read with the figures they qualify: they follow the
+       table onto its page, never onto a sheet of their own. */
+    .tssg-report-notes {
+        orphans: 2;
+        widows: 2;
+        break-before: avoid;
+        page-break-before: avoid;
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+}

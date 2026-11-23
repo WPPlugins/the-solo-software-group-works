@@ -9,6 +9,7 @@ defined('ABSPATH') || exit;
 use TSSG\Works\Apps\AbstractApp;
 use TSSG\Works\Bootstrap\Access;
 use TSSG\Works\Contracts\BillingSource;
+use TSSG\Works\Contracts\Items;
 use TSSG\Works\Contracts\Party;
 use TSSG\Works\Contracts\Recipient;
 use TSSG\Works\Controllers\Admin\DashboardController;
@@ -16,6 +17,7 @@ use TSSG\Works\Crm\Database\CampaignSeeder;
 use TSSG\Works\Crm\Database\PromoCodeSeeder;
 use TSSG\Works\Crm\Database\SurveySeeder;
 use TSSG\Works\Crm\Database\Tables as T;
+use TSSG\Works\ImportExport\Move\Move;
 use TSSG\Works\Settings\SettingKeys;
 use TSSG\Works\Settings\Settings as CoreSettings;
 
@@ -36,7 +38,7 @@ final class CrmApp extends AbstractApp
     public const LABEL        = 'CRM';
     public const ICON         = 'client';
     public const PITCH        = 'Clients, proposals, jobs and invoices, with the messages between them.';
-    public const VERSION      = '2.0.2';
+    public const VERSION      = '3.0.0';
     public const TABLE_MODULE = 'crm';
     public const REQUIRES     = [];
     public const GRANT        = 'tssg_works_app_crm';
@@ -59,6 +61,8 @@ final class CrmApp extends AbstractApp
             Bootstrap\Enqueue\ListAssets::load($page);
         } elseif ($page === 'tssg-credit-note-view') {
             Bootstrap\Enqueue\EditAssets::creditNoteView();
+        } elseif ($page === Move::PAGE) {
+            Bootstrap\Enqueue\EditAssets::move();
         } else {
             Bootstrap\Enqueue\EditAssets::load($page);
         }
@@ -99,6 +103,7 @@ final class CrmApp extends AbstractApp
         return [
             AI\Tools\Context\FindClientByNameTool::class,
             AI\Tools\Context\FindPresetByNameTool::class,
+            AI\Tools\Context\FindItemByNameTool::class,
             AI\Tools\Context\FindServiceForClientTool::class,
             AI\Tools\Context\ListJobOpenItemsTool::class,
             AI\Tools\Context\ListMyOpenVisitsTool::class,
@@ -110,6 +115,7 @@ final class CrmApp extends AbstractApp
             AI\Tools\Reviewable\CreateTaskAction::class,
             AI\Tools\Reviewable\CreateServiceLogAction::class,
             AI\Tools\Reviewable\CreatePresetAction::class,
+            AI\Tools\Reviewable\CreateItemAction::class,
             AI\Tools\Reviewable\CreatePromoCodeAction::class,
             AI\Tools\Reviewable\CreateCampaignDraftAction::class,
             AI\Tools\Reviewable\CreateSurveyDraftAction::class,
@@ -164,6 +170,7 @@ final class CrmApp extends AbstractApp
             AI\Specs\TaskAiSpec::class,
             AI\Specs\MeetingAiSpec::class,
             AI\Specs\PaymentAiSpec::class,
+            AI\Specs\CreditNoteAiSpec::class,
             AI\Specs\TestimonialAiSpec::class,
             AI\Specs\SurveyResponseAiSpec::class,
             AI\Specs\SurveyAiSpec::class,
@@ -171,6 +178,7 @@ final class CrmApp extends AbstractApp
             AI\Specs\CampaignAiSpec::class,
             AI\Specs\PromoCodeAiSpec::class,
             AI\Specs\PresetAiSpec::class,
+            AI\Specs\ItemAiSpec::class,
             AI\Specs\InvoiceLineItemAiSpec::class,
             AI\Specs\ProposalLineItemAiSpec::class,
             AI\Specs\PresetLineItemAiSpec::class,
@@ -221,6 +229,28 @@ final class CrmApp extends AbstractApp
         return 'You are working in ' . self::displayName() . ', the client app: clients, proposals, jobs, invoices, meetings, campaigns, surveys and testimonials, and the messages between them.';
     }
 
+    // -- Reports
+
+    /**
+     * The CRM's reports, in the order of the Reports page's tabs and
+     * of the cards inside them (the Books repo's modules/reports.md
+     * 10): Sales, then Pipeline. Each reads CRM tables through CRM
+     * repositories and stands with Books absent; core's ReportRunner
+     * checks the CRM grant and the report's tier, and nothing here
+     * repeats that.
+     */
+    public static function reports(): array
+    {
+        return [
+            Reports\ClientSalesReport::class,
+            Reports\InvoiceAgingReport::class,
+            Reports\PaymentsReceivedReport::class,
+            Reports\ProposalWinRateReport::class,
+            Reports\OpenProposalsReport::class,
+            Reports\JobProfitabilityReport::class,
+        ];
+    }
+
     // -- Import and export
 
     /**
@@ -241,9 +271,43 @@ final class CrmApp extends AbstractApp
         return $exporters;
     }
 
+    /**
+     * The client import, and the CRM's three cards of the move from
+     * QuickBooks, each under its importer id, so a run of a card is
+     * read by the import handler's welcome and report as any import
+     * is (core MOVE.md).
+     */
     public static function importers(): array
     {
-        return ['clients' => ImportExport\ClientImportService::class];
+        return [
+            'clients'      => ImportExport\ClientImportService::class,
+            'qb_customers' => ImportExport\Move\QuickBooksCustomers::class,
+            'qb_items'     => ImportExport\Move\QuickBooksItems::class,
+            'qb_invoices'  => ImportExport\Move\QuickBooksInvoices::class,
+        ];
+    }
+
+    /**
+     * The CRM's cards on the Move from QuickBooks page, core's:
+     * customers, products and services, and unpaid invoices with the
+     * credits beside them (IMPORT_EXPORT.md, The move).
+     */
+    public static function moveCards(): array
+    {
+        return [
+            ImportExport\Move\QuickBooksCustomers::class,
+            ImportExport\Move\QuickBooksItems::class,
+            ImportExport\Move\QuickBooksInvoices::class,
+        ];
+    }
+
+    /**
+     * What the CRM holds about a person, for WordPress's Export and
+     * Erase Personal Data tools (core's Privacy\PrivacyTools).
+     */
+    public static function privacySources(): array
+    {
+        return [Privacy\CrmPersonalData::class];
     }
 
     // -- Messaging
@@ -285,7 +349,9 @@ final class CrmApp extends AbstractApp
     /**
      * The launcher's groups, built with core's tile builder: the
      * modules in Core, the marketing and feedback modules in
-     * Features, and Presets, which joins core's Tools group.
+     * Features, and Reports and the Library, which join core's Tools
+     * group. On a phone the bar is behind the menu, so the Reports
+     * tile is the way in.
      */
     public static function dashboardTiles(): array
     {
@@ -310,16 +376,23 @@ final class CrmApp extends AbstractApp
             [
                 'label' => 'Tools',
                 'tiles' => [
-                    DashboardController::tile('tssg-presets-list', 'Presets', 'preset', Access::FEATURE_PRESETS),
+                    DashboardController::tile('tssg-reports', 'Reports', 'report'),
+                    DashboardController::tile('tssg-library-list', 'Library', 'preset', Access::FEATURE_PRESETS),
                 ],
             ],
         ];
     }
 
-    /** The Feedback widget, in a partial the free build strips. */
+    /**
+     * The calendar first, where core puts it, since the CRM's
+     * dashboard opens on the day's work; then the Feedback widget,
+     * in a partial the free build strips.
+     */
     public static function dashboardPanels(): array
     {
-        return ['admin.partials.dashboard-feedback'];
+        return [
+            DashboardController::panel('feedback', 'Feedback', 'admin.partials.dashboard-feedback'),
+        ];
     }
 
     // -- Settings
@@ -432,14 +505,17 @@ final class CrmApp extends AbstractApp
             // Presets
             Controllers\Admin\Preset\PresetListController::class,
             Controllers\Admin\Preset\PresetEditController::class,
+            Controllers\Admin\Library\ItemEditController::class,
         ];
     }
 
     /**
      * The CRM's header bar: the core modules in gold, the marketing
-     * and feedback modules in teal, Presets among the tools. Each
-     * entry is placed only when its list controller registered, so
-     * the free build's bar carries none of the paid modules.
+     * and feedback modules in teal, Reports last before the tools
+     * (core's page, placed here since the CRM has reports), and the
+     * Library among the tools. Each entry is placed only when its
+     * list controller registered, so the free build's bar carries
+     * none of the paid modules.
      */
     public static function nav(): array
     {
@@ -451,7 +527,8 @@ final class CrmApp extends AbstractApp
             ['slug' => 'tssg-campaigns-list',    'label' => 'Campaigns',    'icon' => 'dashicons-megaphone',      'color' => 'teal',  'order' => 50, 'section' => 'features'],
             ['slug' => 'tssg-testimonials-list', 'label' => 'Testimonials', 'icon' => 'dashicons-format-quote',   'color' => 'teal',  'order' => 60, 'section' => 'features'],
             ['slug' => 'tssg-surveys-list',      'label' => 'Surveys',      'icon' => 'dashicons-clipboard',      'color' => 'teal',  'order' => 70, 'section' => 'features'],
-            ['slug' => 'tssg-presets-list',      'label' => 'Presets',      'icon' => 'dashicons-portfolio',      'color' => 'slate', 'order' => 90, 'section' => 'tools'],
+            ['slug' => 'tssg-reports',           'label' => 'Reports',      'icon' => 'dashicons-chart-bar',      'color' => 'teal',  'order' => 85, 'section' => 'reports'],
+            ['slug' => 'tssg-library-list',      'label' => 'Library',      'icon' => 'dashicons-portfolio',      'color' => 'slate', 'order' => 90, 'section' => 'tools'],
         ];
     }
 
@@ -466,7 +543,7 @@ final class CrmApp extends AbstractApp
             'tssg-campaigns-list'    => 'campaign',
             'tssg-testimonials-list' => 'testimonial',
             'tssg-surveys-list'      => 'survey',
-            'tssg-presets-list'      => 'preset',
+            'tssg-library-list'      => 'preset',
         ];
     }
 
@@ -496,7 +573,7 @@ final class CrmApp extends AbstractApp
             'tssg-proposals-list'    => Access::CAP_CORE,
             'tssg-jobs-list'         => Access::CAP_CORE,
             'tssg-invoices-list'     => Access::CAP_CORE,
-            'tssg-presets-list'      => Access::CAP_CORE,
+            'tssg-library-list'      => Access::CAP_CORE,
             'tssg-campaigns-list'    => Access::CAP_FEATURES,
             'tssg-testimonials-list' => Access::CAP_FEATURES,
             'tssg-surveys-list'      => Access::CAP_FEATURES,
@@ -541,11 +618,15 @@ final class CrmApp extends AbstractApp
             // Core: presets (additive, open to every CRM user)
             Model\Preset::class              => Access::CAP_CORE,
 
+            // Core: items, the catalog beside presets in the Library
+            Model\Item::class                => Access::CAP_CORE,
+
             // Core: scoped activity (exact entries beat ActivityLog)
             Model\ClientActivityLog::class   => Access::CAP_CORE,
             Model\ProposalActivityLog::class => Access::CAP_CORE,
             Model\JobActivityLog::class      => Access::CAP_CORE,
             Model\InvoiceActivityLog::class  => Access::CAP_CORE,
+            Model\ItemActivityLog::class     => Access::CAP_CORE,
 
             // Core: bases covering all subtypes
             Model\AbstractClient::class      => Access::CAP_CORE,
@@ -624,6 +705,9 @@ final class CrmApp extends AbstractApp
             // Core: invoicing
             Handlers\InvoiceLineItemHandler::class      => Access::CAP_CORE,
             Handlers\InvoiceSendHandler::class          => Access::CAP_CORE,
+            // Releasing one held invoice is the sender's; a whole run's
+            // is asked of a Works Admin inside the handler.
+            Handlers\InvoiceChaseHandler::class         => Access::CAP_CORE,
             Handlers\InvoiceDuplicateHandler::class     => Access::CAP_CORE,
             Handlers\InvoiceConsolidateHandler::class   => Access::CAP_CORE,
             Handlers\InvoiceViewRefreshHandler::class   => Access::CAP_CORE,
@@ -632,12 +716,16 @@ final class CrmApp extends AbstractApp
             Handlers\RefundHandler::class               => Access::CAP_CORE,
             Handlers\RecurringInvoiceHandler::class     => Access::CAP_CORE,
             Handlers\CreditNoteHandler::class           => Access::CAP_CORE,
+            Handlers\DepositApplyHandler::class         => Access::CAP_CORE,
             Handlers\BulkResendReceiptHandler::class    => Access::CAP_CORE,
 
             // Core: presets (additive, open to every CRM user)
             Handlers\PresetActionHandler::class         => Access::CAP_CORE,
             Handlers\PresetLineItemHandler::class       => Access::CAP_CORE,
             Handlers\PresetTaskHandler::class           => Access::CAP_CORE,
+
+            // Core: the Library's items, picked on a line by every CRM user
+            Handlers\ItemHandler::class                 => Access::CAP_CORE,
 
             // Features: marketing and feedback
             Handlers\BulkSendHandler::class             => Access::CAP_FEATURES,
@@ -801,6 +889,7 @@ final class CrmApp extends AbstractApp
             Handlers\ProposalLineItemHandler::class,
             Handlers\PresetLineItemHandler::class,
             Handlers\PresetTaskHandler::class,
+            Handlers\ItemHandler::class,
             Handlers\JobTaskHandler::class,
             Handlers\ServiceLogHandler::class,
             Handlers\SurveyQuestionHandler::class,
@@ -828,12 +917,14 @@ final class CrmApp extends AbstractApp
             Handlers\DepositCheckHandler::class,
             // Invoice handlers
             Handlers\InvoiceSendHandler::class,
+            Handlers\InvoiceChaseHandler::class,
             Handlers\InvoiceDuplicateHandler::class,
             Handlers\PaymentHandler::class,
             Handlers\AdjustmentHandler::class,
             Handlers\RefundHandler::class,
             Handlers\RecurringInvoiceHandler::class,
             Handlers\CreditNoteHandler::class,
+            Handlers\DepositApplyHandler::class,
             Handlers\InvoiceConsolidateHandler::class,
             Handlers\BulkResendReceiptHandler::class,
             Handlers\InvoiceViewRefreshHandler::class,
@@ -882,6 +973,8 @@ final class CrmApp extends AbstractApp
             'tssg_proposal_line_item'  => 'tssg_proposal_line_item',
             'tssg_preset_line_item'    => 'tssg_preset_line_item',
             'tssg_preset_task'         => 'tssg_preset_task',
+            'tssg_item_search'         => 'tssg_item',
+            'tssg_item_suggestion'     => 'tssg_item',
             'tssg_job_task'            => 'tssg_job_task',
             'tssg_service_log'         => 'tssg_service_log',
             'tssg_service_visit'       => 'tssg_service_visit',
@@ -915,9 +1008,13 @@ final class CrmApp extends AbstractApp
 
             // -- Invoices
             'tssg_invoice_send'           => 'tssg_invoice_send',
+            // The hold on a brought-in invoice (two actions, one nonce)
+            'tssg_invoice_chase_release'  => 'tssg_invoice_chase',
+            'tssg_move_invoices_release'  => 'tssg_invoice_chase',
             'tssg_invoice_view_refresh'   => 'tssg_invoice_view_refresh',
             'tssg_invoice_duplicate'      => 'tssg_invoice_duplicate',
             'tssg_invoice_record_payment' => 'tssg_invoice_record_payment',
+            'tssg_invoice_apply_deposit'  => 'tssg_invoice_apply_deposit',
             'tssg_stripe_create_session'  => 'tssg_stripe_create_session',
             'tssg_invoice_adjust'         => 'tssg_invoice_adjust',
             'tssg_invoice_issue_refund'   => 'tssg_invoice_issue_refund',
@@ -1197,6 +1294,7 @@ final class CrmApp extends AbstractApp
             Model\SurveyActivityLog::class      => [
                 Model\Survey::class, Model\SurveyQuestion::class, Model\SurveyResponse::class,
             ],
+            Model\ItemActivityLog::class        => [Model\Item::class],
         ];
     }
 
@@ -1238,6 +1336,7 @@ final class CrmApp extends AbstractApp
             Model\Invoice::class,
             Model\Testimonial::class,
             Model\Survey::class,
+            Model\Item::class,
         ];
     }
 
@@ -1263,6 +1362,7 @@ final class CrmApp extends AbstractApp
             'service-log' => ['model' => Model\ServiceLog::class,       'match' => Model\ServiceLog::class] + $field,
             'visit'       => ['model' => Model\ServiceVisit::class,     'match' => Model\ServiceVisit::class] + $field,
             'preset'      => ['model' => Model\Preset::class,           'match' => Model\Preset::class],
+            'item'        => ['model' => Model\Item::class,             'match' => Model\Item::class],
             'campaign'    => ['model' => Model\Campaign::class,         'match' => Model\Campaign::class],
             'promo'       => ['model' => Model\PromoCode::class,        'match' => Model\PromoCode::class],
             'survey'      => ['model' => Model\Survey::class,           'match' => Model\Survey::class],
@@ -1282,7 +1382,9 @@ final class CrmApp extends AbstractApp
             'campaigns'    => 'tssg-campaigns-list',
             'testimonials' => 'tssg-testimonials-list',
             'surveys'      => 'tssg-surveys-list',
-            'presets'      => 'tssg-presets-list',
+            'library'      => 'tssg-library-list',
+            // The Presets tab of the Library; the tab rides with the slug.
+            'presets'      => 'tssg-library-list&tab=presets',
         ];
     }
 
@@ -1297,7 +1399,8 @@ final class CrmApp extends AbstractApp
             'task'        => 'tssg-jobs-list',
             'service-log' => 'tssg-jobs-list',
             'visit'       => 'tssg-jobs-list',
-            'preset'      => 'tssg-presets-list',
+            'preset'      => 'tssg-library-list',
+            'item'        => 'tssg-library-list',
             'campaign'    => 'tssg-campaigns-list',
             'promo'       => 'tssg-campaigns-list',
             'survey'      => 'tssg-surveys-list',
@@ -1361,6 +1464,7 @@ final class CrmApp extends AbstractApp
                 'service_logs'   => 'service-log',
                 'service_visits' => 'visit',
                 'presets'        => 'preset',
+                'items'          => 'item',
                 'campaigns'      => 'campaign',
                 'promo_codes'    => 'promo',
                 'surveys'        => 'survey',
@@ -1398,12 +1502,13 @@ final class CrmApp extends AbstractApp
     // -- Data
 
     /**
-     * The 26 CRM tables in creation order: clients and contacts
+     * The 27 CRM tables in creation order: clients and contacts
      * first, then proposals, jobs, service visits before service
      * logs (the log keys to the visit), invoices, then payments,
-     * receipts and credit notes, presets, promo codes, campaigns and
-     * the feedback modules. A key between two tables that reference
-     * each other is added by the one created second.
+     * receipts and credit notes, presets, items, promo codes,
+     * campaigns and the feedback modules. A key between two tables
+     * that reference each other is added by the one created second,
+     * and so are the line tables' keys to items.
      */
     public static function tables(): array
     {
@@ -1427,6 +1532,7 @@ final class CrmApp extends AbstractApp
             T\PresetTable::class,
             T\PresetLineItemTable::class,
             T\PresetTaskTable::class,
+            T\ItemTable::class,
             T\PromoCodeTable::class,
             T\CampaignTable::class,
             T\TestimonialTable::class,
@@ -1475,6 +1581,12 @@ final class CrmApp extends AbstractApp
                 $steps . '::rewriteStoredClassNames',
                 $steps . '::backfillAppGrant',
             ],
+            '3.0.0' => [
+                $steps . '::dedupeConsolidatedPayments',
+                $steps . '::copyInvoiceTaxToLines',
+                $steps . '::backfillLineKinds',
+                $steps . '::holdPaidSourcesLeftBehind',
+            ],
         ];
     }
 
@@ -1487,8 +1599,8 @@ final class CrmApp extends AbstractApp
 
     /**
      * What Books reads through core's contracts: the billing
-     * documents, the party behind them and a party's channels
-     * (CRM_V2.md, section 5).
+     * documents, the party behind them, a party's channels
+     * (CRM_V2.md, section 5) and the Library's items (section 12).
      */
     public static function provides(): array
     {
@@ -1496,6 +1608,7 @@ final class CrmApp extends AbstractApp
             BillingSource::class => Providers\CrmBillingSource::class,
             Party::class         => Providers\CrmParty::class,
             Recipient::class     => Providers\CrmRecipient::class,
+            Items::class         => Providers\CrmItems::class,
         ];
     }
 }

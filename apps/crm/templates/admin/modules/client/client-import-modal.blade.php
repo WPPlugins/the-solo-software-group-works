@@ -12,6 +12,11 @@
     The phone contacts button reveals only on browsers with the
     Contact Picker API; the JS builds a canonical CSV from the
     picked contacts and stages it like any upload.
+
+    A business leaving QuickBooks is pointed at the move's page
+    first, where its customers come in beside its items and unpaid
+    invoices with a record of what came in ($moveUrl, '' where the
+    person may not open it).
 --}}
 
 <div id="tssg-client-import-modal"
@@ -58,6 +63,13 @@
                         save them as CSV first.
                     @endunless
                 </p>
+
+                @if($moveUrl !== '')
+                    <p class="field-hint tssg-import-move">
+                        Coming from QuickBooks?
+                        <a href="{!! esc_url($moveUrl) !!}" class="tssg-link">Import customers, items and unpaid invoices together.</a>
+                    </p>
+                @endif
 
                 <div class="tssg-import-picker-wrap"
                      id="tssg-import-picker-wrap"
@@ -139,25 +151,27 @@
                          a:focus ring cannot be undone by :focus-visible
                          because that never fires on a touch tap.
                          nav-button.js navigates from data-nav-href. --}}
-                    <button type="button"
-                            id="tssg-import-errors-link"
-                            class="tssg-modal-btn tssg-modal-btn-ghost"
-                            style="display:none">Download row report (CSV)</button>
+                    <div class="tssg-btn-row">
+                        <button type="button"
+                                id="tssg-import-errors-link"
+                                class="tssg-modal-btn tssg-modal-btn-ghost"
+                                style="display:none">Download row report (CSV)</button>
 
-                    <button type="button"
-                            id="tssg-import-welcome-btn"
-                            class="tssg-modal-btn tssg-modal-btn-ghost"
-                            style="display:none">Queue welcome messages</button>
+                        <button type="button"
+                                id="tssg-import-welcome-btn"
+                                class="tssg-modal-btn tssg-modal-btn-ghost"
+                                style="display:none">Queue welcome messages</button>
+                    </div>
                 </div>
+            </div>
+
+            <div class="tssg-send-feedback" id="tssg-import-feedback" style="display:none">
+                <span class="tssg-send-feedback-msg"></span>
             </div>
 
         </div>
 
         <div class="tssg-modal-footer">
-            <div class="tssg-send-feedback" id="tssg-import-feedback" style="display:none">
-                <span class="tssg-send-feedback-msg"></span>
-            </div>
-
             <button type="button" class="tssg-modal-btn tssg-modal-btn-ghost" id="tssg-import-cancel">Cancel</button>
             <button type="button" class="tssg-modal-btn tssg-modal-btn-primary" id="tssg-import-primary">Upload</button>
         </div>

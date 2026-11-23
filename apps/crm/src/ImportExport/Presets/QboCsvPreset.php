@@ -105,7 +105,9 @@ final class QboCsvPreset extends InvoiceExportPreset
             $this->qboDate($invoice->due_date),
         ];
 
-        foreach ($ctx['line_items'][(int) $invoice->id] ?? [] as $item) {
+        $items = $ctx['line_items'][(int) $invoice->id] ?? [];
+
+        foreach ($items as $item) {
             [$qty, $rate] = $this->quantityRate($item);
 
             yield [
@@ -118,8 +120,9 @@ final class QboCsvPreset extends InvoiceExportPreset
             ];
         }
 
-        if ((float) ($invoice->tax_amount ?? 0) > 0) {
-            $tax = $this->money($invoice->tax_amount);
+        $salesTax = $this->salesTax($invoice, $items);
+        if ($salesTax > 0) {
+            $tax = $this->money($salesTax);
 
             yield [...$head, 'Sales Tax', '', '1', $tax, $tax];
         }

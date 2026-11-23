@@ -65,11 +65,8 @@ class ResidentialClient extends AbstractClient
 
     // -- Draft promotion
 
-    /**
-     * Needs at least one name field AND at least one
-     * contact field to leave draft.
-     */
-    protected function meetsMinimumCriteria(): bool
+    /** A first or a last name, and an email or a phone number. */
+    public function draftNeeds(): array
     {
         $hasName = !empty(trim($this->first_name ?? ''))
                 || !empty(trim($this->last_name  ?? ''));
@@ -77,7 +74,20 @@ class ResidentialClient extends AbstractClient
         $hasContact = !empty(trim($this->email ?? ''))
                    || !empty(trim($this->phone ?? ''));
 
-        return $hasName && $hasContact;
+        return self::needsList($hasName, $hasContact);
+    }
+
+    public function draftNeedPhrases(): array
+    {
+        return [
+            self::NEEDS_NAME    => 'a name',
+            self::NEEDS_CONTACT => 'an email or a phone number',
+        ];
+    }
+
+    public function draftNameFields(): array
+    {
+        return ['first_name', 'last_name'];
     }
 
     // -- Repo

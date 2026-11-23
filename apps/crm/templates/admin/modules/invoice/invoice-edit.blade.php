@@ -27,6 +27,11 @@
         @include('admin.modules.invoice.sections.invoice-overpayment')
     </div>
 
+    {{-- Reminders and late fees held (AJAX-refreshed region) --}}
+    <div class="tssg-refresh-region" id="tssg-region-chase">
+        @include('admin.modules.invoice.partials.invoice-chase-held')
+    </div>
+
     @include('admin.modules.invoice.sections.invoice-details')
     @include('admin.modules.invoice.sections.invoice-line-items')
     @include('admin.modules.invoice.sections.invoice-totals')

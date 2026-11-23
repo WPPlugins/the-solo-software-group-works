@@ -65,7 +65,10 @@
     }
 }
 
-.tssg-segmented-toggle__option:focus-visible {
+/* Written under the group so it outranks the plugin's own
+   .tssg-wrap button:focus-visible (components.css), whose faint
+   shadow ring otherwise replaced this outline on every option. */
+.tssg-segmented-toggle .tssg-segmented-toggle__option:focus-visible {
     outline: 2px solid var(--navy-mid);
     outline-offset: 2px;
 }

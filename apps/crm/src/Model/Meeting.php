@@ -124,11 +124,18 @@ class Meeting extends AbstractModel implements HasCalendarEntries
      * Whether the admin can cancel. Any live meeting qualifies;
      * rejected and cancelled are already terminal.
      */
+    /**
+     * The live set (pending, rescheduled, accepted), and only out of
+     * the trash: a trashed meeting is gone to the person who put it
+     * there, and cancelling or moving one sent its client a notice
+     * (security pass 5, R8a F9).
+     */
     public function canCancel(): bool
     {
-        return in_array($this->status, [
-            'pending', 'rescheduled', 'accepted',
-        ], true);
+        return !$this->isDeleted()
+            && in_array($this->status, [
+                'pending', 'rescheduled', 'accepted',
+            ], true);
     }
 
     public function isPending(): bool
@@ -291,6 +298,26 @@ class Meeting extends AbstractModel implements HasCalendarEntries
     {
         return $this->status === 'rescheduled'
             && !empty($this->client_proposed_date);
+    }
+
+    /**
+     * A time as the column stores it, H:i:s, read the way PHP reads
+     * one ("14:30", "2:30 PM"); null for blank or for words that are
+     * no time. The by-hand form and the assistant's two meeting tools
+     * read through here: the tools stored the model's text as it came,
+     * and "2:30 PM" became 02:30 while the question said 2:30 PM
+     * (security pass 5, R8a F10).
+     */
+    public static function clockTime(mixed $value): ?string
+    {
+        $value = trim((string) $value);
+        if ($value === '') {
+            return null;
+        }
+
+        $stamp = strtotime($value);
+
+        return $stamp === false ? null : gmdate('H:i:s', $stamp);
     }
 
     /**

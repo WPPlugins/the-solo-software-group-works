@@ -8,6 +8,8 @@ defined('ABSPATH') || exit;
 
 use TSSG\Works\Vendor\Illuminate\Support\HtmlString;
 use TSSG\Works\Apps\Apps;
+use TSSG\Works\Bootstrap\Access;
+use TSSG\Works\Contracts\RowScoped;
 use TSSG\Works\Repository\ActivityLogRepository;
 use TSSG\Works\Settings\UserSettings;
 use TSSG\Works\Utils\ActivityLinkResolver;
@@ -34,13 +36,66 @@ use TSSG\Works\Crm\Model\AbstractClient;
  *       ],
  *   ]);
  */
-class ActivityLog extends AbstractModel
+class ActivityLog extends AbstractModel implements RowScoped
 {
     // -- Cross-module action constants
 
     public const ACTION_CREATED        = 'created';
     public const ACTION_PRESET_APPLIED = 'preset_applied';
     public const ACTION_PRESET_UNDONE  = 'preset_undone';
+
+    // -- Who may read an entry
+
+    /**
+     * An entry is its record's, so it is read by whoever may read
+     * that record's module: the tier of the scoped log that lists
+     * the entry's loggable class (activityScopes()) and the grant of
+     * that log's app, which is what the module's own activity page
+     * asks. Every ability answers alike: an entry is written by the
+     * code alone, and the tier of anything else done to one (the
+     * hub's delete) stays the caller's.
+     *
+     * The detail page opened on the core tier alone until pass 5 of
+     * the security review, so an id read any entry: a ledger row to
+     * a person the ledger's own page refuses, a vendor's entry to a
+     * person without Books.
+     */
+    public function canActOn(string $ability, int $userId): bool
+    {
+        return self::typeReadableBy((string) ($this->loggable_type ?? ''), $userId);
+    }
+
+    /**
+     * Whether a person may read the entries of one loggable class:
+     * its scoped log's tier and app where a scope lists it, the
+     * read tier and app of the class itself where none does, and
+     * the admin tier for a class this build no longer carries.
+     */
+    public static function typeReadableBy(string $loggableClass, int $userId): bool
+    {
+        $gate = self::scopedLogOf($loggableClass) ?? ltrim($loggableClass, '\\');
+
+        if ($gate === '' || !class_exists($gate)) {
+            return user_can($userId, Access::CAP_ADMIN);
+        }
+
+        return user_can($userId, Access::readCapabilityForModel($gate))
+            && Apps::holds($gate, $userId);
+    }
+
+    /** The scoped log whose activityScopes() row lists a loggable class, or null. */
+    private static function scopedLogOf(string $loggableClass): ?string
+    {
+        $loggableClass = ltrim($loggableClass, '\\');
+
+        foreach (self::scopes() as $log => $classes) {
+            if (in_array($loggableClass, $classes, true)) {
+                return $log;
+            }
+        }
+
+        return null;
+    }
 
     public function formattedCreatedAt(): string
     {
@@ -369,13 +424,14 @@ class ActivityLog extends AbstractModel
      * for this log in activityScopes() (the CRM's six module logs);
      * unscoped for ActivityLog itself, the hub's omni view. One
      * instance per log class, as AbstractModel keeps one per
-     * repository class.
+     * repository class, and each hydrates its rows as the log class
+     * that asked, so a scoped log's own labels apply to its rows.
      */
     public static function repo(): ActivityLogRepository
     {
         static $repos = [];
 
-        return $repos[static::class] ??= new ActivityLogRepository(self::scopes()[static::class] ?? []);
+        return $repos[static::class] ??= new ActivityLogRepository(self::scopes()[static::class] ?? [], static::class);
     }
 
     /**

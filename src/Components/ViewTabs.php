@@ -75,12 +75,14 @@ class ViewTabs extends Component
      * True when the request narrows the list past the view mode
      * itself, which is how log pills link in (?status=pending).
      * Derived from the URL so it agrees with the matching check
-     * in paginated-search.js.
+     * in paginated-search.js. tab names which list a tabbed page
+     * shows and narrows none, so the second tab of a list keeps its
+     * All tab lit and its empty state's Add New.
      */
     public function isNarrowed(): bool
     {
         $ignored = [
-            'page', 'view_mode', 'paged',
+            'page', 'tab', 'view_mode', 'paged',
             'per_page', 'sort_by', 'sort_dir',
         ];
 

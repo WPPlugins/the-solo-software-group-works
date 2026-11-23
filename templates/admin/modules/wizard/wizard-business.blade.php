@@ -122,6 +122,7 @@
                     :label="__('Tax Rate', 'the-solo-software-group-works')"
                     :value="$companySettings['tax_rate']"
                     mode="percent"
+                    :managed-at="$taxManagedAt"
                     :description="__('Default tax rate seeded onto new invoices and proposals (e.g. 8.25 for 8.25%).', 'the-solo-software-group-works')"
                 />
             </tbody>

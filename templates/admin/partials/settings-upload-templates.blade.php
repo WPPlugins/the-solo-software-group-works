@@ -26,7 +26,7 @@
 </template>
 
 <template id="tmpl-upload-zone-empty">
-    <div class="upload-prompt">
+    <div class="upload-prompt" role="button" tabindex="0">
         <span class="dashicons dashicons-upload"></span>
         <p class="upload-text"><strong>Click to upload</strong> or drag and drop</p>
         <p class="upload-hint">{{ $uploadHint }}</p>

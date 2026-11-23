@@ -31,8 +31,19 @@ use TSSG\Works\Utils\Log;
  */
 final class SettingsAssets
 {
+    /** True once load() has run: an app's wizard asks for the stack a setup page already took. */
+    private static bool $loaded = false;
+
+    /** True once the wizard's own assets are enqueued. */
+    private static bool $wizardLoaded = false;
+
     public static function load(): void
     {
+        if (self::$loaded) {
+            return;
+        }
+        self::$loaded = true;
+
         // Core stack: validation, input-format, save-core
         SharedAssets::coreEditStack();
 
@@ -99,12 +110,14 @@ final class SettingsAssets
             );
         }
 
-        // Show/Hide reveal toggle for password setting inputs
-        // (auto-applied by the SettingInput component when type=password).
+        // Show/Hide reveal toggle for a secret's field, which the
+        // SettingInput component draws through x-tssg.secret-input
+        // when type=password, with the field's own Replace and Cancel.
         AssetConfig::script(
             'tssg-setting-reveal', 'setting-reveal.js',
             ['jquery']
         );
+        SharedAssets::secretInput();
 
         // Type-specific terms disclosures on Settings > Documents:
         // "+ Add" expand + trash-to-clear.
@@ -128,7 +141,7 @@ final class SettingsAssets
         if (class_exists(TwilioVerifyHandler::class)) {
             AssetConfig::script(
                 'tssg-twilio-status', 'twilio-status.js',
-                ['jquery', 'tssg-settings-save']
+                ['jquery', 'tssg-settings-save', 'tssg-secret-input']
             );
         }
 
@@ -224,7 +237,7 @@ final class SettingsAssets
         if (class_exists(LicenseHandler::class)) {
             AssetConfig::script(
                 'tssg-license', 'license.js',
-                ['jquery', 'tssg-ajax-core']
+                ['jquery', 'tssg-ajax-core', 'tssg-secret-input']
             );
             // Post-activation reload target: the wizard when the
             // license panel renders inside it, the System tab
@@ -353,6 +366,19 @@ final class SettingsAssets
     }
 
     /**
+     * The wizard shell for an app's own setup page, drawn on
+     * wizard-layout.blade.php (INSTALL_WIZARD.md, The shell): the
+     * settings field stack, since a wizard's fields are settings,
+     * then the shell's stylesheet and script. An app's enqueue()
+     * calls it for the page its setupWizard() names.
+     */
+    public static function wizardShell(): void
+    {
+        self::load();
+        self::wizard();
+    }
+
+    /**
      * Install wizard flow assets on top of the settings stack.
      * Field persistence rides the settings and user-settings
      * save cores; wizard.js only drives the flow, so it loads
@@ -360,6 +386,11 @@ final class SettingsAssets
      */
     private static function wizard(): void
     {
+        if (self::$wizardLoaded) {
+            return;
+        }
+        self::$wizardLoaded = true;
+
         AssetConfig::style(
             'tssg-wizard', 'wizard.css',
             ['tssg-settings']

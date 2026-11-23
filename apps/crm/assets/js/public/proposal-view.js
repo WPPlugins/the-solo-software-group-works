@@ -11,11 +11,12 @@
  *      the document fragment and the URLs of the two stylesheets the
  *      frame links (sizing via JS, styling via CSS class)
  *   2. Reject form toggle
- *   3. Optional items live total recalculation
+ *   3. Optional items live total recalculation, taxed line by
+ *      line as the server will (TSSGLineTax)
  *   4. Terms scroll tracking (enables accept button)
  *   5. Signature soft validation (name mismatch warning)
  *
- * Requires: TSSGPublic (public-core.js)
+ * Requires: TSSGPublic (public-core.js), TSSGLineTax (shared/line-tax.js)
  */
 
 (function () {
@@ -101,9 +102,12 @@
     var showRejectBtn = document.getElementById('pv-show-reject');
     var rejectForm    = document.getElementById('pv-reject-form');
 
+    // Decline says whether its form is open (aria-expanded), which a
+    // reader who does not see the form appear has no other way to know.
     if (showRejectBtn && rejectForm) {
         showRejectBtn.addEventListener('click', function () {
-            rejectForm.classList.toggle('is-open');
+            var open = rejectForm.classList.toggle('is-open');
+            showRejectBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
         });
     }
 
@@ -115,36 +119,49 @@
 
     if (optionalsContainer && liveTotal) {
         var currSym        = cfg.currencySymbol     || '$';
-        var requiredTotal  = cfg.requiredTotal      || 0;
         var discountAmount = cfg.discountAmount     || 0;
         var discountPct    = cfg.discountIsPercent  || false;
         var taxRate        = cfg.taxRate            || 0;
         var checkboxes     = optionalsContainer.querySelectorAll('.pv-optional-check');
 
+        // Whole cents, so the figure matches the one the server
+        // saves when the proposal is accepted.
+        function toCents(amount) {
+            return Math.round((parseFloat(amount) || 0) * 100);
+        }
+
+        var requiredLines = (cfg.requiredLines || []).map(function (line) {
+            return { cents: toCents(line.amount), taxable: !!line.taxable };
+        });
+
         function recalc() {
-            var total       = requiredTotal;
+            var lines       = requiredLines.slice();
             var selectedIds = [];
 
             checkboxes.forEach(function (cb) {
                 if (cb.checked) {
-                    total += parseFloat(cb.dataset.amount) || 0;
+                    lines.push({ cents: toCents(cb.dataset.amount), taxable: cb.dataset.taxable !== '0' });
                     selectedIds.push(cb.dataset.itemId);
                 }
             });
 
+            var subtotal = lines.reduce(function (sum, line) { return sum + line.cents; }, 0);
+
+            // The discount as the server takes it: a percentage of the
+            // subtotal or the flat amount, never more than the subtotal.
+            var discount = 0;
             if (discountAmount > 0) {
-                if (discountPct) {
-                    total -= total * (discountAmount / 100);
-                } else {
-                    total -= discountAmount;
-                }
+                discount = discountPct
+                    ? Math.round(subtotal * discountAmount / 100)
+                    : toCents(discountAmount);
+                discount = Math.min(discount, subtotal);
             }
 
-            if (taxRate > 0) {
-                total += total * (taxRate / 100);
-            }
+            // Tax on the taxable lines only, after their share of the
+            // discount (TSSGLineTax, the editor's own arithmetic).
+            var total = subtotal - discount + window.TSSGLineTax.tax(lines, discount, taxRate);
 
-            liveTotal.textContent = currSym + Math.max(total, 0).toFixed(2);
+            liveTotal.textContent = currSym + (Math.max(total, 0) / 100).toFixed(2);
 
             if (selectedInputs) {
                 selectedInputs.innerHTML = '';

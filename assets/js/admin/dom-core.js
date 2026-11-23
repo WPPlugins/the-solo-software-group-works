@@ -243,6 +243,17 @@
         });
     }
 
+    /**
+     * Whether an ISO date's year is still being typed. A date input
+     * typed at the keyboard reads "0202-03-12" on the way to 2026: a
+     * calendar date in its own right and nobody's meaning. Autosave
+     * does not send one (save-core.js) and nothing is derived from
+     * one (date-preset.js).
+     */
+    function unfinishedYear(iso) {
+        return /^0\d{3}-/.test(String(iso || ''));
+    }
+
     window.TSSGDom = {
         escapeHtml:       escapeHtml,
         escapeAttr:       escapeAttr,
@@ -255,6 +266,7 @@
         formatDateISO:    formatDateISO,
         formatDateHuman:  formatDateHuman,
         formatDateShort:  formatDateShort,
+        unfinishedYear:   unfinishedYear,
     };
 
 }(window, jQuery));

@@ -183,10 +183,10 @@
 
         </div>
 
-        {{-- Footer: one wide action. The header X dismisses the modal,
-             so no Cancel button here. Hidden in the respond review
-             sub-mode (Accept/Reschedule live in the card). --}}
-        <div class="tssg-modal-footer tssg-meeting-footer-single" id="tssg-meeting-footer">
+        {{-- Footer: one action, centered. The header X dismisses the
+             modal, so no Cancel button here. Hidden in the respond
+             review sub-mode (Accept/Reschedule live in the card). --}}
+        <div class="tssg-modal-footer" id="tssg-meeting-footer">
             <button type="button"
                     class="tssg-modal-btn tssg-modal-btn-primary"
                     id="tssg-meeting-send">

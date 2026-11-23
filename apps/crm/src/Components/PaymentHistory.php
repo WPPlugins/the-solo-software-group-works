@@ -74,8 +74,10 @@ class PaymentHistory extends Component
         $paymentRepo = new PaymentRepository();
         $receiptRepo = new ReceiptRepository();
 
+        // Receipts by payment, not by invoice: a payment consolidation
+        // moved here keeps the receipt its first invoice issued.
         $payments    = $paymentRepo->findCompletedByInvoice($invoice->id);
-        $allReceipts = $receiptRepo->findByInvoice($invoice->id);
+        $allReceipts = $receiptRepo->findByPaymentIds(array_map(static fn($p): int => (int) $p->id, $payments));
 
         $receiptsByPaymentId = [];
         foreach ($allReceipts as $r) {

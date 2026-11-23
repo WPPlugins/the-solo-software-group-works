@@ -7,6 +7,7 @@ namespace TSSG\Works\Crm\Handlers;
 defined('ABSPATH') || exit;
 
 use TSSG\Works\Data\SmsConsentTier;
+use TSSG\Works\Crm\Model\AbstractClient;
 use TSSG\Works\Crm\Model\Contact;
 use TSSG\Works\Notifications\SentNotifierLog;
 use TSSG\Works\Crm\Service\EmailVerificationService;
@@ -52,15 +53,24 @@ final class ResendVerificationHandler extends AbstractAjaxHandler
             throw new AjaxException('Invalid action type.');
         }
 
-        $client = $modelClass::find($modelId);
-        if (!$client) {
+        // A client of the CRM's and out of the trash: the class was any
+        // model the request named, a Books vendor among them
+        // (security pass 5, R8a by hand).
+        if (!is_a($modelClass, AbstractClient::class, true)) {
             throw new AjaxException('Client not found.', 404);
         }
 
-        // Target: contact or client
+        $client = $modelClass::find($modelId);
+        if (!$client || $client->isDeleted()) {
+            throw new AjaxException('Client not found.', 404);
+        }
+
+        // Target: one of this client's own contacts, or the client. A
+        // contact of another client was sent this client's request and
+        // took a token from it (Contact::ofClient()).
         $target = $client;
         if ($contactId) {
-            $contact = Contact::find($contactId);
+            $contact = Contact::ofClient($contactId, $client->id);
             if (!$contact) {
                 throw new AjaxException('Contact not found.', 404);
             }

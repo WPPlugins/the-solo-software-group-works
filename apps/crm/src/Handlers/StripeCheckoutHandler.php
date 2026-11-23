@@ -15,6 +15,7 @@ use TSSG\Works\Crm\Service\StripeSettlement;
 use TSSG\Works\Utils\FormatUtils;
 use TSSG\Works\Handlers\AbstractPublicAjaxHandler;
 use TSSG\Works\Handlers\VerifiesPublicToken;
+use TSSG\Works\Utils\StripeAmount;
 
 /**
  * AJAX handler for creating Stripe Checkout sessions.
@@ -71,7 +72,7 @@ final class StripeCheckoutHandler extends AbstractPublicAjaxHandler
                 ]);
             }
 
-            if (!current_user_can(Access::CAP_CORE)) {
+            if (!current_user_can(Access::CAP_CORE) || !self::staffHoldsApp()) {
                 wp_send_json_error([
                     'message' => 'You do not have permission to do that.',
                 ], 403);
@@ -129,8 +130,10 @@ final class StripeCheckoutHandler extends AbstractPublicAjaxHandler
             ]);
         }
 
-        $amountCents = (int) round($amount * 100);
+        // In Stripe's own unit for the currency, which is not always
+        // a hundredth (StripeAmount).
         $currency    = $invoice->effectiveCurrency();
+        $amountCents = StripeAmount::toStripe($amount, $currency);
 
         // Success and cancel land back where the payment started. The
         // success URL carries the session id so the landing page can
@@ -158,7 +161,7 @@ final class StripeCheckoutHandler extends AbstractPublicAjaxHandler
             'invoice_id'       => $invoice->id,
             'client_id'        => $invoice->client_id ?? '',
             'reference_number' => $invoice->reference_number ?? '',
-        ];
+        ] + StripeSettlement::sessionMetadata((int) $invoice->id);
 
         // A card taken in person is the operator's payment to account
         // for, not the client's own; settlement reads it back from

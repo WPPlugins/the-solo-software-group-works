@@ -6,6 +6,7 @@ namespace TSSG\Works\Handlers;
 
 defined('ABSPATH') || exit;
 
+use TSSG\Works\Apps\Apps;
 use TSSG\Works\Controllers\Public\AbstractPublicController;
 
 /**
@@ -65,6 +66,21 @@ abstract class AbstractPublicAjaxHandler
     protected static function adminOnlyActions(): array
     {
         return [];
+    }
+
+    /**
+     * Whether the signed-in person may enter the app this handler
+     * belongs to, for the staff half of a handler that takes "a
+     * record's token, or a nonce and a tier". The admin dispatch asks
+     * a handler's app for every action it routes
+     * (HandlesAjaxDispatch::doDispatch()); these actions never pass
+     * through it, so a staff path that checked its nonce and its tier
+     * and stopped there answered a person who holds another app. Core's
+     * own public handlers have no owner and pass.
+     */
+    protected static function staffHoldsApp(): bool
+    {
+        return Apps::holds(static::class);
     }
 
     /**

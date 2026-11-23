@@ -113,7 +113,7 @@
             </p>
         </div>
 
-        <p class="tssg-calendar-feed-actions" data-feed-show="on link">
+        <div class="tssg-btn-row tssg-calendar-feed-actions" data-feed-show="on link">
             <button type="button"
                     class="tssg-btn tssg-btn-secondary"
                     id="tssg-calendar-feed-regenerate">
@@ -124,12 +124,12 @@
                     id="tssg-calendar-feed-off">
                 Turn off
             </button>
-        </p>
+        </div>
 
         {{-- Outside the state blocks, so the answer to Turn off still
              shows once its own block has hidden. --}}
         <p id="tssg-calendar-feed-status"
-           class="tssg-action-flash tssg-calendar-feed-status"
+           class="tssg-action-flash tssg-btn-row-hint tssg-calendar-feed-status"
            role="status"></p>
 
         @if(!empty($calendarFeed['scopeOptions']))

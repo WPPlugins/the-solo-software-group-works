@@ -10,10 +10,12 @@ use TSSG\Works\Bootstrap\Access;
 use TSSG\Works\Model\Traits\HasReferenceNumber;
 use TSSG\Works\Model\Traits\HasTitleOwnership;
 use TSSG\Works\Crm\Repository\AbstractJobRepository;
+use TSSG\Works\Crm\Repository\InvoiceRepository;
 use TSSG\Works\Crm\Repository\JobTaskRepository;
 use TSSG\Works\Service\CalendarReconciler;
 use TSSG\Works\Service\ScheduleReconciler;
 use TSSG\Works\Crm\Traits\HasAddresses;
+use TSSG\Works\Crm\Traits\NamesClientContact;
 use TSSG\Works\Traits\HasDateFilter;
 use TSSG\Works\Utils\FormatUtils;
 use TSSG\Works\Utils\Log;
@@ -44,6 +46,7 @@ abstract class AbstractJob extends AbstractModel
     use HasDateFilter;
     use HasTitleOwnership;
     use HasReferenceNumber;
+    use NamesClientContact;
 
     protected static string $uploadDir = 'jobs';
 
@@ -602,6 +605,49 @@ abstract class AbstractJob extends AbstractModel
         }
 
         return admin_url('admin.php?page=tssg-job-' . $type . '&id=' . $this->id);
+    }
+
+    // -- Leaving the trash
+
+    /**
+     * A trashed job that an invoice bills stays in the trash (CRM_V2.md
+     * 23). The invoice's key to a job is SET NULL and core's daily
+     * cleanup purges a trashed record after the retention window, so
+     * the job would have been cleared from every invoice that billed
+     * it a month later: each reading as changed at its next save, its
+     * posting out of step, and every report naming what the job
+     * earned by a number. The refusal is the Trash view's, where a
+     * delete is for good; a live job answers nothing here and is
+     * trashed as any record is.
+     */
+    public function deleteRefusal(): ?string
+    {
+        if (!$this->isDeleted()) {
+            return null;
+        }
+
+        $invoices = $this->invoicesBilling();
+        if ($invoices === 0) {
+            return null;
+        }
+
+        return $this->displayTitle() . ' is billed on ' . $invoices . ($invoices === 1 ? ' invoice' : ' invoices')
+            . ', so it stays in the trash. Restore it to work on it again.';
+    }
+
+    /**
+     * The same rule where no one is asked: the daily cleanup of the
+     * trash (CleanupSoftDeletedRecords) and any other caller keep a
+     * job an invoice bills.
+     */
+    public function forceDelete(): bool
+    {
+        return $this->invoicesBilling() === 0 && parent::forceDelete();
+    }
+
+    private function invoicesBilling(): int
+    {
+        return (new InvoiceRepository())->countBilling((int) $this->id, (int) ($this->proposal_id ?? 0));
     }
 
     // -- Repo

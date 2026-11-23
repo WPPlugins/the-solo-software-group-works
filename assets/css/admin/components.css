@@ -588,6 +588,141 @@ tr.tssg-switch-row .tssg-switch__bell {
 }
 
 /* ────────────────────────────────────────────────────────────────────────────
+   CHOICE LIST
+   ChoiceList and Choice: one answer of several, each a row of its own
+   with a note under it. The row is the label. The radio is drawn here
+   in the checkbox's skin, a disc for its box; a radio outside a choice
+   row is still WordPress's own, and the radio-driven segmented toggles
+   hide theirs, so nothing here reaches either.
+──────────────────────────────────────────────────────────────────────────── */
+
+.tssg-choice-list {
+    display: grid;
+    gap: 8px;
+    margin: 0 0 12px;
+}
+
+.tssg-choice {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 11px 12px;
+    border: 1.5px solid var(--smoke);
+    border-radius: var(--radius);
+    background: var(--white);
+    cursor: pointer;
+    transition: border-color var(--t-base), background-color var(--t-base),
+                box-shadow var(--t-base);
+}
+
+.tssg-choice[hidden] {
+    display: none;
+}
+
+.tssg-choice:hover {
+    border-color: var(--control-border);
+}
+
+.tssg-choice:has(.tssg-choice__input:checked) {
+    border-color: var(--navy);
+    background: var(--fog);
+}
+
+.tssg-choice:has(.tssg-choice__input:focus-visible) {
+    box-shadow: var(--shadow-focus);
+}
+
+.tssg-choice:has(.tssg-choice__input:disabled) {
+    cursor: not-allowed;
+}
+
+body.wp-admin input[type="radio"].tssg-choice__input {
+    appearance: none;
+    -webkit-appearance: none;
+    flex: 0 0 auto;
+    width: 20px;
+    height: 20px;
+    min-width: 20px;
+    margin: 1px 0 0;
+    padding: 0;
+    border: 1.5px solid var(--control-border);
+    border-radius: 50%;
+    background: var(--white);
+    box-shadow: none;
+    cursor: pointer;
+    transition: border-color var(--t-base), background-color var(--t-base);
+}
+
+/* WP core draws its own dot via ::before. Kill it. */
+body.wp-admin input[type="radio"].tssg-choice__input::before {
+    content: none;
+}
+
+body.wp-admin input[type="radio"].tssg-choice__input:hover {
+    border-color: var(--navy-mid);
+}
+
+/* Chosen: the checkbox's navy, with a white dot for its check. */
+body.wp-admin input[type="radio"].tssg-choice__input:checked {
+    border-color: var(--navy);
+    background: radial-gradient(circle, var(--white) 0 3.5px, var(--navy) 4px);
+}
+
+/* The row carries the focus ring, so the disc keeps its edge. */
+body.wp-admin input[type="radio"].tssg-choice__input:focus {
+    outline: none;
+    box-shadow: none;
+}
+
+body.wp-admin input[type="radio"].tssg-choice__input:disabled {
+    background: var(--smoke);
+    border-color: var(--smoke);
+    cursor: not-allowed;
+}
+
+.tssg-choice__body {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+}
+
+.tssg-choice__label {
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--text-primary);
+}
+
+.tssg-choice__note {
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--text-muted);
+}
+
+.tssg-choice__note:empty {
+    display: none;
+}
+
+/* A field the answer takes, under its note. */
+.tssg-choice__extra {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.tssg-choice__extra select,
+.tssg-choice__extra input {
+    min-width: 0;
+}
+
+@media (forced-colors: active) {
+    body.wp-admin input[type="radio"].tssg-choice__input:checked {
+        border-color: Highlight;
+        background: radial-gradient(circle, Canvas 0 3.5px, Highlight 4px);
+    }
+}
+
+/* ────────────────────────────────────────────────────────────────────────────
    FILE UPLOADS (component-level, distinct from shared/file-upload.css)
 ──────────────────────────────────────────────────────────────────────────── */
 
@@ -765,6 +900,16 @@ textarea.widefat {
     margin-bottom: 16px;
 }
 
+/* An app panel the page has changed dims, as the booking warnings do,
+   until its new copy lands (REFRESH.md, App panel pattern). */
+.tssg-sidebar-panel[data-panel-refresh] {
+    transition: opacity var(--t-slow);
+}
+
+.tssg-sidebar-panel.is-stale {
+    opacity: 0.55;
+}
+
 .tssg-sidebar-panel-title {
     font-size:       11px;
     font-weight:     600;
@@ -922,6 +1067,9 @@ textarea.widefat {
 .tssg-badge-credit-voided    { background: var(--smoke); color: var(--slate); }
 .tssg-badge-credit-refunded  { background: var(--gold-pale); color: var(--gold-text); }
 
+/* A credit's kind, beside its status: the one that is never paid out. */
+.tssg-badge-credit-goodwill  { background: var(--purple-pale); color: var(--purple); }
+
 /* Action badges: positive */
 .tssg-badge-action-created,
 .tssg-badge-action-accepted,
@@ -1046,6 +1194,8 @@ textarea.widefat {
 }
 
 .tssg-send-btn {
+    --tssg-shape:    var(--radius);
+    --tssg-fg:       var(--text-primary);
     display:         inline-flex;
     align-items:     center;
     justify-content: center;
@@ -1054,12 +1204,14 @@ textarea.widefat {
     box-sizing:      border-box;
     font-size:       13px;
     font-weight:     500;
+    line-height:     1.4;
     padding:         10px 16px;
     border:          1.5px solid var(--smoke);
-    border-radius:   var(--radius);
+    border-radius:   var(--tssg-shape);
     background:      var(--white);
-    color:           var(--text-primary);
+    color:           var(--tssg-fg);
     cursor:          pointer;
+    text-decoration: none;
     white-space:     nowrap;
     transition:      border-color var(--t-base), background var(--t-base);
 }
@@ -1069,10 +1221,10 @@ textarea.widefat {
     background:   var(--fog);
 }
 
-/* .tssg-send-btn is button-only. Anchors carrying it would pick
-   up wp-admin's a:focus ring, which :focus-visible cannot undo
-   because it never fires on a touch tap. Use .tssg-btn on a
-   <button> with data-cancel-url or data-nav-href instead. */
+/* .tssg-send-btn and .tssg-btn declare --tssg-shape and --tssg-fg,
+   which the anchor-state rule (Anchor controls, below) reads, so an
+   action that navigates is an <a href> carrying the class; a <button>
+   navigates only when it must also be disabled (nav-button.js). */
 
 .tssg-send-btn .dashicons {
     font-size: 16px;
@@ -1230,6 +1382,26 @@ a.tssg-send-option--locked {
     font-size: 13px;
 }
 
+/* The reports a page leads to: one line of plain links above its
+   list, on the canvas, each tall enough for a thumb. */
+.tssg-report-links {
+    display:     flex;
+    flex-wrap:   wrap;
+    align-items: center;
+    gap:         2px 16px;
+    margin:      0 0 14px;
+    font-size:   13px;
+    color:       var(--text-secondary);
+}
+
+.tssg-report-links-label {
+    font-weight: 600;
+}
+
+.tssg-report-links a {
+    padding: 6px 0;
+}
+
 .tssg-billing-credit-link a {
     color:           var(--navy-mid);
     font-weight:     600;
@@ -1382,6 +1554,20 @@ a.tssg-send-option--locked {
 
 .tssg-notice-warning a {
     color: var(--gold-text);
+}
+
+/* An anchor drawn as a button is not a banner link: it keeps the
+   button's own colour and weight, which the rules above would take
+   and leave navy words on a navy button (Upgrade to Premium, Set up
+   Books). */
+.tssg-notice a.tssg-btn {
+    color: var(--tssg-fg);
+    font-weight: 500;
+}
+
+.tssg-notice a.tssg-btn:hover,
+.tssg-notice a.tssg-btn:focus-visible {
+    text-decoration: none;
 }
 
 /* ── Activity timeline (sidebar) ──────────────────────────────────────── */
@@ -1575,10 +1761,30 @@ a.tssg-send-option--locked {
     pointer-events: none;
 }
 
-/* Create rows. Lead the list so making the missing record is in reach
-   before scrolling, and survive the search filter, since a term that
-   matches nothing is exactly when creating is the answer. Gold marks
-   them as leaving the page rather than resolving the field. */
+/* Group heading. The label of an optgroup, above the group's matches
+   (searchable-select.js, Groups), drawn as the info grid's label is.
+   Not selectable; the hover and active fills pass over it. */
+.searchable-list li.searchable-group {
+    padding: 9px 12px 3px;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    background: none;
+    cursor: default;
+    pointer-events: none;
+}
+
+.searchable-list li.searchable-group:not(:first-child) {
+    margin-top: 4px;
+    border-top: 1px solid var(--smoke);
+}
+
+/* Create rows. Lead an open list so making the missing record is in
+   reach before scrolling, and survive the search filter, since a term
+   that matches nothing is exactly when creating is the answer. Gold
+   marks them as leaving the page rather than resolving the field. */
 .searchable-list li.searchable-add-new {
     color: var(--gold-text);
     font-weight: 500;
@@ -1597,8 +1803,8 @@ a.tssg-send-option--locked {
     background: var(--tint-gold);
 }
 
-/* Clear row. Leads the list whenever the select holds a value, so a
-   link made by mistake is one tap from undone. */
+/* Clear row. Leads an open list whenever the select holds a value, so
+   a link made by mistake is one tap from undone. */
 .searchable-list li.searchable-clear {
     color: var(--text-secondary);
     font-style: italic;
@@ -1609,6 +1815,15 @@ a.tssg-send-option--locked {
 .searchable-list li.searchable-clear.is-active {
     color: var(--error);
     background: var(--tint-error-08);
+}
+
+/* A typed term. The matches lead and Clear and the create rows follow
+   them (searchable-select.js, Order), so their rule moves to the top
+   edge. */
+.searchable-list.is-searching li.searchable-add-new,
+.searchable-list.is-searching li.searchable-clear {
+    border-top: 1px solid var(--fog);
+    border-bottom: none;
 }
 
 /* Open state: input gets bottom-radius removed to merge with dropdown */
@@ -1630,42 +1845,43 @@ a.tssg-send-option--locked {
     pointer-events: none;
 }
 
-/* ============================================================================
-   ACTIVITY LOG LINKS
-   ============================================================================ */
+/* -- Activity log links */
 
 .tssg-activity-link {
-    color: var(--navy-mid);
+    --tssg-fg: var(--navy-mid);
+    color: var(--tssg-fg);
     text-decoration: none;
     font-weight: 500;
 }
 
 .tssg-activity-link:hover {
-    color: var(--gold);
+    --tssg-fg: var(--gold);
+    color: var(--tssg-fg);
     text-decoration: underline;
 }
 
 .column-description .tssg-activity-link {
-    color: var(--navy-mid);
+    --tssg-fg: var(--navy-mid);
+    color: var(--tssg-fg);
     font-weight: 500;
 }
 
 .column-description .tssg-activity-link:hover {
-    color: var(--gold);
+    --tssg-fg: var(--gold);
+    color: var(--tssg-fg);
 }
 
-/* ============================================================================
-   SIDEBAR ACTION BUTTON VARIANTS
-   Shared across proposals, invoices, jobs, and future modules.
-   ============================================================================ */
+/* -- Sidebar action button variants, shared across proposals, invoices,
+      jobs and later modules */
 
 /* Tier color defaults. The per-button variants below (primary/secondary/
    danger/money/refund) override these, so these must precede them.
    :where() keeps the tier selector at zero specificity so a plain
    .tssg-btn-danger still wins. */
 :where(.tssg-action-tier-primary) .tssg-send-btn {
+    --tssg-fg:    var(--white);
     background:   var(--navy);
-    color:        var(--white);
+    color:        var(--tssg-fg);
     border-color: var(--navy);
 }
 
@@ -1675,8 +1891,9 @@ a.tssg-send-option--locked {
 }
 
 :where(.tssg-action-tier-module) .tssg-send-btn {
+    --tssg-fg:    var(--gold);
     background:   none;
-    color:        var(--gold);
+    color:        var(--tssg-fg);
     border-color: var(--gold);
 }
 
@@ -1688,17 +1905,20 @@ a.tssg-send-option--locked {
    panel actions; the color variants below apply on top, so this
    base must precede them in the cascade. */
 .tssg-btn {
+    --tssg-shape:    var(--radius);
+    --tssg-fg:       var(--text-primary);
     display:         inline-flex;
     align-items:     center;
     justify-content: center;
     gap:             6px;
     font-size:       13px;
     font-weight:     500;
+    line-height:     1.4;
     padding:         8px 16px;
     border:          1.5px solid var(--smoke);
-    border-radius:   var(--radius);
+    border-radius:   var(--tssg-shape);
     background:      var(--white);
-    color:           var(--text-primary);
+    color:           var(--tssg-fg);
     cursor:          pointer;
     text-decoration: none;
     white-space:     nowrap;
@@ -1710,38 +1930,68 @@ a.tssg-send-option--locked {
     cursor:  default;
 }
 
-/* Anchor buttons: wp-admin colors a:hover, a:focus, and
-   a:visited with higher specificity than a bare class, so
-   every state is pinned explicitly. */
-a.tssg-btn,
-a.tssg-btn:visited,
-a.tssg-btn:hover,
-a.tssg-btn:focus,
-a.tssg-btn:active {
-    color: var(--text-primary);
-    text-decoration: none;
+/* A row of buttons (COMPONENTS.md, A row of buttons). Buttons that
+   stand together are one width, the widest label's, and the row is
+   centered; a button that stands alone is centered too. The row is a
+   grid of equal columns sized to its content, so no button is given
+   a width by hand. Three or more stack on a phone, each the row's
+   full width, where side by side they would not fit. The line that
+   explains a row sits under it, centered, as .tssg-btn-row-hint.
+   public.css mirrors this block for client-facing pages; touch one,
+   touch both. */
+.tssg-btn-row {
+    display:           grid;
+    grid-auto-flow:    column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap:               10px;
+    width:             fit-content;
+    max-width:         100%;
+    margin:            14px auto 0;
 }
 
-/* The global .tssg-wrap a:focus-visible link rule sets a 4px
-   radius; anchor buttons keep the button silhouette instead. */
-.tssg-wrap a.tssg-btn:focus-visible {
-    outline: none;
-    box-shadow: var(--shadow-focus);
-    border-radius: var(--radius);
+/* An anchor drawn as a button sizes its content box unless told, so
+   the floor would make it wider than a <button> beside it. */
+.tssg-btn-row > .tssg-btn {
+    box-sizing:  border-box;
+    min-width:   132px;
+    white-space: normal;
+    text-align:  center;
+}
+
+/* A button move.js or a template hides leaves no empty column. */
+.tssg-btn-row > [hidden] {
+    display: none;
+}
+
+.tssg-btn-row:not(:has(> :not([hidden]))) {
+    display: none;
+}
+
+.tssg-btn-row-hint {
+    max-width:   560px;
+    margin:      8px auto 0;
+    font-size:   13px;
+    line-height: 1.5;
+    color:       var(--text-secondary);
+    text-align:  center;
+}
+
+.tssg-btn-row-hint:empty {
+    display: none;
+}
+
+@media (max-width: 600px) {
+    .tssg-btn-row:has(> :nth-child(3)) {
+        grid-auto-flow: row;
+        width:          100%;
+    }
 }
 
 .tssg-btn-primary {
-    background: var(--navy);
-    color: var(--white);
+    --tssg-fg:    var(--white);
+    background:   var(--navy);
+    color:        var(--tssg-fg);
     border-color: var(--navy);
-}
-
-a.tssg-btn-primary,
-a.tssg-btn-primary:visited,
-a.tssg-btn-primary:hover,
-a.tssg-btn-primary:focus,
-a.tssg-btn-primary:active {
-    color: var(--white);
 }
 
 .tssg-btn-primary:hover {
@@ -1750,9 +2000,10 @@ a.tssg-btn-primary:active {
 }
 
 .tssg-btn-secondary {
+    --tssg-fg:  var(--gold);
     background: none;
-    color: var(--gold);
-    border: 1.5px solid var(--gold);
+    color:      var(--tssg-fg);
+    border:     1.5px solid var(--gold);
 }
 
 .tssg-btn-secondary:hover {
@@ -1760,20 +2011,22 @@ a.tssg-btn-primary:active {
 }
 
 .tssg-btn-danger {
-    background: rgba(184, 64, 64, 0.06);
-    color: var(--error);
-    border-color: rgba(184, 64, 64, 0.2);
+    --tssg-fg:    var(--error-text);
+    background:   rgba(184, 64, 64, 0.06);
+    color:        var(--tssg-fg);
+    border-color: var(--error-pale);
 }
 
 .tssg-btn-danger:hover {
-    background: rgba(184, 64, 64, 0.12);
+    background: var(--error-pale);
 }
 
 /* Money / positive actions. Green text on a light green tint with the
    brand gold outline. */
 .tssg-btn-money {
+    --tssg-fg:    var(--money);
     background:   rgba(46, 125, 79, 0.07);
-    color:        var(--money);
+    color:        var(--tssg-fg);
     border-color: var(--gold);
 }
 
@@ -1783,8 +2036,9 @@ a.tssg-btn-primary:active {
 
 /* Refund actions. Reuses the refund purple so it reads with the public button. */
 .tssg-btn-refund {
+    --tssg-fg:    var(--purple-text);
     background:   var(--purple-pale);
-    color:        var(--purple-text);
+    color:        var(--tssg-fg);
     border-color: rgba(85, 58, 126, 0.28);
 }
 
@@ -1794,8 +2048,9 @@ a.tssg-btn-primary:active {
 
 /* Completion accent (soft teal) - the "mark done" action */
 .tssg-btn-teal {
+    --tssg-fg:    var(--teal);
     background:   rgba(78, 143, 138, 0.08);
-    color:        var(--teal);
+    color:        var(--tssg-fg);
     border-color: rgba(78, 143, 138, 0.25);
 }
 
@@ -1809,8 +2064,9 @@ a.tssg-btn-primary:active {
 
 /* Send accent (soft periwinkle) - the "send / notify the client" action. */
 .tssg-btn-periwinkle {
+    --tssg-fg:    var(--periwinkle);
     background:   rgba(84, 104, 181, 0.08);
-    color:        var(--periwinkle);
+    color:        var(--tssg-fg);
     border-color: rgba(84, 104, 181, 0.25);
 }
 .tssg-btn-periwinkle:hover {
@@ -1818,6 +2074,41 @@ a.tssg-btn-primary:active {
 }
 .tssg-btn-periwinkle .dashicons {
     color: var(--periwinkle);
+}
+
+/* -- The AI mark
+   The assistant's own glyph at a button's scale. A control whose
+   press sends something to an AI provider carries it before its
+   label, so a press that spends a request is never mistaken for one
+   that does not. The face and the two colours are the assistant
+   pill's (ai-widget.css). */
+.tssg-ai-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 22px;
+    height: 22px;
+    margin: -2px 0;
+    border-radius: 50%;
+    background: var(--navy);
+    color: var(--gold-light);
+    font-family: var(--font-display);
+    font-size: 12px;
+    font-style: normal;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    line-height: 1;
+}
+
+/* What a press of such a control spends, said beside it before it
+   is pressed: one sentence, whose account the request is taken from. */
+.tssg-ai-spend {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.5;
+    color: var(--text-primary);
 }
 
 /* -- Action divider (labeled sub-group separator within a panel) -- */
@@ -2226,13 +2517,17 @@ body.tssg-body-locked {
 }
 
 /* Standalone dismiss button for notice cards (checklist, spam
-   guide, profile pointer). Self-contained: notices render on
-   pages where settings.css never loads. */
+   guide, profile pointer, what's new). Self-contained: notices
+   render on pages where settings.css never loads. It stands alone,
+   so it is centered under the card's words (COMPONENTS.md, A row of
+   buttons). */
 .tssg-notice-dismiss {
-    display: inline-flex;
+    display: flex;
     align-items: center;
     justify-content: center;
+    width: fit-content;
     min-width: 160px;
+    margin: 0 auto;
     padding: 8px 16px;
     background: var(--white);
     border: 1.5px solid var(--smoke);
@@ -2264,8 +2559,35 @@ body.tssg-body-locked {
 
 /* Licensing notices: CTA row spacing, the settings key prompt,
    and breathing room under the header on the locked page. */
+/* A notice's own buttons stand as a row of buttons does, one width
+   and centered (COMPONENTS.md, A row of buttons). */
 .tssg-notice-actions {
+    display:           grid;
+    grid-auto-flow:    column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap:               10px;
+    width:             fit-content;
+    max-width:         100%;
+    margin:            10px auto 0;
+}
+
+.tssg-notice-actions > .tssg-btn {
+    min-width:   132px;
+    white-space: normal;
+    text-align:  center;
+}
+
+/* The card that offers an app's setup: Set up and Not now, over the
+   line that says what Not now does. */
+.tssg-app-setup-offer .tssg-notice-actions {
+    margin-bottom: 8px;
+}
+
+.tssg-app-setup-offer .description {
     margin: 0;
+    font-size: 12px;
+    color: var(--text-muted);
+    text-align: center;
 }
 
 .tssg-license-prompt {
@@ -2287,11 +2609,6 @@ body.tssg-body-locked {
 /* The Pro page: a two-column feature list between the pitch and
    the buttons, one column on a phone. The lapsed state puts two
    buttons in the actions row, so it lays out as a wrapping row. */
-.tssg-pro-overview .tssg-notice-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-}
 
 .tssg-pro-overview__features {
     display: grid;
@@ -2350,11 +2667,9 @@ body.tssg-body-locked {
     }
 }
 
-/* ============================================================================
-   GLOBAL FOCUS RESET
-   WP admin forces a blue focus shadow on form controls. Scope a brand
-   ring to the plugin root so nothing renders the browser/WP blue.
-   ============================================================================ */
+/* -- Global focus reset: WP admin forces a blue focus shadow on form
+      controls; a brand ring is scoped to the plugin root so nothing
+      renders the browser or WP blue. */
 
 .tssg-wrap input[type="text"]:focus,
 .tssg-wrap input[type="email"]:focus,
@@ -2399,13 +2714,25 @@ body.tssg-body-locked {
     box-shadow: var(--shadow-focus);
 }
 
-/* A plain link's ring gets soft corners, at no specificity: an anchor
-   that draws its own shape (a pill, a round step, a chip) keeps it
-   while focused. Touch browsers apply focus-visible on tap and the
-   rules below strip only the ring, so a radius set here at full
-   weight squared every rounded anchor under a thumb. */
-:where(.tssg-wrap a:focus-visible) {
-    border-radius: 4px;
+/* -- Anchor controls
+   wp-admin's common.css recolours every anchor on hover, focus and
+   active and rounds it to 2px on focus, at a:focus weight (0,1,1),
+   which beats any single class. These two rules restate those
+   states one type heavier, (0,1,2), reading the control's own
+   tokens: a class that declares --tssg-shape and --tssg-fg looks
+   the same as an <a> and as a <button> in every state, and an
+   anchor that declares neither takes the text links' ring radius
+   and hover colour. :where() keeps the body class out of the
+   weight, so every class-and-pseudo rule still outranks this and a
+   link treatment that pins its own states is untouched. The class
+   comes from AdminMenu::bodyClasses(); the header and the file
+   modal sit outside .tssg-wrap, which is why the scope is the body. */
+body:where(.tssg-works) a:is(:hover, :focus, :active) {
+    color: var(--tssg-fg, var(--gold-text));
+}
+
+body:where(.tssg-works) a:focus {
+    border-radius: var(--tssg-shape, 4px);
 }
 
 /* The Android tap highlight paints a sharp rectangle over the
@@ -2441,7 +2768,6 @@ body.tssg-body-locked {
 
     .tssg-wrap button:focus-visible,
     .tssg-wrap a:focus-visible,
-    .tssg-wrap a.tssg-btn:focus-visible,
     .tssg-wrap .tssg-send-option:focus,
     .tssg-wrap a.tssg-send-option:focus {
         box-shadow: none !important;
@@ -2531,6 +2857,7 @@ body.tssg-body-locked {
 
 .tssg-wrap a:not([class]),
 .tssg-wrap a:not([class]):visited {
+    --tssg-shape: 2px;
     color: var(--navy-mid);
     background: transparent;
     text-decoration: none;
@@ -2549,32 +2876,124 @@ body.tssg-body-locked {
 .tssg-wrap a:not([class]):focus-visible {
     outline: 2px solid var(--navy-mid);
     outline-offset: 2px;
-    border-radius: 2px;
 }
 
-/* -- Text link. Navy with a gold hover; states pinned so
-   wp-admin anchor colors never bleed through. -- */
+/* A bare link in a sentence is prose, not a reference in a cell: a
+   banner's, a hint's, an empty state's. It wears the text link's
+   gold underline at rest, so it reads as a link before the pointer
+   finds it. */
+.tssg-wrap p a:not([class]),
+.tssg-wrap p a:not([class]):visited,
+.tssg-wrap .tssg-notice a:not([class]),
+.tssg-wrap .tssg-notice a:not([class]):visited {
+    text-decoration: underline;
+    text-decoration-color: var(--gold);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 3px;
+}
+
+.tssg-wrap p a:not([class]):hover,
+.tssg-wrap p a:not([class]):focus,
+.tssg-wrap p a:not([class]):active,
+.tssg-wrap .tssg-notice a:not([class]):hover,
+.tssg-wrap .tssg-notice a:not([class]):focus,
+.tssg-wrap .tssg-notice a:not([class]):active {
+    text-decoration-color: currentColor;
+}
+
+/* -- Text link. Navy on a gold underline, the recipe the calendar
+   widget draws its own links with, so a link wears the product's
+   two colours and is still plainly a link; gold on hover. States
+   pinned so wp-admin anchor colors never bleed through. -- */
 
 a.tssg-link,
 a.tssg-link:visited {
-    color: var(--navy-mid);
+    --tssg-shape: 2px;
+    --tssg-fg: var(--navy);
+    color: var(--tssg-fg);
     background: transparent;
+    font-weight: 500;
     text-decoration: underline;
-    text-underline-offset: 2px;
-    transition: color var(--t-base);
+    text-decoration-color: var(--gold);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 3px;
+    transition: color var(--t-base), text-decoration-color var(--t-base);
 }
 
 a.tssg-link:hover,
 a.tssg-link:focus,
 a.tssg-link:active {
-    color: var(--gold-text);
+    --tssg-fg: var(--gold-text);
+    color: var(--tssg-fg);
     background: transparent;
+    text-decoration-color: currentColor;
+}
+
+/* A link that leads on to another page of the product, at the foot
+   of a panel or a list: the same link, a little heavier, with a
+   gold chevron after it that steps aside under the pointer. */
+a.tssg-link.tssg-link-go {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    font-weight: 600;
+}
+
+a.tssg-link.tssg-link-go::after {
+    content: "\203A";
+    font-size: 17px;
+    line-height: 1;
+    color: var(--gold);
+    transition: transform var(--t-base);
+}
+
+@media (hover: hover) {
+    a.tssg-link.tssg-link-go:hover::after {
+        transform: translateX(2px);
+    }
 }
 
 a.tssg-link:focus-visible {
     outline: 2px solid var(--navy-mid);
     outline-offset: 2px;
+}
+
+/* The same link where the thing is a button: an action taken in
+   place that stands where a link would (a row's Edit, Exclude,
+   Void). It takes the text link's colours and rule and leaves the
+   browser's own button chrome off; a page sizes it where it needs
+   to. */
+button.tssg-link {
+    padding: 0;
+    border: 0;
     border-radius: 2px;
+    background: transparent;
+    color: var(--navy);
+    font: inherit;
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-color: var(--gold);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 3px;
+    cursor: pointer;
+    transition: color var(--t-base), text-decoration-color var(--t-base);
+}
+
+button.tssg-link:hover,
+button.tssg-link:focus {
+    color: var(--gold-text);
+    text-decoration-color: currentColor;
+}
+
+button.tssg-link:focus-visible {
+    outline: 2px solid var(--navy-mid);
+    outline-offset: 2px;
+}
+
+button.tssg-link:disabled {
+    color: var(--text-faint);
+    text-decoration-color: var(--smoke);
+    cursor: default;
 }
 
 /* -- Info panel link. Emitted by <x-tssg.info-item> whenever a
@@ -2587,6 +3006,7 @@ a.tssg-link:focus-visible {
 
 a.tssg-info-link,
 a.tssg-info-link:visited {
+    --tssg-shape: 2px;
     color: var(--navy-mid);
     background: transparent;
     font-weight: 600;
@@ -2606,7 +3026,6 @@ a.tssg-info-link:active {
 a.tssg-info-link:focus-visible {
     outline: 2px solid var(--navy-mid);
     outline-offset: 2px;
-    border-radius: 2px;
 }
 
 /* -- Setup checklist (dashboard notice). Rides the
@@ -2643,10 +3062,12 @@ a.tssg-info-link:focus-visible {
    the wp-admin anchor blue never bleeds through. */
 a.tssg-setup-checklist-label,
 a.tssg-setup-checklist-label:visited {
-    color: var(--navy-mid);
+    color: var(--navy);
     font-weight: 500;
     text-decoration: underline;
-    text-underline-offset: 2px;
+    text-decoration-color: var(--gold);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 3px;
     transition: color var(--t-base);
 }
 
@@ -3122,6 +3543,12 @@ body {
     margin-bottom: 16px;
 }
 
+/* A quiet counter stays out of sight until the text nears its limit
+   (char-counter.js adds is-near at data-near). */
+.tssg-char-counter.is-quiet:not(.is-near) {
+    display: none;
+}
+
 /* Centred single action inside a settings row. */
 .tssg-panel-action-center {
     display:         flex;
@@ -3131,15 +3558,6 @@ body {
 .tssg-detach-note,
 .tssg-attestation-note {
     text-align: center;
-}
-
-.tssg-btn-danger {
-    color:        var(--error-text);
-    border-color: var(--error-pale);
-}
-
-.tssg-btn-danger:hover {
-    background: var(--error-pale);
 }
 
 .tssg-tfv-field textarea {
@@ -3406,8 +3824,8 @@ body {
 }
 
 /* Over a conflict a manager's submit reads Book anyway, in the
-   shared tssg-modal-btn-warning variant; the footer buttons share
-   the row and are never narrower than a thumb. */
+   shared tssg-modal-btn-warning variant; the footer buttons are
+   never shorter than a thumb. */
 .tssg-booking-modal .tssg-modal-btn {
     min-height: 44px;
 }
@@ -3421,12 +3839,6 @@ body {
     .tssg-booking-field select,
     .tssg-booking-field textarea {
         font-size: 14px;
-    }
-}
-
-@media (max-width: 782px) {
-    .tssg-booking-modal .tssg-modal-footer .tssg-modal-btn {
-        flex: 1 1 0;
     }
 }
 
@@ -3786,14 +4198,11 @@ textarea.tssg-field-actions__input {
     overflow-wrap: anywhere;
 }
 
-.tssg-field-actions__buttons {
-    display:   flex;
-    flex-wrap: wrap;
-    gap:       8px;
-}
-
-.tssg-field-actions__buttons .tssg-btn {
-    flex: 1 1 auto;
+/* An open form's submit and Cancel stand in core's button row, one
+   width and centered (COMPONENTS.md, A row of buttons); the form's
+   own gap spaces it. */
+.tssg-field-actions__form > .tssg-btn-row {
+    margin-top: 0;
 }
 
 /* The display values above outrank the hidden attribute. */
@@ -3812,9 +4221,5 @@ textarea.tssg-field-actions__input {
 
     .tssg-field-actions__input {
         font-size: 14px;
-    }
-
-    .tssg-field-actions__buttons .tssg-btn {
-        flex: 0 0 auto;
     }
 }

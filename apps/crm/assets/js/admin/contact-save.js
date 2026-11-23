@@ -15,9 +15,13 @@ jQuery(function ($) {
         return;
     }
 
+    // On the record's turn (save-core.js, serial): a contact's save
+    // can promote its client, which a save of the client's own field
+    // running beside it would decide on a row without this one.
     TSSGSave.bindSaveListeners({
         selector:   '[data-contact-field]',
         ajaxAction: 'tssg_contact',
+        serial:     'record',
 
         buildPayload: function ($field) {
             return {

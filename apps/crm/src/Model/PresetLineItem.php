@@ -17,6 +17,13 @@ use TSSG\Works\Crm\Repository\PresetLineItemRepository;
  */
 class PresetLineItem extends AbstractLineItem
 {
+    /** A preset holds typed lines: it keeps the switch of a line it is captured from, never its kind. */
+    public function copyTaxFrom(AbstractLineItem $source): void
+    {
+        parent::copyTaxFrom($source);
+        $this->line_kind = self::KIND_TEXT;
+    }
+
     public static function findByPreset(int $presetId): array
     {
         return static::repo()?->findByPreset($presetId) ?? [];

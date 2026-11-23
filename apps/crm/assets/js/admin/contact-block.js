@@ -14,7 +14,10 @@
  * Handler responses carry recipient_state, the client's
  * deliverability snapshot. It is rebroadcast on
  * tssg:client-recipient-state so client.js can sync the
- * send-notifier gating attributes without a reload.
+ * send-notifier gating attributes without a reload. They carry
+ * client_draft too, whether the client is still a draft and how
+ * many contacts it has, rebroadcast on tssg:client-draft for the
+ * notice that says what a draft still needs.
  *
  * New contacts are injected by cloning the <template> rendered
  * in add-contact-button.blade.php, replacing __CONTACT_ID__ and
@@ -29,9 +32,13 @@ jQuery(function ($) {
     var $wrap = $('#contact-blocks-wrap');
     if (!$wrap.length) return;
 
-    function broadcastRecipientState(data) {
+    function broadcastClientState(data) {
         if (data && data.recipient_state) {
             $(document).trigger('tssg:client-recipient-state', [data.recipient_state]);
+        }
+
+        if (data && data.client_draft) {
+            $(document).trigger('tssg:client-draft', [data.client_draft]);
         }
     }
 
@@ -46,6 +53,16 @@ jQuery(function ($) {
 
         $body.toggleClass('is-collapsed');
         $header.find('.contact-block__chevron').toggleClass('is-open');
+        $header.find('.contact-block__label')
+            .attr('aria-expanded', $body.hasClass('is-collapsed') ? 'false' : 'true');
+    });
+
+    // The label is the header's control from a keyboard (role="button"
+    // in the block's markup): Enter or Space toggles as a click does.
+    $(document).on('keydown', '.contact-block__label', function (e) {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        $(this).closest('.contact-block__header').trigger('click');
     });
 
     // -- Primary star
@@ -98,7 +115,7 @@ jQuery(function ($) {
             // Move new primary to top.
             $wrap.prepend($block.detach());
 
-            broadcastRecipientState(data);
+            broadcastClientState(data);
         });
     });
 
@@ -149,7 +166,7 @@ jQuery(function ($) {
                 $newPrimary.addClass('is-primary');
             }
 
-            broadcastRecipientState(data);
+            broadcastClientState(data);
         });
     }
 
@@ -183,7 +200,7 @@ jQuery(function ($) {
                 });
             }
 
-            broadcastRecipientState(data);
+            broadcastClientState(data);
         })
         .always(function () { $btn.removeClass('tssg-action-pending'); });
     });

@@ -18,6 +18,6 @@
             :show-financials="true"
             :currency="$model->effectiveCurrency()"
             placeholder="e.g. Web Development"
-            :badge="$item->hasProposalSource() ? 'Proposal' : null" />
+            :badge="$item->hasProposalSource() ? 'Proposal' : ($item->carriedBadge() ?: null)" />
     @endforeach
 </x-tssg.line-item-section>

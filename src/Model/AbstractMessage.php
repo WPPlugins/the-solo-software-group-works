@@ -414,11 +414,22 @@ abstract class AbstractMessage extends AbstractModel
 
         foreach ($repo->distinctCategories() as $cat) {
             if (!isset($stock[$cat])) {
-                $stock[$cat] = ucfirst($cat);
+                $stock[$cat] = self::categoryLabel($cat);
             }
         }
 
         return $stock;
+    }
+
+    /**
+     * A category as a person reads it: its first letter raised and an
+     * underscore read as a space, so an app's two-word category
+     * (Books' tax_period) reads "Tax period" in the list's filter and
+     * on the notifier's page.
+     */
+    public static function categoryLabel(string $category): string
+    {
+        return ucfirst(str_replace('_', ' ', $category));
     }
     
     /** Cross-type find: each concrete find is type-scoped. */

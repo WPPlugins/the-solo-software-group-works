@@ -17,8 +17,10 @@
     Data: $model plus InvoiceEditController::regionData() keys
     (refundableAmount, hasStripePayments, stripeCardDetail,
     lineItems, availableCredits, availableCreditFormatted,
+    onAccountSources, applyCreditAvailableFormatted,
     stripeConfigured, showRecurring, sourceInvoice, recurringId,
-    serviceLinked, creditNotesAvailable, creditNotesLocked).
+    serviceLinked, creditNotesAvailable, creditNotesLocked,
+    applicableDeposits, canCancelInvoice).
 --}}
 
 {{-- Record Payment --}}
@@ -110,7 +112,7 @@
         <span class="field-hint">Issue a credit to this client for future use</span>
     </div>
 
-    @if(!empty($availableCredits))
+    @if(!empty($availableCredits) || !empty($onAccountSources))
         <div class="tssg-action-item">
             <button type="button"
                     class="tssg-send-btn tssg-open-apply-credit-btn"
@@ -118,9 +120,41 @@
                 <span class="dashicons dashicons-yes-alt"></span>
                 Apply Credit
             </button>
-            <span class="field-hint">{{ $availableCreditFormatted ?? '$0.00' }} available</span>
+            <span class="field-hint">{{ $applyCreditAvailableFormatted ?? ($availableCreditFormatted ?? '$0.00') }} available</span>
         </div>
     @endif
+@endif
+
+{{-- Apply Deposit: a deposit this client already has, applied here.
+     Outside the credit-note block, since deposits ship in every build;
+     the rows exist only when the invoice can take one. --}}
+@if(!empty($applicableDeposits))
+    <div class="tssg-action-item">
+        <button type="button"
+                class="tssg-send-btn tssg-open-apply-deposit-btn"
+                data-invoice-id="{{ $model->id }}">
+            <span class="dashicons dashicons-vault"></span>
+            Apply Deposit
+        </button>
+        <span class="field-hint">Use a deposit invoice this client already has</span>
+    </div>
+@endif
+
+{{-- Cancel Invoice: a sent invoice with nothing paid on it, called
+     off (InvoiceService::cancel()). invoice.js asks the server for
+     the confirm's sentence as the button is pressed, or for the
+     sentence that says why this one cannot be cancelled. --}}
+@if($canCancelInvoice ?? false)
+    <div class="tssg-action-item">
+        <button type="button"
+                class="tssg-send-btn tssg-btn-danger"
+                id="tssg-invoice-cancel-btn"
+                data-invoice-id="{{ $model->id }}">
+            <span class="dashicons dashicons-dismiss"></span>
+            Cancel Invoice
+        </button>
+        <span class="field-hint">Calls off an invoice that was sent and never paid. It leaves what the client owes and every report, and cannot be undone.</span>
+    </div>
 @endif
 
 {{-- Recurring actions (source or child proxy) --}}

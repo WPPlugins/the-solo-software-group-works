@@ -10,8 +10,10 @@
     date-preset.js computes the date; model-save.js persists both
     on their change events.
 
-    State flags (hasDate/isCustom) come from the DueDatePreset
-    component class.
+    State flags (hasDate/isCustom/dueBeforeIssue) come from the
+    DueDatePreset component class. The warning under the control
+    is a notice, never a refusal: the dates are saved as they are,
+    and invoice.js shows or hides the line as either is saved.
 --}}
 
 <div class="field select-field">
@@ -45,4 +47,9 @@
         label="Due Date"
         type="date"
     />
+</div>
+
+<div id="tssg-due-date-warning" role="status"
+     @if(!$dueBeforeIssue()) hidden @endif>
+    <span class="field-message field-message--warning">The due date is before the issue date. Both are saved as they are. Change either one if that is not what you mean.</span>
 </div>

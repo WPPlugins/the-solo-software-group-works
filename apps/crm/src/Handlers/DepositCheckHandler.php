@@ -37,7 +37,7 @@ final class DepositCheckHandler extends AbstractAjaxHandler
         $invoices = Invoice::findByProposal($proposalId);
 
         foreach ($invoices as $inv) {
-            if ($inv->isDeposit() && $inv->status !== Invoice::STATUS_PAID) {
+            if ($inv->isUnpaidDeposit()) {
                 return [
                     'has_deposit' => true,
                     'amount'      => $inv->formattedTotal(),

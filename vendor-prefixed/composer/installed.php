@@ -2,8 +2,8 @@
   'root' => 
   array (
     'name' => 'thesolosoftwaregroup/tssg-works-pro',
-    'pretty_version' => '2.0.2',
-    'version' => '2.0.2.0',
+    'pretty_version' => '3.0.0',
+    'version' => '3.0.0.0',
     'reference' => NULL,
     'type' => 'wordpress-plugin',
     'install_path' => __DIR__ . '/../',

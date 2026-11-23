@@ -26,14 +26,27 @@ class ActivityLogViewController extends AbstractViewController
     }
 
     /**
-     * Entry detail rides the core tier: every scoped activity
-     * list (client, proposal, job, invoice) links here. Trades
-     * a by-id read of features-module entries for one shared
-     * detail page.
+     * The page opens at the core tier, the lowest any scoped
+     * activity list that links here opens at, and each entry then
+     * answers for itself (gatesRecordAccess()).
      */
     protected function capability(): string
     {
         return Access::CAP_CORE;
+    }
+
+    /**
+     * One page shows every module's entries, so the entry decides
+     * who reads it: ActivityLog::canActOn() asks the tier and the
+     * app of the scoped log its record belongs to, the same question
+     * that log's own page asks. The base answers a refusal as a real
+     * 403 on admin_init, in the words it uses for a missing id, so
+     * entry ids cannot be probed. Until pass 5 this page asked the
+     * core tier and nothing else.
+     */
+    protected function gatesRecordAccess(): bool
+    {
+        return true;
     }
 
     protected function viewPath(): string

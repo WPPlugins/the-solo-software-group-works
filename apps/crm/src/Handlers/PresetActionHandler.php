@@ -118,6 +118,7 @@ final class PresetActionHandler extends AbstractAjaxHandler
         }
 
         self::guardSchedule($record);
+        self::guardOpen($record);
 
         $preset = Preset::find($presetId);
         if (!$preset || $preset->deleted_at || $preset->draft) {
@@ -168,6 +169,7 @@ final class PresetActionHandler extends AbstractAjaxHandler
         }
 
         self::guardSchedule($record);
+        self::guardOpen($record);
 
         $filled   = self::allowedUndoFields('filled');
         $reseeded = self::allowedUndoFields('reseeded');
@@ -287,6 +289,25 @@ final class PresetActionHandler extends AbstractAjaxHandler
     {
         if ($record instanceof Service && !Access::canActOn($record, 'manage')) {
             throw new AjaxException("Only a manager or this service's lead can change its schedule.", 403);
+        }
+    }
+
+    /**
+     * A closed document takes no preset and gives none back: apply
+     * and undo write its fields past validateField() and delete its
+     * lines for good, so the lock the editor's autosave asks is asked
+     * here, in the same words. Until pass 5 of the security review
+     * an undo posted at a paid invoice removed the lines it named
+     * and moved the total under the payment.
+     */
+    private static function guardOpen(AbstractModel $record): void
+    {
+        if ($record instanceof Invoice && $record->isTerminal()) {
+            throw new AjaxException('This invoice is ' . strtolower($record->statusLabel()) . ' and cannot be edited.');
+        }
+
+        if ($record instanceof AbstractProposal && $record->isLocked()) {
+            throw new AjaxException('This proposal is locked and cannot be edited.');
         }
     }
 

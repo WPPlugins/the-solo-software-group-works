@@ -29,8 +29,15 @@ class ActivityLogRepository extends AbstractRepository
     /** @var list<class-string> The loggable classes in scope; [] for all. */
     private array $types;
 
-    public function __construct(array $types = [])
+    /**
+     * @param list<class-string> $types      the loggable classes this instance is scoped to; none for the omni view
+     * @param ?class-string      $modelClass the log class the rows hydrate as: a scoped log reads as itself, so its own labels apply (LedgerActivityLog::actionLabel())
+     */
+    public function __construct(array $types = [], ?string $modelClass = null)
     {
+        if ($modelClass !== null) {
+            $this->modelClass = $modelClass;
+        }
         parent::__construct();
         $this->types = array_values($types);
     }
@@ -108,6 +115,44 @@ class ActivityLogRepository extends AbstractRepository
                 ->filter('loggable_type', $modelClass)
                 ->filter('loggable_id', $modelId)
         );
+    }
+
+    /**
+     * The entries a client made themselves, from a public page, oldest
+     * first: each carries the address it came from
+     * (Privacy\Sources\MessageRecords).
+     *
+     * @param list<int> $clientIds
+     * @return ActivityLog[]
+     */
+    public function byClientActors(array $clientIds): array
+    {
+        $where = $this->clientActorsWhere($clientIds);
+
+        return $where === null ? [] : $this->execute($where->sortBy('created_at', 'ASC'));
+    }
+
+    /** Delete what byClientActors() finds; the number of rows deleted. */
+    public function deleteByClientActors(array $clientIds): int
+    {
+        $where = $this->clientActorsWhere($clientIds);
+
+        return $where === null ? 0 : $this->executeDelete($where);
+    }
+
+    private function clientActorsWhere(array $clientIds): ?QueryBuilder
+    {
+        $clientIds = array_values(array_filter(array_map('intval', $clientIds)));
+        if ($clientIds === []) {
+            return null;
+        }
+
+        return $this->query()
+            ->filter('actor_type', 'client')
+            ->wherePrepared(
+                'actor_id IN (' . implode(',', array_fill(0, count($clientIds), '%d')) . ')',
+                ...$clientIds
+            );
     }
 
     /** Delete entries older than a cutoff date. */

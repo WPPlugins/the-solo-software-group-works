@@ -14,10 +14,9 @@ use TSSG\Works\Apps\Apps;
 use TSSG\Works\Bootstrap\Access;
 use TSSG\Works\ImportExport\ImportContext;
 use TSSG\Works\ImportExport\Importer;
-use TSSG\Works\ImportExport\Readers\XlsxRowReader;
+use TSSG\Works\ImportExport\ImportUpload;
+use TSSG\Works\ImportExport\Move\AbstractMoveCard;
 use TSSG\Works\ImportExport\Writers\CsvExportWriter;
-use TSSG\Works\Utils\Crypt;
-use TSSG\Works\Utils\UploadProtection;
 
 /**
  * Import endpoints, driven by the importer an app registers
@@ -44,27 +43,13 @@ use TSSG\Works\Utils\UploadProtection;
  * is core-tier (the edit page it serves is core), everything
  * else, including any unknown action name, is admin-tier. The
  * Access handler map entry stays CAP_ADMIN.
+ *
+ * The upload is checked and stored by ImportUpload, which the move
+ * shares (MoveHandler), so both take a file on the same terms.
  */
 class ImportHandler extends AbstractAjaxHandler
 {
-    private const MAX_BYTES = 10485760;
-    private const MAX_ROWS  = 10000;
-
     private const EXTENSIONS = ['csv', 'xlsx', 'ods', 'vcf'];
-
-    private const LEGACY_EXTENSIONS = ['xls', 'xlsm', 'xlsb'];
-
-    private const MIME_ALLOW = [
-        'text/plain',
-        'text/csv',
-        'application/csv',
-        'text/vcard',
-        'text/x-vcard',
-        'application/zip',
-        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        'application/vnd.oasis.opendocument.spreadsheet',
-        'application/octet-stream',
-    ];
 
     protected static function actions(): array
     {
@@ -119,15 +104,9 @@ class ImportHandler extends AbstractAjaxHandler
             self::releaseRun($active);
         }
 
-        $upload = self::validatedUpload();
+        $upload = ImportUpload::validated(self::requireUpload('file'), self::EXTENSIONS);
         $ext    = $upload['ext'];
-
-        UploadProtection::ensure();
-
-        $dir = UploadProtection::privateBaseDir() . '/imports';
-        wp_mkdir_p($dir);
-
-        $dest = self::storeUpload($upload['file'], $dir, Crypt::urlToken(20) . '.' . $ext);
+        $dest   = ImportUpload::store($upload['file'], $ext);
 
         try {
             $analysis = $importer->analyze($dest, $ext);
@@ -136,12 +115,12 @@ class ImportHandler extends AbstractAjaxHandler
             throw new AjaxException('The file could not be read: ' . $e->getMessage());
         }
 
-        if ($analysis['row_count'] > self::MAX_ROWS) {
+        if ($analysis['row_count'] > ImportUpload::MAX_ROWS) {
             wp_delete_file($dest);
             wp_delete_file($dest . '.norm');
             throw new AjaxException(
                 'The file has ' . number_format($analysis['row_count'])
-                . ' rows; the limit is ' . number_format(self::MAX_ROWS)
+                . ' rows; the limit is ' . number_format(ImportUpload::MAX_ROWS)
                 . '. Split it and import in parts.'
             );
         }
@@ -365,7 +344,7 @@ class ImportHandler extends AbstractAjaxHandler
     public static function handleSingleParse(): array
     {
         $importer = self::importer(self::optionalKey('dataset'));
-        $upload   = self::validatedUpload();
+        $upload   = ImportUpload::validated(self::requireUpload('file'), self::EXTENSIONS);
         $tmpName  = $upload['file']['tmp_name'];
 
         try {
@@ -433,6 +412,22 @@ class ImportHandler extends AbstractAjaxHandler
             throw new AjaxException('Nothing imports this kind of file.', 400);
         }
 
+        // The handler is core's, so the dispatch asks no app's grant
+        // for it, and the importer is an app's: asked here, of the
+        // importer's own app. The single-file probe is a Works User's
+        // and answers a match by id and name, which it told a person
+        // without the CRM about the CRM's clients until pass 5.
+        if (!Apps::holds($class)) {
+            throw new AjaxException('You do not have access to the app this import belongs to.', 403);
+        }
+
+        // A card of the move is listed here too, under its own id, so
+        // its reader could be driven through the probe at the core
+        // tier. The move is a Works Admin's (MOVE.md), on every door.
+        if (is_a($class, AbstractMoveCard::class, true) && !current_user_can(Access::CAP_ADMIN)) {
+            throw new AjaxException('You do not have permission to do that.', 403);
+        }
+
         return new $class();
     }
 
@@ -448,140 +443,5 @@ class ImportHandler extends AbstractAjaxHandler
         static $importers = null;
 
         return $importers ??= Apps::merged('importers');
-    }
-
-    // -- Upload validation ------------------------------------------------------
-
-    /**
-     * Move the validated upload into the private imports directory
-     * through wp_handle_upload(), which is the WordPress way to
-     * take an uploaded file off the request. The upload_dir filter
-     * points it at our directory for this one call; the filename
-     * callback fixes the random name so nothing about the original
-     * name survives.
-     *
-     * The import types are added to the allowed list for the same
-     * call so WordPress's own extension and content check runs
-     * (test_type). vCard is not in its stock list, and a network
-     * can trim the others.
-     *
-     * @param array{name: string, type: string, tmp_name: string, error: int, size: int} $file
-     */
-    private static function storeUpload(array $file, string $dir, string $name): string
-    {
-        $redirect = static function (array $uploads) use ($dir): array {
-            $uploads['path']   = $dir;
-            $uploads['subdir'] = '';
-            $uploads['url']    = '';
-            $uploads['error']  = false;
-
-            return $uploads;
-        };
-
-        $importTypes = static function (array $mimes): array {
-            return $mimes + [
-                'csv'  => 'text/csv',
-                'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                'ods'  => 'application/vnd.oasis.opendocument.spreadsheet',
-                'vcf'  => 'text/vcard',
-            ];
-        };
-
-        // The core check compares the extension's type with what
-        // libmagic says about the content and forgives a few text
-        // mismatches, but not a vCard it reads as text/plain (a UTF-8
-        // BOM does that, and VcfRowReader strips one) or as
-        // text/x-vcard (older libmagic). Nobody holds unfiltered_upload
-        // on an ordinary install, so without this the stage would
-        // refuse those files. validatedUpload() already accepted
-        // the three types for a .vcf; restore its answer for that case.
-        $vcardCheck = static function (array $check, string $path, string $filename, ?array $mimes, $realMime): array {
-            if (!empty($check['ext'])) {
-                return $check;
-            }
-
-            $ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
-
-            if ($ext === 'vcf' && in_array($realMime, ['text/vcard', 'text/x-vcard', 'text/plain'], true)) {
-                $check['ext']  = 'vcf';
-                $check['type'] = 'text/vcard';
-            }
-
-            return $check;
-        };
-
-        add_filter('upload_dir', $redirect);
-        add_filter('upload_mimes', $importTypes);
-        add_filter('wp_check_filetype_and_ext', $vcardCheck, 10, 5);
-
-        // An admin helper, absent on front-end requests; core's own
-        // pattern is to load it and call it at once.
-        if (!function_exists('wp_handle_upload')) {
-            require_once ABSPATH . 'wp-admin/includes/file.php';
-        }
-        $result = wp_handle_upload($file, [
-            'test_form'                => false,
-            'unique_filename_callback' => static fn () => $name,
-        ]);
-
-        remove_filter('wp_check_filetype_and_ext', $vcardCheck);
-        remove_filter('upload_mimes', $importTypes);
-        remove_filter('upload_dir', $redirect);
-
-        if (!is_array($result) || empty($result['file']) || !empty($result['error'])) {
-            throw new AjaxException('Could not store the uploaded file.', 500);
-        }
-
-        return (string) $result['file'];
-    }
-
-    /**
-     * The upload as requireUpload() read it, checked before anything
-     * touches it: complete, error-free, under the size cap, and of
-     * a type the importer reads.
-     *
-     * @return array{file: array{name: string, type: string, tmp_name: string, error: int, size: int}, ext: string}
-     */
-    private static function validatedUpload(): array
-    {
-        $file = self::requireUpload('file');
-
-        if ($file['error'] !== UPLOAD_ERR_OK) {
-            throw new AjaxException('No file was uploaded.');
-        }
-
-        if ($file['size'] > self::MAX_BYTES) {
-            throw new AjaxException('The file exceeds the 10 MB limit.');
-        }
-
-        $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
-
-        if (in_array($ext, self::LEGACY_EXTENSIONS, true)) {
-            throw new AjaxException(
-                'Legacy Excel formats (.' . $ext . ') are not supported. Open the file and save it as .xlsx or .csv.'
-            );
-        }
-
-        if (!in_array($ext, self::EXTENSIONS, true)) {
-            throw new AjaxException('Supported file types: .csv, .xlsx, .ods, .vcf.');
-        }
-
-        if (in_array($ext, ['xlsx', 'ods'], true) && !XlsxRowReader::available()) {
-            throw new AjaxException(
-                'This server cannot read spreadsheet files (PHP zip extension missing). Save the file as CSV and try again.'
-            );
-        }
-
-        $finfo = function_exists('finfo_open') ? finfo_open(FILEINFO_MIME_TYPE) : false;
-        if ($finfo) {
-            $mime = (string) finfo_file($finfo, $file['tmp_name']);
-            finfo_close($finfo);
-
-            if ($mime !== '' && !in_array($mime, self::MIME_ALLOW, true)) {
-                throw new AjaxException('The file content does not match a supported type.');
-            }
-        }
-
-        return ['file' => $file, 'ext' => $ext];
     }
 }

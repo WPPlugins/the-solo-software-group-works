@@ -46,6 +46,15 @@ class InvoiceReceiptListController extends AbstractListController
         return 'tssg-invoice-receipts';
     }
 
+    /**
+     * The list this one hangs from: opened from an app that places
+     * Invoices in its bar, it keeps that app's bar (Apps::wears()).
+     */
+    public function underSlug(): string
+    {
+        return 'tssg-invoices-list';
+    }
+
     protected function getSupportedFilters(): array
     {
         return [

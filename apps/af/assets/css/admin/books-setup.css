@@ -1,0 +1,569 @@
+/*
+ * assets/css/admin/books-setup.css
+ * Copyright (c) 2026 The Solo Software Group
+ *
+ * The Books setup wizard's own panels, on core's wizard shell
+ * (wizard.css). Draws on the tokens of admin.css; nothing here names
+ * a colour that has a token. Phone first: a rule for a wider screen
+ * says so.
+ */
+
+/* -- Review. After Finish every step is done, so the rail reads
+   complete wherever the person stands on it. */
+
+.tssg-books-setup.is-review .tssg-wizard-progress-item:not(.is-current) .tssg-wizard-progress-dot {
+    background: var(--success);
+    box-shadow: none;
+}
+
+/* -- An optional step says so under its title, with where the same
+   thing is done later. */
+
+.tssg-setup-optional {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 8px;
+    margin: -4px 0 14px;
+    color: var(--text-secondary);
+}
+
+.tssg-badge.tssg-setup-optional__pill {
+    background: var(--gold-pale);
+    color: var(--gold-text);
+    font-weight: 600;
+}
+
+/* What is left once the chart is made: a step and where it is done
+   later, a row each. */
+.tssg-setup-later {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.tssg-setup-later__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 2px 12px;
+    margin: 0;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--smoke);
+}
+
+.tssg-setup-later__row:last-child {
+    border-bottom: none;
+}
+
+.tssg-setup-later__where {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+/* -- Business */
+
+.tssg-setup-preview {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-left: 3px solid var(--gold);
+    background: var(--fog);
+    border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+.tssg-setup-preview:empty {
+    display: none;
+}
+
+.tssg-setup-preview__line {
+    margin: 0;
+    padding: 2px 0;
+    color: var(--text-secondary);
+}
+
+/* The hint for a business that comes from QuickBooks, and the move's
+   card inside the Chart and Balances steps, each shown once the
+   Welcome step's switch is on. */
+.tssg-setup-quickbooks-hint,
+.tssg-setup-from-quickbooks {
+    display: none;
+}
+
+.tssg-books-setup.is-from-quickbooks .tssg-setup-quickbooks-hint,
+.tssg-books-setup.is-from-quickbooks .tssg-setup-from-quickbooks {
+    display: block;
+}
+
+/* The card inside a step is the step's own: the wizard's column is
+   its width, and the section it is drawn as needs no second frame. */
+.tssg-setup-from-quickbooks {
+    margin: 0 0 16px;
+}
+
+.tssg-setup-from-quickbooks .tssg-move--single {
+    margin-top: 12px;
+}
+
+.tssg-setup-currency {
+    margin-top: 12px;
+}
+
+.tssg-setup-fixed {
+    margin: 0 0 4px;
+    font-weight: 600;
+}
+
+.tssg-setup-inline-field {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 12px 0 4px;
+}
+
+/* What was answered, in review: a term and its answer a row. */
+.tssg-setup-answers {
+    margin: 0 0 12px;
+}
+
+.tssg-setup-answers__row {
+    display: grid;
+    gap: 2px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--smoke);
+}
+
+.tssg-setup-answers__row:last-child {
+    border-bottom: none;
+}
+
+.tssg-setup-answers dt {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.tssg-setup-answers dd {
+    margin: 0;
+    display: grid;
+    gap: 2px;
+}
+
+@media (min-width: 641px) {
+    .tssg-setup-answers__row {
+        grid-template-columns: 220px 1fr;
+        gap: 16px;
+    }
+}
+
+/* -- Chart */
+
+/* The starting chart: a tick, the name in a field, and the Schedule C
+   line where the chart has one. On a phone the line sits under the
+   name. */
+.tssg-setup-preset {
+    margin: 0 0 16px;
+    padding: 0;
+    list-style: none;
+}
+
+.tssg-setup-preset:last-child {
+    margin-bottom: 0;
+}
+
+.tssg-setup-preset__row {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 4px 10px;
+    margin: 0;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--smoke);
+}
+
+.tssg-setup-preset__row:last-child {
+    border-bottom: none;
+}
+
+.tssg-setup-preset__row.is-child {
+    padding-left: 20px;
+}
+
+.tssg-setup-preset__tick {
+    margin: 0;
+}
+
+.tssg-setup-preset__name {
+    width: 100%;
+    min-width: 0;
+}
+
+.tssg-setup-preset__row.is-left-out .tssg-setup-preset__name {
+    color: var(--text-faint);
+    text-decoration: line-through;
+}
+
+.tssg-setup-preset__line {
+    grid-column: 2;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+@media (min-width: 641px) {
+    .tssg-setup-preset__row {
+        grid-template-columns: auto minmax(0, 320px) 1fr;
+    }
+
+    .tssg-setup-preset__line {
+        grid-column: 3;
+    }
+}
+
+.tssg-setup-once {
+    margin: 0 0 12px;
+}
+
+/* The chart as made, and the accounts Books posts to: a name and a
+   quiet note a row. */
+.tssg-setup-chart__group + .tssg-setup-chart__group {
+    margin-top: 16px;
+}
+
+.tssg-setup-chart__type {
+    margin: 14px 0 4px;
+    font-size: 14px;
+    color: var(--navy);
+}
+
+.tssg-setup-chart__group:first-child .tssg-setup-chart__type {
+    margin-top: 4px;
+}
+
+.tssg-setup-chart__count {
+    font-weight: 400;
+    color: var(--text-muted);
+}
+
+.tssg-setup-chart__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.tssg-setup-chart__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 2px 12px;
+    margin: 0;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--smoke);
+}
+
+.tssg-setup-chart__row:last-child {
+    border-bottom: none;
+}
+
+.tssg-setup-chart__row.is-child {
+    padding-left: 20px;
+}
+
+.tssg-setup-chart__name {
+    color: var(--text-primary);
+}
+
+.tssg-setup-chart__note {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+/* -- Accounts */
+
+.tssg-setup-account-form {
+    display: grid;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+.tssg-setup-account-form__field {
+    display: grid;
+    gap: 4px;
+}
+
+.tssg-setup-account-form__field span {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.tssg-setup-account-form__field input,
+.tssg-setup-account-form__field select {
+    width: 100%;
+    max-width: none;
+}
+
+/* Two fields to a row from a tablet up. Add account is the card's
+   action and stands under them, in core's button row. */
+@media (min-width: 641px) {
+    .tssg-setup-account-form {
+        grid-template-columns: minmax(0, 1fr) 180px;
+        align-items: end;
+    }
+}
+
+/* Why a row was not added, under the nickname. It is a row of the
+   form's own, so on a wide screen it sits under the two fields
+   and they stay level. The nickname is core's .field for its error
+   state alone, without the margin a field keeps under itself. */
+.tssg-setup-account-form__field.field {
+    margin-bottom: 0;
+}
+
+.tssg-setup-account-form__message {
+    margin: -4px 0 0;
+}
+
+.tssg-setup-account-form__message[hidden] {
+    display: none;
+}
+
+@media (min-width: 641px) {
+    .tssg-setup-account-form__message {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+}
+
+/* An account made on the step: its kind, and Remove until Finish. */
+.tssg-setup-account__about {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 12px;
+}
+
+.tssg-setup-account__remove {
+    font-size: 12px;
+}
+
+.tssg-setup-waits {
+    margin: 0 0 12px;
+}
+
+/* -- A step's own form: a label over its field, two to a row from a
+   tablet up. */
+
+.tssg-setup-form {
+    display: grid;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.tssg-setup-form__field {
+    display: grid;
+    gap: 4px;
+    align-content: start;
+}
+
+.tssg-setup-form__field > span:first-child {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.tssg-setup-form__field input,
+.tssg-setup-form__field select {
+    width: 100%;
+    max-width: none;
+}
+
+@media (min-width: 641px) {
+    .tssg-setup-form {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .tssg-setup-form__field--wide {
+        grid-column: 1 / -1;
+    }
+}
+
+/* A percentage: the field with its sign held at the right edge. */
+.tssg-setup-percent {
+    display: flex;
+    align-items: stretch;
+}
+
+.tssg-setup-percent input {
+    margin: 0;
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+.tssg-setup-percent__sign {
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    border: 1.5px solid var(--control-border);
+    border-left: 0;
+    border-radius: 0 var(--radius) var(--radius) 0;
+    background: var(--fog);
+    color: var(--text-secondary);
+    font-weight: 600;
+}
+
+/* -- Balances */
+
+.tssg-setup-equity {
+    margin: 12px 0 0;
+    padding-top: 10px;
+    border-top: 2px solid var(--smoke);
+}
+
+.tssg-setup-equity strong {
+    font-variant-numeric: tabular-nums;
+}
+
+/* A row of the grid asks a question here, a sentence where a list
+   holds a name, so it wraps where a list's cell is cut short: "What
+   was in Business Checking on Dec 31, 202..." lost the year it asks
+   about. */
+[data-setup-opening] .tssg-ledger-opening td.column-primary {
+    max-width: none;
+    white-space: normal;
+}
+
+/* A check or a deposit that had not cleared is offered once More
+   balances is open, and its row stays in sight on an account that
+   has one. */
+[data-setup-opening] .tssg-ledger-opening tr.tssg-opening-sub {
+    display: none;
+}
+
+[data-setup-opening].is-more .tssg-ledger-opening tr.tssg-opening-sub,
+[data-setup-opening] .tssg-ledger-opening tr.tssg-opening-sub.has-items {
+    display: table-row;
+}
+
+@media (max-width: 782px) {
+    [data-setup-opening].is-more .tssg-ledger-opening tr.tssg-opening-sub,
+    [data-setup-opening] .tssg-ledger-opening tr.tssg-opening-sub.has-items {
+        display: grid;
+    }
+}
+
+/* -- Income */
+
+.tssg-setup-items {
+    margin: 8px 0;
+    padding: 0;
+    list-style: none;
+}
+
+.tssg-setup-items__row {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--smoke);
+}
+
+.tssg-setup-items__row:last-child {
+    border-bottom: none;
+}
+
+.tssg-setup-items__row select {
+    width: 100%;
+    max-width: none;
+}
+
+@media (min-width: 641px) {
+    .tssg-setup-items__row {
+        grid-template-columns: minmax(0, 1fr) 260px;
+        align-items: center;
+        gap: 12px;
+    }
+}
+
+/* -- Finish */
+
+/* An answer on the last step: its label over its value, Change at
+   the row's end. */
+.tssg-setup-answer {
+    align-items: flex-start;
+}
+
+.tssg-setup-answer .tssg-wizard-summary-state {
+    margin-top: 6px;
+}
+
+.tssg-setup-answer .tssg-wizard-summary-label {
+    display: grid;
+    gap: 1px;
+    min-width: 0;
+}
+
+.tssg-setup-answer__label {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.tssg-setup-answer__value {
+    overflow-wrap: anywhere;
+}
+
+/* An answer that is several things, the paying accounts: one to a
+   line, before Finish and in the review after it. */
+.tssg-setup-answer__items,
+.tssg-setup-answer__item {
+    display: block;
+}
+
+.tssg-setup-answer__change {
+    flex: 0 0 auto;
+    font-size: 13px;
+}
+
+/* An answer Books needs before it can finish. */
+.tssg-setup-answer.is-missing .tssg-wizard-summary-state {
+    background: var(--warning);
+    box-shadow: none;
+}
+
+.tssg-setup-fixed-warning {
+    margin: 12px 0 0;
+    padding: 10px 12px;
+    border-left: 3px solid var(--warning);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    background: var(--fog);
+    color: var(--warning-text);
+}
+
+/* -- Welcome */
+
+.tssg-setup-points {
+    margin: 0 0 12px;
+    padding: 0;
+    list-style: none;
+}
+
+.tssg-setup-points li {
+    position: relative;
+    margin: 0;
+    padding: 6px 0 6px 18px;
+    border-bottom: 1px solid var(--smoke);
+}
+
+.tssg-setup-points li:last-child {
+    border-bottom: none;
+}
+
+.tssg-setup-points li::before {
+    content: "";
+    position: absolute;
+    left: 2px;
+    top: 14px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--gold);
+}

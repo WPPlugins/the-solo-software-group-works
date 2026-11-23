@@ -7,6 +7,7 @@ namespace TSSG\Works\Bootstrap;
 defined('ABSPATH') || exit;
 
 use TSSG\Works\Apps\Apps;
+use TSSG\Works\Controllers\Admin\SettingsController;
 
 /**
  * The explicit app switch (APPS.md, The active app, step 2). A
@@ -17,6 +18,13 @@ use TSSG\Works\Apps\Apps;
  * does (AbstractEditController::newRecordUrl()), and the nonce is
  * verified in the same function as the one read. Runs on
  * admin_init, so Apps::active() never sees the argument.
+ *
+ * A link from one app to another's Settings tab is the same switch
+ * landing somewhere else (settingsTabUrl()): the Settings page draws
+ * the active app's tabs alone, so Books naming the CRM's Billing tab
+ * switches to the CRM on the way and lands on that tab's clean URL.
+ * A person who may not enter the tab's app is not switched, and the
+ * page they asked for opens as it would have.
  */
 final class AppSwitch
 {
@@ -39,7 +47,28 @@ final class AppSwitch
         );
     }
 
-    /** The home page, where every switch lands. */
+    /**
+     * A link to an app's own Settings tab from anywhere: the Settings
+     * page with the tab, carrying the switch argument and its nonce.
+     * '' when no single app owns the tab, so a caller draws words
+     * where it would have drawn a link.
+     */
+    public static function settingsTabUrl(string $tab): string
+    {
+        $tab   = sanitize_key($tab);
+        $owner = Apps::ownerOfSettingsTab($tab);
+
+        if ($owner === null) {
+            return '';
+        }
+
+        return add_query_arg(
+            ['page' => SettingsController::SLUG, 'tab' => $tab, self::QUERY_VAR => $owner, '_wpnonce' => wp_create_nonce(self::NONCE_ACTION)],
+            admin_url('admin.php')
+        );
+    }
+
+    /** The home page, where a grid tile's switch lands. */
     public static function homeUrl(): string
     {
         return admin_url('admin.php?page=' . self::HOME);
@@ -59,6 +88,16 @@ final class AppSwitch
 
         if ($slug === '' || !Apps::switchTo($slug)) {
             return;
+        }
+
+        // A switch that named one of the app's own Settings tabs lands
+        // on that tab; every other switch lands on the home page.
+        $page = sanitize_key(wp_unslash($_GET['page'] ?? ''));
+        $tab  = sanitize_key(wp_unslash($_GET['tab'] ?? ''));
+
+        if ($page === SettingsController::SLUG && Apps::ownerOfSettingsTab($tab) === $slug) {
+            wp_safe_redirect(admin_url('admin.php?page=' . SettingsController::SLUG . '&tab=' . $tab));
+            exit;
         }
 
         wp_safe_redirect(self::homeUrl());

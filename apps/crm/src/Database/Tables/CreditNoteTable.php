@@ -8,7 +8,19 @@ defined('ABSPATH') || exit;
 
 use TSSG\Works\Database\Tables\AbstractTable;
 
-/** Client-scoped credits applicable to invoices. */
+/**
+ * Client-scoped credits applicable to invoices. source_kind says
+ * where a credit came from and so whose money it is
+ * (CREDIT_NOTES.md, Two kinds of credit): reduction and overpayment
+ * are the two automatic paths, payment is money a client paid before
+ * Works that no invoice had used, goodwill is a credit the business
+ * gave, which comes off an invoice and is never paid out, and NULL
+ * is a credit issued by hand as the client's money. issued_on is the
+ * day a credit arose where that is not the day its row was written:
+ * a credit brought in from another product, and the notes a split
+ * makes, which keep their parent's day. split_from_id names that
+ * parent.
+ */
 final class CreditNoteTable extends AbstractTable
 {
     protected static function tableSuffix(): string { return 'credit_notes'; }
@@ -28,7 +40,9 @@ final class CreditNoteTable extends AbstractTable
             applied_at            DATETIME NULL,
             refunded_at           DATETIME NULL,
             refund_method         ENUM('stripe','other') NULL,
-            source_kind           ENUM('reduction','overpayment') NULL,
+            source_kind           ENUM('reduction','overpayment','payment','goodwill') NULL,
+            issued_on             DATE NULL,
+            split_from_id         BIGINT UNSIGNED NULL,
             public_token          VARCHAR(100) NULL,
 
             created_at            DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -40,7 +54,8 @@ final class CreditNoteTable extends AbstractTable
             INDEX idx_client            (client_id),
             INDEX idx_status            (status),
             INDEX idx_source            (source_invoice_id),
-            INDEX idx_applied           (applied_invoice_id)";
+            INDEX idx_applied           (applied_invoice_id),
+            INDEX idx_split_from        (split_from_id)";
     }
 
     protected function foreignKeys(\wpdb $wpdb, string $table): void
@@ -55,5 +70,8 @@ final class CreditNoteTable extends AbstractTable
 
         static::addFk($wpdb, $table, 'fk_credit_note_applied',
             'applied_invoice_id', $invoices, 'id', 'SET NULL');
+
+        static::addFk($wpdb, $table, 'fk_credit_note_split_from',
+            'split_from_id', $table, 'id', 'SET NULL');
     }
 }

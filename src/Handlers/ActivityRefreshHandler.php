@@ -7,6 +7,7 @@ namespace TSSG\Works\Handlers;
 defined('ABSPATH') || exit;
 
 use TSSG\Works\Apps\Apps;
+use TSSG\Works\Bootstrap\Access;
 use TSSG\Works\Repository\ActivityLogRepository;
 use TSSG\Works\Utils\FormatUtils;
 
@@ -16,6 +17,11 @@ use TSSG\Works\Utils\FormatUtils;
  * has none of its own). Called by JS after actions that stay on
  * the same page (send, resend, etc.) to refresh the sidebar
  * timeline.
+ *
+ * The timeline is the record's, so it is read by whoever may read
+ * the record: the model's tier, the grant of its app and the row's
+ * own scope. Until pass 5 the tier was all it asked, and a person
+ * with one app read the other's timelines by naming the class.
  */
 final class ActivityRefreshHandler extends AbstractAjaxHandler
 {
@@ -45,6 +51,17 @@ final class ActivityRefreshHandler extends AbstractAjaxHandler
 
         if (!in_array($modelClass, self::allowed(), true)) {
             throw new AjaxException('Activity refresh not supported for this model.');
+        }
+
+        // The tier came from the posted class and the class's app
+        // from requireModelClass(); the row is asked here. A missing
+        // record is refused as someone else's is, in the same words,
+        // so the timeline of a visit, a log or a receipt cannot be
+        // read, or its id probed, by a person it is not shown to.
+        $record = $modelClass::findAny($modelId);
+
+        if (!$record || !Access::canActOn($record, 'view')) {
+            throw new AjaxException('You do not have permission to do that.', 403);
         }
 
         $repo    = new ActivityLogRepository();

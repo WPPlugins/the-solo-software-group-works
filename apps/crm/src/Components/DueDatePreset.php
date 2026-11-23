@@ -20,6 +20,10 @@ use TSSG\Works\Settings\SettingKeys;
  * computation; controller resolves the initial preset from
  * the stored due_date.
  *
+ * A due date before the issue date is kept, and a line under the
+ * control says so (Invoice::dueBeforeIssue()). invoice.js keeps
+ * the line in step as either date is saved.
+ *
  * Usage:
  *   <x-tssg.due-date-preset
  *       :model="$model"
@@ -120,6 +124,11 @@ class DueDatePreset extends Component
     public function isCustom(): bool
     {
         return $this->preset === 'custom';
+    }
+
+    public function dueBeforeIssue(): bool
+    {
+        return method_exists($this->model, 'dueBeforeIssue') && $this->model->dueBeforeIssue();
     }
 
     public function render(): string

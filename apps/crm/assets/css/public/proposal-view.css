@@ -240,6 +240,13 @@
     background: var(--fog);
 }
 
+/* The box is a stop for Tab (proposal-view.blade.php), so keyboard
+   focus outlines it. */
+.pv-terms-scroll:focus-visible {
+    outline: 2px solid var(--navy-mid);
+    outline-offset: 2px;
+}
+
 .pv-terms-scroll::-webkit-scrollbar       { width: 5px; }
 .pv-terms-scroll::-webkit-scrollbar-track { background: transparent; }
 .pv-terms-scroll::-webkit-scrollbar-thumb { background: var(--smoke); border-radius: 3px; }
@@ -258,11 +265,8 @@
 
 /* ── Buttons ─────────────────────────────────────────────────────────── */
 
-.pv-btn-row {
-    display: flex;
-    gap: 12px;
-}
-
+/* Accept and Decline stand in the row of buttons public.css carries,
+   one width and centered (core COMPONENTS.md, A row of buttons). */
 .pv-btn {
     padding: 12px 24px;
     border-radius: 6px;
@@ -278,7 +282,6 @@
 .pv-btn-accept {
     background: var(--navy);
     color: var(--white);
-    flex: 1;
 }
 
 .pv-btn-accept:disabled {
@@ -403,7 +406,6 @@
 
 @media (max-width: 600px) {
     .pv-wrapper          { padding: 12px 8px 40px; }
-    .pv-btn-row          { flex-direction: column; }
     .pv-status-bar       { flex-direction: column; gap: 6px; text-align: center; }
 }
 

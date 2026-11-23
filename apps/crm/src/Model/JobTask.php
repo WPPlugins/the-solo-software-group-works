@@ -107,6 +107,23 @@ class JobTask extends AbstractModel implements HasScheduledMessages, HasCalendar
         return $this->notified_at !== null;
     }
 
+    /**
+     * Whether the task, or the job it belongs to, is in the trash.
+     * Nothing completes, reopens or sends such a task: the person who
+     * put it there took it off the job, and the assistant and a posted
+     * task id both reached it (security pass 5, R8a F9).
+     */
+    public function inTrash(): bool
+    {
+        if ($this->isDeleted()) {
+            return true;
+        }
+
+        $job = Project::find((int) $this->job_id) ?? Service::find((int) $this->job_id);
+
+        return !$job || $job->isDeleted();
+    }
+
     // -- Completion (extends HasCompletion with completed_by)
 
     public function toggleComplete(): void

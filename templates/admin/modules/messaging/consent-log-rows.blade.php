@@ -16,7 +16,7 @@
                 {{ $entry->formattedOccurredAt() }}
             </td>
 
-            <td class="column-subject_name"
+            <td class="column-subject_name tssg-card-wide"
                 data-label="Subject">
                 {{ $entry->subjectDisplay() }}
                 @if($entry->contactPoint() !== '')
@@ -24,19 +24,19 @@
                 @endif
             </td>
 
-            <td class="column-consent_type"
+            <td class="column-consent_type tssg-card-start"
                 data-label="Consent">
                 {{ $entry->typeLabel() }}
             </td>
 
-            <td class="column-event"
+            <td class="column-event tssg-card-aside"
                 data-label="Event">
                 <span class="tssg-badge {{ $entry->eventBadgeClass() }}">
                     {{ $entry->eventLabel() }}
                 </span>
             </td>
 
-            <td class="column-method"
+            <td class="column-method tssg-card-end"
                 data-label="How">
                 {{ $entry->methodLabel() }}
             </td>

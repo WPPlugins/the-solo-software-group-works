@@ -6,6 +6,8 @@ namespace TSSG\Works\Crm\Model;
 
 defined('ABSPATH') || exit;
 
+use TSSG\Works\Contracts\LocksWithParent;
+use TSSG\Works\Crm\Service\DocumentTax;
 use TSSG\Works\Model\Traits\IsOrderedChild;
 use TSSG\Works\Utils\ValidationError;
 use TSSG\Works\Model\AbstractModel;
@@ -14,10 +16,33 @@ use TSSG\Works\Model\AbstractModel;
  * Shared base for financial line items (proposal, invoice,
  * preset). Provides computed amount, qty*rate auto-fields,
  * common validators, and ordered-child wrappers.
+ *
+ * Per-line tax (CRM_V2.md, section 11): a line is taxable or not,
+ * and that switch is the one tax field a person sets. The rate, the
+ * amount the line was taxed on and its share of the tax are its
+ * document's to compute and are written by DocumentTax::settle(),
+ * never typed. line_kind says what made the line, so Books posts a
+ * late fee or a billable cost by its kind and never by its title.
  */
-abstract class AbstractLineItem extends AbstractModel
+abstract class AbstractLineItem extends AbstractModel implements LocksWithParent
 {
     use IsOrderedChild;
+
+    /** A line someone typed, or a preset or a proposal filled in. */
+    public const KIND_TEXT = 'text';
+
+    /** The late fee task's line; it starts not taxable. */
+    public const KIND_LATE_FEE = 'late_fee';
+
+    /** A line made from a Books expense through core's Billables contract. */
+    public const KIND_BILLABLE = 'billable';
+
+    /**
+     * The Previous Balance line of a recurring invoice: the unpaid
+     * balance of the invoice before it, a receivable moved and not a
+     * sale (InvoiceLineItem, InvoiceCarryForward).
+     */
+    public const KIND_CARRY_FORWARD = 'carry_forward';
 
     // -- Field declarations
 
@@ -25,7 +50,7 @@ abstract class AbstractLineItem extends AbstractModel
     {
         return [
             'title', 'description', 'use_quantity_rate', 'quantity',
-            'rate', 'amount', 'rate_basis'
+            'rate', 'amount', 'rate_basis', 'taxable'
         ];
     }
 
@@ -35,8 +60,10 @@ abstract class AbstractLineItem extends AbstractModel
             'title'              => 'text',
             'description'        => 'plaintext',
             'use_quantity_rate'  => 'bool',
+            'taxable'            => 'bool',
             'amount'             => 'money',
             'rate'               => 'money',
+            'library_item_id'    => 'fk',
         ];
     }
 
@@ -48,7 +75,77 @@ abstract class AbstractLineItem extends AbstractModel
                 'in' => fn() => array_keys(self::rateBases()),
                 'in_message' => 'Please select a valid rate basis.',
             ],
+            'line_kind' => [
+                'in' => [self::KIND_TEXT, self::KIND_LATE_FEE, self::KIND_BILLABLE, self::KIND_CARRY_FORWARD],
+                'in_message' => 'Please select a valid line kind.',
+            ],
         ];
+    }
+
+    // -- Tax
+
+    /** Whether the line is charged tax when its document carries a rate. */
+    public function isTaxable(): bool
+    {
+        return (bool) ($this->taxable ?? true);
+    }
+
+    public function lineKind(): string
+    {
+        return (string) ($this->line_kind ?: self::KIND_TEXT);
+    }
+
+    public function isLateFee(): bool
+    {
+        return $this->lineKind() === self::KIND_LATE_FEE;
+    }
+
+    /**
+     * Whether the line starts not taxable for everyone, exempt client
+     * or not: a late fee, which is a finance charge and not a sale.
+     * An invoice line adds the previous balance a recurring cycle
+     * carries forward (InvoiceLineItem). A person may still switch
+     * such a line on.
+     */
+    public function startsNotTaxable(): bool
+    {
+        return $this->isLateFee();
+    }
+
+    /**
+     * What a copy takes from the line it is made from, beside its
+     * text and figures: the kind, the switch and the item it was
+     * picked from. A line a tax-exempt client forced off says nothing
+     * about the work, so its copy starts where a new line would (on,
+     * a late fee and a carried previous balance aside) and the copy's
+     * own client decides from there (setAutoFields()). The rate and
+     * the amounts are the copy's own document's to compute.
+     *
+     * The item rides here because every copy of a line comes through
+     * here: a preset applied or captured, a proposal's lines turned
+     * into an invoice's, a recurring cycle, a duplicate, a merge. So
+     * a line picked from the Library is still that item on every
+     * document made from it (CRM_V2.md, section 12).
+     */
+    public function copyTaxFrom(self $source): void
+    {
+        $this->line_kind = $source->lineKind();
+        $this->taxable   = DocumentTax::isExempt($source->documentClientId())
+            ? ($source->startsNotTaxable() ? 0 : 1)
+            : ($source->isTaxable() ? 1 : 0);
+
+        $itemId                = (int) ($source->library_item_id ?? 0);
+        $this->library_item_id = $itemId > 0 ? $itemId : null;
+    }
+
+    /**
+     * The client the line's document bills, whose tax exemption
+     * decides whether the line may be taxed. A preset bills nobody,
+     * so the default is none.
+     */
+    public function documentClientId(): ?int
+    {
+        return null;
     }
 
     /**
@@ -110,6 +207,12 @@ abstract class AbstractLineItem extends AbstractModel
         ) {
             $this->amount = $this->computeAmount();
         }
+
+        // A new line for a tax-exempt client starts not taxable,
+        // whichever path made it (the editor, a copy, the assistant).
+        if (!$this->id && DocumentTax::isExempt($this->documentClientId())) {
+            $this->taxable = 0;
+        }
     }
 
     // -- Draft promotion
@@ -165,6 +268,23 @@ abstract class AbstractLineItem extends AbstractModel
         return 'This line item cannot be edited.';
     }
 
+    /**
+     * A closed document keeps its lines: what refuses a new rate on
+     * a paid invoice's line refuses taking the line away, which
+     * restates the same agreed total. This is what the line
+     * handler's delete and the list handler's trash both ask.
+     */
+    public function deleteRefusal(): ?string
+    {
+        return $this->parentIsLocked() ? $this->parentLockReason() : parent::deleteRefusal();
+    }
+
+    /** And it takes no line back: a line trashed while the document was open stays trashed once it closes. */
+    public function restore(): bool
+    {
+        return !$this->parentIsLocked() && parent::restore();
+    }
+
     // -- Validators (complex, non-declarative)
 
     /**
@@ -188,6 +308,24 @@ abstract class AbstractLineItem extends AbstractModel
         }
 
         return parent::validateField($key, $value);
+    }
+
+    /**
+     * A line for a tax-exempt client cannot be switched to taxable:
+     * the editor disables the switch, and this binds the assistant
+     * and every other writer by the same rule.
+     */
+    protected function validateTaxable(mixed $value): true|ValidationError
+    {
+        if (!filter_var($value, FILTER_VALIDATE_BOOLEAN)) {
+            return true;
+        }
+
+        $note = DocumentTax::exemptNote($this->documentClientId());
+
+        return $note === null
+            ? true
+            : ValidationError::validation(field: 'taxable', message: $note);
     }
 
     protected function validateAmount(mixed $value): true|ValidationError

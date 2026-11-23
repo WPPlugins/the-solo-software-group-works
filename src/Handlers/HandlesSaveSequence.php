@@ -58,6 +58,12 @@ trait HandlesSaveSequence
             );
         }
 
+        // A draft this save left a draft may still be ready: a save
+        // that ran beside this one wrote a field this one never read.
+        if ($model instanceof AbstractModel && $model->isDraft()) {
+            $model->promoteFromStored();
+        }
+
         return ($result instanceof ValidationError) ? $result : true;
     }
 

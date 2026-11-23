@@ -30,7 +30,7 @@ final class DatabaseInstaller
     // The plugin version that last changed a table class, in any
     // root. Compared by equality only, so it tracks the plugin
     // version rather than counting on its own.
-    private const CURRENT_VERSION = '2.0.1';
+    private const CURRENT_VERSION = '3.0.0';
 
     /**
      * The fingerprint of the table classes as last acknowledged:
@@ -41,7 +41,7 @@ final class DatabaseInstaller
      * the CURRENT_VERSION bump (BUILD.md, Tables, fingerprint,
      * uninstall). Nothing reads it at runtime.
      */
-    public const SCHEMA_FINGERPRINT = 'b28383039c9c65bc84c46d4ee819ab7f';
+    public const SCHEMA_FINGERPRINT = 'b0450caef3e234dc74b6873d2b48045a';
 
     public static function register(): void
     {

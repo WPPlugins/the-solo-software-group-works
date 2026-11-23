@@ -97,8 +97,16 @@ final class MeetingHandler extends AbstractAjaxHandler
 
         if ($meetingId) {
             $meeting = Meeting::find($meetingId);
-            if (!$meeting) {
+            if (!$meeting || $meeting->isDeleted()) {
                 throw new AjaxException('Meeting not found.', 404);
+            }
+
+            // The meeting is the client's own: a meeting id posted beside
+            // another client's id sent that client a link to this one's
+            // meeting, its title, place and answer buttons
+            // (security pass 5, R8a by hand).
+            if ((int) $meeting->client_id !== (int) $client->id) {
+                throw new AjaxException('That meeting is another client\'s.', 400);
             }
         }
 
@@ -289,8 +297,10 @@ final class MeetingHandler extends AbstractAjaxHandler
     {
         $meetingId = self::requireInt('meeting_id');
 
+        // A trashed meeting is gone to the person who put it there;
+        // accepting or cancelling one sent its client a notice.
         $meeting = Meeting::find($meetingId);
-        if (!$meeting) {
+        if (!$meeting || $meeting->isDeleted()) {
             throw new AjaxException('Meeting not found.', 404);
         }
 
@@ -305,7 +315,6 @@ final class MeetingHandler extends AbstractAjaxHandler
 
     private static function sanitizeTime(string $value): ?string
     {
-        $v = trim($value);
-        return ($v !== '' && strtotime($v) !== false) ? gmdate('H:i:s', strtotime($v)) : null;
+        return Meeting::clockTime($value);
     }
 }

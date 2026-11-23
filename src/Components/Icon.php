@@ -39,6 +39,9 @@ class Icon extends Component
         'service', 'invoice', 'campaign', 'promotion', 'testimonial',
         'survey', 'preset', 'message', 'log', 'settings', 'back',
         'plus', 'actions', 'minimize', 'pro', 'bell', 'calendar',
+        'report', 'report-trend', 'report-balance', 'report-flow',
+        'report-aging', 'report-list', 'report-tag', 'report-pie',
+        'report-package', 'report-target', 'report-form',
     ];
 
     public string $name;

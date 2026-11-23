@@ -10,6 +10,11 @@
  * soft/hard semantics, and view-mode tab switching.
  *
  * DOM contract:
+ *   list-rows.blade.php and every row component: the row's selection
+ *                               box in .check-column; a checkbox anywhere
+ *                               else in a row (a rule's Active switch, a
+ *                               notifier's switch, a worklist's tick) is
+ *                               the row's own and never a selection
  *   bulk-actions-bar.blade.php  #bulk-actions-bar, .bulk-btn-{delete,restore,danger}
  *   filter-toggle.blade.php     .tssg-filter-toggle-container wrapping
  *                               #tssg-filter-toggle + #tssg-filter-clear
@@ -42,6 +47,38 @@ jQuery(document).ready(function ($) {
     const $filterCount       = $('.filter-count');
     const $filterClose       = $('.tssg-filter-close-btn');
     const $filterHeaderClear = $('.tssg-filter-header-clear');
+
+    // The one checkbox that selects a row. A row may carry a switch or
+    // a tick of its own, which counts for nothing here and must not be
+    // flipped by select all or a cleared selection.
+    const SELECT_BOX = '.check-column input[type="checkbox"]';
+
+    // A page's own choice of what it shows (x-tssg.show-select, a tax
+    // or fiscal year) is a GET form: a pick reloads the page on it.
+    // The field drawn alone inside a toolbar's form (the report
+    // toolbar's period) is that toolbar's to submit.
+    $(document).on('change', 'form.tssg-show-select select', function () {
+        $(this).closest('form').trigger('submit');
+    });
+
+    // A list-type page whose active tab draws no table (the Accounting
+    // page's chart and periods tabs, three of the Taxes page's, the
+    // Reports page) has no list here to drive. Its nav row is a strip
+    // all the same: the active tab is brought into view and the fade
+    // kept true first. A filter panel on such a page still opens, on a
+    // phone as its sheet; what a filter's change does is the page's
+    // own, so Clear empties the selects and fires one change for it.
+    if (!$table.length) {
+        bindStripFades();
+        if ($filterPanel.length) {
+            bindFilterPanel(function () {
+                $('.tssg-filter select').val('');
+                updateFilterCount();
+                $('.tssg-filter select').first().trigger('change');
+            });
+        }
+        return;
+    }
 
     // -- State
 
@@ -193,18 +230,26 @@ jQuery(document).ready(function ($) {
         return filters;
     }
 
+    /**
+     * A row fades in with no display of its own. The stylesheet says
+     * what a row is, a table row on a desktop and a card's grid on a
+     * phone (list.css, Cards on a phone), and an inline value would
+     * outrank it and take the card's padding and layout with it.
+     */
     function appendRows(data) {
         const $newContent = $(data.html);
         const $newRows    = $newContent.children('tr');
 
         $tbody.append($newRows);
-        $newRows.css('display', 'table-row').hide().fadeIn(600);
+        $newRows.hide().fadeIn(600);
+        markRows();
         updateResultsCount($tbody.find('tr[data-id]').length, data.totalItems);
     }
 
     function replaceRows(data) {
         const $newContent = $(data.html);
         $tbody.html($newContent.html());
+        markRows();
         const displayCount = Math.min(data.perPage, data.totalItems);
         updateResultsCount(displayCount, data.totalItems);
         revealEmptyAdd();
@@ -316,8 +361,9 @@ jQuery(document).ready(function ($) {
      * ViewTabs::isNarrowed() so server and client agree.
      */
     function hasNarrowingParams() {
+        // tab names which list a tabbed page shows; it narrows none.
         const ignored = [
-            'page', 'view_mode', 'paged',
+            'page', 'tab', 'view_mode', 'paged',
             'per_page', 'sort_by', 'sort_dir',
         ];
         const params = new URLSearchParams(window.location.search);
@@ -527,41 +573,77 @@ jQuery(document).ready(function ($) {
         $filterToggle.removeClass('active').attr('aria-expanded', 'false');
     }
 
-    $filterToggle.on('click', function () {
-        if ($filterPanel.is(':visible')) {
-            closeFilterPanel();
-        } else {
-            openFilterPanel();
-        }
-    });
+    // The panel's own controls: the toggle, the phone sheet, the
+    // close button, the two Clear buttons and the active count. Bound
+    // once, with what Clear does: a list refreshes its table, a page
+    // with no list hands the change to its own script.
+    function bindFilterPanel(onClear) {
+        $filterToggle.on('click', function () {
+            if ($filterPanel.is(':visible')) {
+                closeFilterPanel();
+            } else {
+                openFilterPanel();
+            }
+        });
 
-    // The toggle container counts as inside, or its own click would
-    // close what it just opened. On mobile this covers the backdrop
-    // too, which sits outside the panel.
-    // [data-filter-toggle-proxy] is any control elsewhere on the page
-    // that opens this panel by proxy. Without it the proxy's own click
-    // reaches this handler as an outside click and closes the panel it
-    // just opened, which reads as the backdrop flashing and vanishing.
-    // Both handlers sit on document, so stopPropagation at the proxy
-    // cannot solve it.
-    TSSGDom.dismissOnOutside({
-        within: [
-            '.tssg-filter-panel',
-            '.tssg-filter-toggle-container',
-            '[data-filter-toggle-proxy]',
-        ],
-        isOpen: function () { return $filterPanel.is(':visible'); },
-        close:  closeFilterPanel,
-    });
+        // The toggle container counts as inside, or its own click would
+        // close what it just opened. On mobile this covers the backdrop
+        // too, which sits outside the panel.
+        // [data-filter-toggle-proxy] is any control elsewhere on the page
+        // that opens this panel by proxy. Without it the proxy's own click
+        // reaches this handler as an outside click and closes the panel it
+        // just opened, which reads as the backdrop flashing and vanishing.
+        // Both handlers sit on document, so stopPropagation at the proxy
+        // cannot solve it.
+        TSSGDom.dismissOnOutside({
+            within: [
+                '.tssg-filter-panel',
+                '.tssg-filter-toggle-container',
+                '[data-filter-toggle-proxy]',
+            ],
+            isOpen: function () { return $filterPanel.is(':visible'); },
+            close:  closeFilterPanel,
+        });
 
-    $filterClose.on('click', closeFilterPanel);
-    $filterClear.on('click', clearAllFilters);
-    $filterHeaderClear.on('click', clearAllFilters);
-    $(document).on('change', '.tssg-filter select', updateFilterCount);
+        $filterClose.on('click', closeFilterPanel);
+        $filterClear.on('click', onClear);
+        $filterHeaderClear.on('click', onClear);
+        $(document).on('change', '.tssg-filter select', updateFilterCount);
 
-    updateFilterCount();
+        updateFilterCount();
+    }
+
+    bindFilterPanel(clearAllFilters);
 
     // -- Sorting
+
+    /**
+     * A heading that sorts is a stop for Tab and sorts on Enter or
+     * Space as a click does, and the sorted one says which way
+     * (aria-sort) to a reader who does not see its arrow.
+     */
+    function markSort() {
+        const by  = String($table.data('sort-by') || '');
+        const dir = $table.data('sort-dir') === 'ASC' ? 'ascending' : 'descending';
+
+        $table.find('th.sortable').each(function () {
+            const $th = $(this).attr('tabindex', '0');
+
+            if (String($th.data('sort-key')) === by) {
+                $th.attr('aria-sort', dir);
+            } else {
+                $th.removeAttr('aria-sort');
+            }
+        });
+    }
+
+    markSort();
+
+    $table.on('keydown', 'th.sortable', function (e) {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        $(this).trigger('click');
+    });
 
     $table.on('click', 'th.sortable', function () {
         const key = $(this).data('sort-key');
@@ -574,10 +656,11 @@ jQuery(document).ready(function ($) {
 
         $table.data('sort-by', key);
         $table.data('sort-dir', dir);
+        markSort();
 
         $table.find('.sort-arrow').remove();
         const arrow = dir === 'ASC' ? '↑' : '↓';
-        $(this).append('<span class="sort-arrow">' + arrow + '</span>');
+        $(this).append('<span class="sort-arrow" aria-hidden="true">' + arrow + '</span>');
 
         const params = new URLSearchParams(window.location.search);
         params.set('sort_by',  key);
@@ -591,13 +674,13 @@ jQuery(document).ready(function ($) {
     // -- Bulk actions
 
     function clearSelection() {
-        $tbody.find('input[type="checkbox"]').prop('checked', false);
+        $tbody.find(SELECT_BOX).prop('checked', false);
         $selectAll.prop('checked', false);
         $bulkBar.hide();
     }
 
     function updateBulkBar() {
-        const selected = $tbody.find('input[type="checkbox"]:checked').length;
+        const selected = $tbody.find(SELECT_BOX + ':checked').length;
         $countNumber.text(selected);
 
         if (selected > 0) {
@@ -610,13 +693,13 @@ jQuery(document).ready(function ($) {
     }
 
     function getSelectedIds() {
-        return $tbody.find('input[type="checkbox"]:checked')
+        return $tbody.find(SELECT_BOX + ':checked')
             .map(function () { return $(this).val(); })
             .get();
     }
 
     $selectAll.on('change', function () {
-        $tbody.find('input[type="checkbox"]').prop('checked', this.checked);
+        $tbody.find(SELECT_BOX).prop('checked', this.checked);
         updateBulkBar();
     });
 
@@ -624,7 +707,7 @@ jQuery(document).ready(function ($) {
         clearSelection();
     });
 
-    $tbody.on('change', 'input[type="checkbox"]', updateBulkBar);
+    $tbody.on('change', SELECT_BOX, updateBulkBar);
 
     // -- In-place refresh hook
     //
@@ -689,6 +772,25 @@ jQuery(document).ready(function ($) {
     // -- Row actions
 
     /**
+     * A row that opens a record is a stop for Tab, and Enter or Space
+     * on the row itself does what a click does. Rows arrive with each
+     * page and each search, so every batch is marked as it lands; a
+     * row with no edit URL (a receipt, whose number is its link) is
+     * left out.
+     */
+    function markRows() {
+        $tbody.find('tr.clickable-row[data-edit-url]').attr('tabindex', '0');
+    }
+
+    markRows();
+
+    $tbody.on('keydown', 'tr.clickable-row', function (e) {
+        if (e.target !== this || (e.key !== 'Enter' && e.key !== ' ')) return;
+        e.preventDefault();
+        $(this).trigger('click');
+    });
+
+    /**
      * Click a row to edit. While the bulk bar is visible (selection mode),
      * clicking a row toggles its checkbox instead, matching the Android
      * multi-select pattern.
@@ -700,7 +802,7 @@ jQuery(document).ready(function ($) {
         }
 
         if ($bulkBar.is(':visible')) {
-            const $checkbox = $(this).find('input[type="checkbox"]');
+            const $checkbox = $(this).find(SELECT_BOX);
             $checkbox.prop('checked', !$checkbox.prop('checked'));
             updateBulkBar();
             return;
@@ -776,15 +878,36 @@ jQuery(document).ready(function ($) {
 
     /**
      * Raise one alert summarizing rows the server failed or
-     * protected. Shared by applyMutationResult and the undo path.
+     * protected. Shared by applyMutationResult and the undo path. A
+     * record that refused to go comes back with its sentence under
+     * refusals (ListHandler::runMutation(), id to sentence), so the
+     * alert counts those apart ("2 couldn't be trashed") and quotes
+     * the first sentence, which says what to settle first; the rest
+     * of the failures keep the plain count. One record asked for and
+     * refused is its sentence alone, under a title that says what did
+     * not happen.
      */
     function reportSkips(data, requestedCount, verb) {
-        const failed  = Array.isArray(data.failedIds) ? data.failedIds.length : 0;
+        const refusals = data.refusals && typeof data.refusals === 'object'
+            ? Object.keys(data.refusals).map(id => String(data.refusals[id] || '')).filter(Boolean)
+            : [];
+        const failed  = Math.max(0, (Array.isArray(data.failedIds) ? data.failedIds.length : 0) - refusals.length);
         const skipped = parseInt(data.skipped, 10) || 0;
 
-        if (!failed && !skipped) return;
+        if (!failed && !skipped && !refusals.length) return;
+
+        if (requestedCount === 1 && refusals.length === 1 && !failed && !skipped) {
+            TSSGModal.alert({
+                title:   'Not ' + (verb || 'updated'),
+                message: refusals[0],
+            });
+            return;
+        }
 
         const parts = [];
+        if (refusals.length) {
+            parts.push(refusals.length + " couldn't be " + (verb || 'updated'));
+        }
         if (failed) {
             parts.push(failed + ' of ' + requestedCount
                 + ' could not be ' + (verb || 'updated'));
@@ -795,9 +918,14 @@ jQuery(document).ready(function ($) {
                 : ' items were protected and skipped'));
         }
 
+        let message = parts.join('. ') + '.';
+        if (refusals.length) {
+            message += ' ' + refusals[0];
+        }
+
         TSSGModal.alert({
             title:   'Some items were skipped',
-            message: parts.join('. ') + '.',
+            message: message,
         });
     }
 
@@ -904,6 +1032,7 @@ jQuery(document).ready(function ($) {
 
         var atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 1;
         $strip.toggleClass('is-scroll-end', atEnd);
+        $strip.toggleClass('is-scroll-more', !atEnd);
     }
 
     // Tab switching is a page reload, so a strip comes back at
@@ -947,8 +1076,19 @@ jQuery(document).ready(function ($) {
         });
     }
 
+    // A card list's head is a strip of the same kind on a phone
+    // (Select all and the sort chips), so it takes the same hint.
+    // So does the wrapper of a table that holds its first column and
+    // scrolls the rest (a report): a heading cut in half was the only
+    // sign that more columns wait to the right.
+    var STRIPS = '.tssg-scroll-strip, .tssg-list-table--cards thead tr';
+
+    function strips() {
+        return $(STRIPS).add($('.tssg-list-table--held').parent('.tssg-list-table-wrapper'));
+    }
+
     function bindStripFades() {
-        $('.tssg-scroll-strip').each(function () {
+        strips().each(function () {
             var $strip = $(this);
             $strip.on('scroll', function () { updateStripFade($strip); });
             centerStripActive($strip);
@@ -956,17 +1096,17 @@ jQuery(document).ready(function ($) {
         });
 
         bindNavPending();
-    }
 
-    let stripResizeTimer = null;
-    $(window).on('resize', function () {
-        window.clearTimeout(stripResizeTimer);
-        stripResizeTimer = window.setTimeout(function () {
-            $('.tssg-scroll-strip').each(function () {
-                updateStripFade($(this));
-            });
-        }, 150);
-    });
+        var resizeTimer = null;
+        $(window).on('resize', function () {
+            window.clearTimeout(resizeTimer);
+            resizeTimer = window.setTimeout(function () {
+                strips().each(function () {
+                    updateStripFade($(this));
+                });
+            }, 150);
+        });
+    }
 
     // -- Empty list
 

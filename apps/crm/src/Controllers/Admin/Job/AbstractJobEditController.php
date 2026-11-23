@@ -70,7 +70,7 @@ abstract class AbstractJobEditController extends AbstractEditController
         if ($model->proposal_id) {
             $proposalInvoices = Invoice::findByProposal($model->proposal_id);
             foreach ($proposalInvoices as $inv) {
-                if ($inv->isDeposit() && $inv->status !== Invoice::STATUS_PAID) {
+                if ($inv->isUnpaidDeposit()) {
                     $unpaidDeposit = $inv;
                     break;
                 }

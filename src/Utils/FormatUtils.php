@@ -126,7 +126,7 @@ final class FormatUtils
     public static function separators(?string $format = null): array
     {
         $key = $format
-            ?: Settings::string(SettingKeys::NUMBER_FORMAT, self::NUMBER_FORMAT_DEFAULT);
+            ?: Settings::kept(SettingKeys::NUMBER_FORMAT, self::NUMBER_FORMAT_DEFAULT);
 
         return self::NUMBER_FORMATS[$key]
             ?? self::NUMBER_FORMATS[self::NUMBER_FORMAT_DEFAULT];
@@ -157,7 +157,7 @@ final class FormatUtils
     public static function currencyPosition(?string $position = null): string
     {
         $key = $position
-            ?: Settings::string(SettingKeys::CURRENCY_POSITION, self::POSITION_DEFAULT);
+            ?: Settings::kept(SettingKeys::CURRENCY_POSITION, self::POSITION_DEFAULT);
 
         return in_array($key, self::POSITIONS, true) ? $key : self::POSITION_DEFAULT;
     }
@@ -287,7 +287,7 @@ final class FormatUtils
         $value = (float) ($amount ?? 0);
         $code  = strtoupper(
             $currencyCode
-                ?: Settings::string(SettingKeys::DEFAULT_CURRENCY, 'USD')
+                ?: Settings::kept(SettingKeys::DEFAULT_CURRENCY, 'USD')
         );
 
         $decimals = in_array($code, self::ZERO_DECIMAL, true) ? 0 : 2;
@@ -314,7 +314,7 @@ final class FormatUtils
     public static function currencySymbol(?string $code = null): string
     {
         $code = strtoupper(
-            $code ?: Settings::string(SettingKeys::DEFAULT_CURRENCY, 'USD')
+            $code ?: Settings::kept(SettingKeys::DEFAULT_CURRENCY, 'USD')
         );
 
         return self::SYMBOLS[$code] ?? ($code . ' ');

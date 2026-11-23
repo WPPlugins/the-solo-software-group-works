@@ -68,6 +68,27 @@ class FileRepository extends AbstractRepository
     }
 
     /**
+     * Whether another files row names the same WordPress attachment,
+     * in the trash or out of it, since a trashed row can come back.
+     * What File asks before it destroys an attachment.
+     */
+    public function sharesAttachment(int $attachmentId, int $exceptId): bool
+    {
+        if ($attachmentId <= 0) {
+            return false;
+        }
+
+        $count = (int) $this->db->get_var($this->db->prepare(
+            'SELECT COUNT(*) FROM %i WHERE attachment_id = %d AND id <> %d',
+            $this->table,
+            $attachmentId,
+            $exceptId
+        ));
+
+        return $count > 0;
+    }
+
+    /**
      * Count files grouped by owner ID for a given type.
      * Returns [owner_id => count] for batch display.
      * GROUP BY requires raw SQL.

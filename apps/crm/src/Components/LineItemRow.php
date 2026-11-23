@@ -8,6 +8,10 @@ defined('ABSPATH') || exit;
 
 use TSSG\Works\Vendor\Illuminate\View\Component;
 use TSSG\Works\Crm\Model\AbstractLineItem;
+use TSSG\Works\Crm\Model\InvoiceLineItem;
+use TSSG\Works\Crm\Model\Item;
+use TSSG\Works\Crm\Service\DocumentTax;
+use TSSG\Works\Crm\Service\ItemPicker;
 use TSSG\Works\Utils\FormatUtils;
 
 /**
@@ -23,6 +27,22 @@ use TSSG\Works\Utils\FormatUtils;
  * marker chrome. roleViewData() centralizes that mapping so the
  * add-row handler renders an identical row without the component.
  * A null role yields the plain editable row used everywhere else.
+ *
+ * A financial line carries the taxable switch while tax is on
+ * (CRM_V2.md, section 11). taxViewData() answers whether the row
+ * shows it and, for a tax-exempt client's document, the sentence
+ * the disabled switch reads, for the component and the add-row
+ * handlers alike.
+ *
+ * An invoice's Previous Balance line states another invoice's unpaid
+ * balance (InvoiceCarryForward), so its amount, quantity and rate are
+ * read-only and the sentence under the amount says which invoice it
+ * follows; its wording and its taxable switch stay open.
+ *
+ * A typed line carries the Item field above its title (CRM_V2.md,
+ * section 12): itemViewData() answers whether the row draws it, the
+ * item it shows chosen and whether the field is closed, for the
+ * component and the handlers' own renders alike.
  */
 class LineItemRow extends Component
 {
@@ -46,6 +66,18 @@ class LineItemRow extends Component
     public string $roleRemoveLabel;
     public string $roleRemoveIcon;
     public string $roleRemoveTargetRole;
+
+    public bool $showTaxable;
+    public string $taxExemptNote;
+    public bool $amountLocked;
+    public string $amountLockNote;
+
+    public bool $showItemField;
+    public array $itemOptions;
+    public bool $itemFieldClosed;
+
+    /** @var array<string, string> the exemption sentence per document, read once per request */
+    private static array $exemptNotes = [];
 
     public function __construct(
         object  $item,
@@ -101,6 +133,67 @@ class LineItemRow extends Component
         $this->roleRemoveLabel      = $role['roleRemoveLabel'];
         $this->roleRemoveIcon       = $role['roleRemoveIcon'];
         $this->roleRemoveTargetRole = $role['roleRemoveTargetRole'];
+
+        $tax = $showFinancials ? self::taxViewData($item) : ['showTaxable' => false, 'taxExemptNote' => ''];
+        $this->showTaxable   = $tax['showTaxable'];
+        $this->taxExemptNote = $tax['taxExemptNote'];
+
+        $this->amountLockNote = $item instanceof InvoiceLineItem ? $item->carriedNote() : '';
+        $this->amountLocked   = $this->amountLockNote !== '';
+
+        $picked = self::itemViewData($item);
+        $this->showItemField   = $picked['showItemField'];
+        $this->itemOptions     = $picked['itemOptions'];
+        $this->itemFieldClosed = $picked['itemFieldClosed'];
+    }
+
+    /**
+     * The Item field of a row: drawn on a line somebody typed, with
+     * the item the line names as its one option (the rest arrive by
+     * search), and closed where the line takes no item. A trashed
+     * item still shows by name, since the line still names it. The
+     * option is the item's name alone: the search lists each item
+     * with its rate so two of like names read apart, but a line is a
+     * copy that may bill at another rate, and the catalog's beside
+     * it would read as the line's.
+     *
+     * @return array{showItemField: bool, itemOptions: array<int, string>, itemFieldClosed: bool}
+     */
+    public static function itemViewData(object $item): array
+    {
+        if (!$item instanceof AbstractLineItem || $item->lineKind() !== AbstractLineItem::KIND_TEXT) {
+            return ['showItemField' => false, 'itemOptions' => [], 'itemFieldClosed' => true];
+        }
+
+        $itemId  = (int) ($item->library_item_id ?? 0);
+        $picked  = $itemId > 0 ? Item::findAny($itemId) : null;
+
+        return [
+            'showItemField'   => true,
+            'itemOptions'     => $picked instanceof Item ? [$itemId => $picked->displayTitle()] : [],
+            'itemFieldClosed' => ItemPicker::refusal($item) !== null,
+        ];
+    }
+
+    /**
+     * Whether a row shows the taxable switch, and the sentence that
+     * explains a disabled one ("Maria Chen is tax exempt."). Only a
+     * financial line item has the switch, and only while tax is on.
+     * The document's client is read once per document, not per row.
+     *
+     * @return array{showTaxable: bool, taxExemptNote: string}
+     */
+    public static function taxViewData(object $item): array
+    {
+        if (!$item instanceof AbstractLineItem || !DocumentTax::isEnabled()) {
+            return ['showTaxable' => false, 'taxExemptNote' => ''];
+        }
+
+        $document = get_class($item) . ':' . (int) ($item->invoice_id ?? $item->proposal_id ?? 0);
+
+        self::$exemptNotes[$document] ??= (string) DocumentTax::exemptNote($item->documentClientId());
+
+        return ['showTaxable' => true, 'taxExemptNote' => self::$exemptNotes[$document]];
     }
 
     /**

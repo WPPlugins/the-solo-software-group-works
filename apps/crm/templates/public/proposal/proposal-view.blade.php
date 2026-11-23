@@ -82,6 +82,7 @@
                            class="pv-optional-check"
                            data-item-id="{{ $row['id'] }}"
                            data-amount="{{ $row['amount'] }}"
+                           data-taxable="{{ $row['taxable'] ? '1' : '0' }}"
                            {{ $row['clientSelected'] ? 'checked' : '' }}>
                     <div class="pv-optional-title">
                         {{ $row['title'] }}
@@ -119,12 +120,23 @@
             <form method="POST" id="pv-accept-form">
                 {{ $nonceField }}
                 <input type="hidden" name="proposal_action" value="accept">
+                @if(!empty($optionalRows))
+                    {{-- Says the page offered optional items, so none ticked posts an empty choice --}}
+                    <input type="hidden" name="has_optionals" value="1">
+                @endif
                 <div id="pv-selected-items-inputs"></div>
 
-                {{-- Scrollable terms --}}
+                {{-- Scrollable terms. Accept waits until the box is read
+                     to its end, and not every browser lets a keyboard
+                     into a scrolling box by itself, so the box is a stop
+                     for Tab where the arrow keys scroll it. --}}
                 @if(!empty($terms))
-                    <label class="pv-sig-label">Terms &amp; Conditions</label>
-                    <div class="pv-terms-scroll" id="pv-terms-scroll">
+                    <label class="pv-sig-label" id="pv-terms-label">Terms &amp; Conditions</label>
+                    <div class="pv-terms-scroll"
+                         id="pv-terms-scroll"
+                         role="region"
+                         tabindex="0"
+                         aria-labelledby="pv-terms-label">
                         {!! nl2br(esc_html($terms)) !!}
                     </div>
                     <p class="pv-terms-hint" id="pv-terms-hint">
@@ -141,7 +153,7 @@
 
                 {{-- Signature --}}
                 <div class="pv-sig-field">
-                    <label class="pv-sig-label">Your Signature (type your full name)</label>
+                    <label class="pv-sig-label" for="pv-signature">Your Signature (type your full name)</label>
                     <input type="text"
                            class="pv-sig-input"
                            name="client_signature"
@@ -170,14 +182,18 @@
                 @includeIf('public.partials.sms-consent-slot', ['bundled' => true])
 
                 {{-- Buttons --}}
-                <div class="pv-btn-row">
+                <div class="tssg-btn-row">
                     <button type="submit"
                             class="pv-btn pv-btn-accept"
                             id="pv-accept-btn"
                             {{ !empty($terms) ? 'disabled' : '' }}>
                         {{ $acceptLabel }}
                     </button>
-                    <button type="button" class="pv-btn pv-btn-reject" id="pv-show-reject">
+                    <button type="button"
+                            class="pv-btn pv-btn-reject"
+                            id="pv-show-reject"
+                            aria-expanded="false"
+                            aria-controls="pv-reject-form">
                         Decline
                     </button>
                 </div>
@@ -188,8 +204,9 @@
                 <form method="POST">
                     {{ $nonceField }}
                     <input type="hidden" name="proposal_action" value="reject">
-                    <label class="pv-sig-label">Reason for declining (optional)</label>
+                    <label class="pv-sig-label" for="pv-reject-reason">Reason for declining (optional)</label>
                     <textarea class="pv-reject-textarea"
+                              id="pv-reject-reason"
                               name="reject_reason"
                               placeholder="Help us understand your decision..."></textarea>
                     <button type="submit" class="pv-btn pv-btn-confirm-reject">
@@ -197,6 +214,12 @@
                     </button>
                 </form>
             </div>
+        </div>
+
+    {{-- A change order another one overtook: no Accept, and the reason --}}
+    @elseif($proposal->requiresSignature() && $proposal->isOvertaken() && in_array($proposal->status, ['sent', 'viewed'], true))
+        <div class="pv-actions" id="pv-actions">
+            <p class="pv-deposit-hint">This change order was written before another one was accepted, so it can no longer be accepted. Ask for a new one.</p>
         </div>
 
     {{-- Estimate CTA --}}

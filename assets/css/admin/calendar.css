@@ -135,6 +135,8 @@ html:has(.tssg-calendar--page) {
 }
 
 .tssg-calendar-nav__step {
+    --tssg-shape: 50%;
+    --tssg-fg: var(--navy);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -142,8 +144,9 @@ html:has(.tssg-calendar--page) {
     width: 44px;
     height: 44px;
     border: 1.5px solid var(--smoke);
-    border-radius: 50%;
+    border-radius: var(--tssg-shape);
     background: var(--white);
+    color: var(--tssg-fg);
     font-size: 26px;
     line-height: 1;
     text-decoration: none;
@@ -155,14 +158,6 @@ html:has(.tssg-calendar--page) {
 
 .tssg-calendar-nav__step span {
     margin-top: -3px;
-}
-
-.tssg-wrap a.tssg-calendar-nav__step,
-.tssg-wrap a.tssg-calendar-nav__step:visited,
-.tssg-wrap a.tssg-calendar-nav__step:hover,
-.tssg-wrap a.tssg-calendar-nav__step:focus {
-    color: var(--navy);
-    text-decoration: none;
 }
 
 @media (hover: hover) {
@@ -182,6 +177,8 @@ html:has(.tssg-calendar--page) {
 
 .tssg-calendar-nav__today,
 .tssg-calendar-nav__show {
+    --tssg-shape: var(--radius-pill);
+    --tssg-fg: var(--navy);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -190,8 +187,9 @@ html:has(.tssg-calendar--page) {
     min-height: 44px;
     padding: 0 14px;
     border: 1.5px solid var(--smoke);
-    border-radius: var(--radius-pill);
+    border-radius: var(--tssg-shape);
     background: var(--white);
+    color: var(--tssg-fg);
     font: inherit;
     font-size: 13px;
     font-weight: 500;
@@ -204,23 +202,12 @@ html:has(.tssg-calendar--page) {
     transition: background var(--t-base), border-color var(--t-base), color var(--t-base);
 }
 
-.tssg-calendar-nav__show {
-    color: var(--navy);
-}
-
 /* A content layer is off ("Show · 1 off"): marked in gold, so a
    blank calendar has its reason in sight. */
 .tssg-calendar-nav__show.has-hidden {
+    --tssg-fg: var(--gold-text);
     border-color: var(--gold);
-    color: var(--gold-text);
-}
-
-.tssg-wrap a.tssg-calendar-nav__today,
-.tssg-wrap a.tssg-calendar-nav__today:visited,
-.tssg-wrap a.tssg-calendar-nav__today:hover,
-.tssg-wrap a.tssg-calendar-nav__today:focus {
-    color: var(--navy);
-    text-decoration: none;
+    color: var(--tssg-fg);
 }
 
 /* Hover fills only where a pointer hovers: a phone keeps :hover on
@@ -232,21 +219,6 @@ html:has(.tssg-calendar--page) {
         background: var(--fog);
         border-color: var(--text-faint);
     }
-}
-
-/* The steps and Today are links, and WordPress core's link focus
-   carries its own radius; their shape is pinned in every state so a
-   tap never squares them. */
-.tssg-wrap a.tssg-calendar-nav__step:focus,
-.tssg-wrap a.tssg-calendar-nav__step:focus-visible,
-.tssg-wrap a.tssg-calendar-nav__step:active {
-    border-radius: 50%;
-}
-
-.tssg-wrap a.tssg-calendar-nav__today:focus,
-.tssg-wrap a.tssg-calendar-nav__today:focus-visible,
-.tssg-wrap a.tssg-calendar-nav__today:active {
-    border-radius: var(--radius-pill);
 }
 
 /* A small chevron that turns over while the menu is open. */
@@ -262,9 +234,10 @@ html:has(.tssg-calendar--page) {
 }
 
 .tssg-calendar-nav__show[aria-expanded="true"] {
+    --tssg-fg: var(--white);
     background: var(--navy);
     border-color: var(--navy);
-    color: var(--white);
+    color: var(--tssg-fg);
 }
 
 .tssg-calendar-nav__show[aria-expanded="true"]::after {
@@ -1101,6 +1074,7 @@ a.tssg-calendar-add-menu__item:visited {
     justify-content: space-between;
     min-height: 44px;
     padding: 0 14px;
+    border-radius: var(--radius);
     font-size: 13px;
     font-weight: 600;
     color: var(--navy);
@@ -1131,7 +1105,6 @@ a.tssg-calendar-add-menu__item:visited {
 .tssg-calendar-agenda__hour-label:focus-visible {
     outline: 2px solid var(--navy-mid);
     outline-offset: -2px;
-    border-radius: var(--radius);
 }
 
 .tssg-calendar-agenda__hour > .tssg-calendar-agenda__list {
@@ -1411,6 +1384,8 @@ a.tssg-calendar-add-menu__item:visited {
 }
 
 .tssg-calendar-week__day {
+    --tssg-shape: var(--radius-pill);
+    --tssg-fg: var(--navy);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -1421,8 +1396,9 @@ a.tssg-calendar-add-menu__item:visited {
     margin: 0;
     padding: 8px 0;
     border: 1.5px solid transparent;
-    border-radius: var(--radius-pill);
+    border-radius: var(--tssg-shape);
     background: var(--fog);
+    color: var(--tssg-fg);
     font: inherit;
     line-height: 1;
     text-decoration: none;
@@ -1431,20 +1407,6 @@ a.tssg-calendar-add-menu__item:visited {
     touch-action: manipulation;
     cursor: pointer;
     transition: background var(--t-base), border-color var(--t-base);
-}
-
-.tssg-wrap a.tssg-calendar-week__day,
-.tssg-wrap a.tssg-calendar-week__day:visited,
-.tssg-wrap a.tssg-calendar-week__day:hover,
-.tssg-wrap a.tssg-calendar-week__day:focus {
-    color: var(--navy);
-    text-decoration: none;
-}
-
-.tssg-wrap a.tssg-calendar-week__day:focus,
-.tssg-wrap a.tssg-calendar-week__day:focus-visible,
-.tssg-wrap a.tssg-calendar-week__day:active {
-    border-radius: var(--radius-pill);
 }
 
 @media (hover: hover) {
@@ -2231,39 +2193,33 @@ a.tssg-calendar-add-menu__item:visited {
 /* The actions stay at the foot of the panel while it scrolls, so the
    log button is in reach however long the sheet. The footer spans
    the panel's padding and takes over its bottom padding, so it meets
-   the panel's edge and keeps clear of a phone's home bar. */
+   the panel's edge and keeps clear of a phone's home bar. Its buttons
+   stand in core's button row, one width and centered, with the note
+   under them (COMPONENTS.md, A row of buttons). */
 .tssg-calendar-detail__actions {
     position: sticky;
     bottom: calc(-20px - env(safe-area-inset-bottom, 0px));
     z-index: 1;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
     margin: 16px -18px calc(-20px - env(safe-area-inset-bottom, 0px));
     padding: 12px 18px calc(14px + env(safe-area-inset-bottom, 0px));
     border-top: 1px solid var(--smoke);
     background: var(--white);
 }
 
+.tssg-calendar-detail__actions > .tssg-btn-row {
+    margin-top: 0;
+}
+
 .tssg-calendar-detail__actions .tssg-btn {
-    flex: 1 1 auto;
     min-height: 44px;
     font-size: 14px;
 }
 
-.tssg-calendar-detail__note {
-    flex: 1 1 100%;
-    font-size: 13px;
-    color: var(--text-muted);
-}
-
 /* A refused Create log says why inside the footer, under the button. */
 .tssg-calendar-detail__actions .tssg-calendar-sheet__error {
-    flex: 1 1 100%;
-    margin: 0;
+    margin: 8px 0 0;
     font-size: 13px;
-    text-align: left;
+    text-align: center;
 }
 
 /* ============================================================================
@@ -2581,12 +2537,10 @@ a.tssg-calendar-add-menu__item:visited {
         margin: 18px 0 18px;
     }
 
-    .tssg-calendar-week__day,
-    .tssg-wrap a.tssg-calendar-week__day:focus,
-    .tssg-wrap a.tssg-calendar-week__day:focus-visible,
-    .tssg-wrap a.tssg-calendar-week__day:active {
+    .tssg-calendar-week__day {
+        --tssg-shape: var(--radius-lg);
         min-height: 72px;
-        border-radius: var(--radius-lg);
+        border-radius: var(--tssg-shape);
     }
 
     .tssg-calendar-week__number {
@@ -2946,7 +2900,6 @@ a.tssg-calendar-add-menu__item:visited {
     }
 
     .tssg-calendar-detail__actions .tssg-btn {
-        flex: 0 0 auto;
         min-height: 40px;
     }
 }

@@ -7,7 +7,9 @@
      data-contact-id="{{ $contact->id }}"
      data-is-primary="{{ $isPrimary ? '1' : '0' }}">
 
-    {{-- Header --}}
+    {{-- Header. A click anywhere but its buttons opens or folds the
+         block; from a keyboard the label is that control, and says
+         whether the block is open (contact-block.js). --}}
     <div class="contact-block__header" data-toggle="{{ $blockId }}-body">
 
         <div class="contact-block__header-left">
@@ -22,7 +24,11 @@
                   aria-hidden="true">
                 <span class="dashicons dashicons-arrow-right-alt2"></span>
             </span>
-            <span class="contact-block__label">{{ $label }}</span>
+            <span class="contact-block__label"
+                  role="button"
+                  tabindex="0"
+                  aria-expanded="{{ $collapsed ? 'false' : 'true' }}"
+                  aria-controls="{{ $blockId }}-body">{{ $label }}</span>
         </div>
 
         <div class="contact-block__header-right">

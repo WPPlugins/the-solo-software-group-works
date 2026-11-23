@@ -8,6 +8,7 @@ defined('ABSPATH') || exit;
 
 use TSSG\Works\AI\AbilityRegistrar;
 use TSSG\Works\Events\Events;
+use TSSG\Works\Privacy\PrivacyTools;
 use TSSG\Works\Utils\UploadProtection;
 
 /**
@@ -53,6 +54,7 @@ final class TSSGWorks
         LoginBranding::register();
         UploadProtection::register();
         RewriteManager::register();
+        NetworkInstaller::register();
         AdminMenu::register();
         PluginActionLinks::register();
         Enqueue::register();
@@ -68,6 +70,7 @@ final class TSSGWorks
 
         PublicRoutes::register();
         Shortcodes::register();
+        PrivacyTools::register();
     }
 
     public static function instance(): self

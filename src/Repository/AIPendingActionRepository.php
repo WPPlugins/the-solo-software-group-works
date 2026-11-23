@@ -42,6 +42,11 @@ final class AIPendingActionRepository extends AbstractRepository
     /** Resolve a pending action by its confirm token, or null. */
     public function byToken(string $token): ?AIPendingAction
     {
+        // An empty token is nobody's; '' would read as "is null".
+        if ($token === '') {
+            return null;
+        }
+
         $query = $this->query()
             ->filter('confirm_token', $token)
             ->limit(1);

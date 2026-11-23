@@ -9,6 +9,7 @@ defined('ABSPATH') || exit;
 use TSSG\Works\Bootstrap\Access;
 use TSSG\Works\Bootstrap\RoleInstaller;
 use TSSG\Works\Bootstrap\UpgradeRunner;
+use TSSG\Works\Database\Transaction;
 use TSSG\Works\Utils\Lock;
 use TSSG\Works\Utils\Response;
 
@@ -26,6 +27,11 @@ use TSSG\Works\Utils\Response;
  * disconnect) lives in onShutdown, the path that needs it. tick()
  * stays pure so the cron endpoint can call it synchronously and
  * report a count.
+ *
+ * Where the host cannot close the response (mod_php, CGI), a tick is
+ * time somebody's page or save spends waiting, so such a request
+ * leaves it to one nobody watches and carries a tick only when none
+ * has run for HELD_TICK_MIN (throttle()).
  *
  * A tick never raises PHP's time limit. It runs against a wall-clock
  * budget under the default 30 seconds and stops starting tasks once
@@ -47,6 +53,14 @@ final class SchedulerRunner
 {
     /** Minimum seconds between opportunistic (traffic) ticks. */
     private const TICK_MIN = 60;
+
+    /**
+     * The same minimum for a request somebody is waiting on, where
+     * the host cannot close the response before the tick. Longer
+     * than the gap of a five-minute cron, so a page or a save carries
+     * a tick only when nothing else has.
+     */
+    private const HELD_TICK_MIN = 360;
 
     private const LOCK_NAME = 'tssg_works_tick';
 
@@ -128,9 +142,21 @@ final class SchedulerRunner
             return;
         }
 
+        // A request that died inside Transaction::run() (a fatal error,
+        // the host's time limit) reaches shutdown with its transaction
+        // still open on the connection, and closing the connection rolls
+        // it back. A tick run here would write inside it: its marks
+        // would vanish with the rest while what it sent stayed sent, and
+        // the next tick would send again. The next request carries the
+        // tick instead (security pass 5, R4 P15).
+        if (Transaction::isOpen()) {
+            self::oweForcedTasks();
+            return;
+        }
+
         // Owed work lifts the throttle, so the first request after a
         // skipped send-now delivers it.
-        if (!self::$force && self::owedTasks() === [] && (time() - Scheduler::lastTick()) < self::TICK_MIN) {
+        if (!self::$force && self::owedTasks() === [] && (time() - Scheduler::lastTick()) < self::throttle()) {
             return;
         }
 
@@ -140,6 +166,38 @@ final class SchedulerRunner
         Response::finish();
 
         self::tick(self::TICK_BUDGET);
+    }
+
+    /**
+     * Seconds the last tick must be old before this request carries
+     * the next one. TICK_MIN wherever the response closes first
+     * (Response::canFinish()). Where it cannot, the tick's work is
+     * time the person's page or save spends waiting, so the request
+     * leaves the tick to one nobody watches (unwatched()), which
+     * keeps the one-minute pace while an admin screen is open, and
+     * carries one itself once none has run for HELD_TICK_MIN: a site
+     * with visitors, no admin screen open and no cron on the run
+     * URL, the case the opportunistic tick exists for.
+     */
+    private static function throttle(): int
+    {
+        return Response::canFinish() || self::unwatched()
+            ? self::TICK_MIN
+            : self::HELD_TICK_MIN;
+    }
+
+    /**
+     * Whether nobody is waiting on this request's answer: WordPress's
+     * heartbeat, which every open admin screen sends about once a
+     * minute and reads in the background, and WordPress's own cron
+     * request. Asked at shutdown, when the heartbeat's action has
+     * fired, so no request input is read to tell.
+     */
+    private static function unwatched(): bool
+    {
+        return wp_doing_cron()
+            || did_action('wp_ajax_heartbeat') > 0
+            || did_action('wp_ajax_nopriv_heartbeat') > 0;
     }
 
     /**

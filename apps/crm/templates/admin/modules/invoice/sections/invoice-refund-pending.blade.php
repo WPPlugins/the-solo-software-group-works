@@ -32,7 +32,7 @@
                     Reason: "{{ $row['payment']->shortReason(100) }}"
                 @endif
             </p>
-            <div class="tssg-refund-pending-actions">
+            <div class="tssg-btn-row tssg-refund-pending-actions">
                 <button type="button"
                         class="tssg-btn-primary tssg-approve-refund-btn"
                         data-payment-id="{{ $row['payment']->id }}"

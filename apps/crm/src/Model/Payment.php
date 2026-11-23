@@ -177,4 +177,20 @@ class Payment extends AbstractModel
     {
         return PaymentRepository::class;
     }
+
+    /**
+     * A payment or a refund is money that moved, so its row is never
+     * deleted: a payment is undone by a refund, a refund by nothing.
+     * The invoice's sums read the row whether or not it is in the trash,
+     * while the reports and Books' reader leave a trashed row out, so a
+     * row trashed by request left the invoice paid by money the books no
+     * longer showed, and the daily cleanup then deleted it for good.
+     * The list handler takes its class from the request, so the rule
+     * is said here, where that handler asks before a trash or a
+     * permanent delete.
+     */
+    public function deleteRefusal(): ?string
+    {
+        return 'A payment is never deleted. Refund it instead.';
+    }
 }

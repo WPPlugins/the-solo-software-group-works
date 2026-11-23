@@ -7,6 +7,7 @@ namespace TSSG\Works\Crm\ImportExport\Presets;
 defined('ABSPATH') || exit;
 
 use TSSG\Works\Crm\Model\Invoice;
+use TSSG\Works\Utils\CalculationUtils;
 
 /**
  * One accounting export target per subclass.
@@ -130,6 +131,36 @@ abstract class InvoiceExportPreset
     protected function yesNo(mixed $value): string
     {
         return ((int) $value) === 1 ? 'Yes' : 'No';
+    }
+
+    /**
+     * A tax rate as a file carries it: two decimals as before, and
+     * up to four where the rate has them, so 9 reads 9.00 and 8.375
+     * reads 8.375.
+     */
+    protected function percent(mixed $value): string
+    {
+        return (string) preg_replace('/(\.\d{2}\d*?)0+$/', '$1', CalculationUtils::percentString($value));
+    }
+
+    /**
+     * The invoice's sales tax as the sum of what its lines were
+     * charged (CRM_V2.md, section 11), which is the invoice's own
+     * tax amount: the total a file states does not move, so a ledger
+     * that imports it counts the tax once. An invoice whose lines
+     * carry none yet (not written since the upgrade) answers its
+     * stored amount.
+     *
+     * @param iterable<object> $items the invoice's line items
+     */
+    protected function salesTax(Invoice $invoice, iterable $items): float
+    {
+        $sum = 0.0;
+        foreach ($items as $item) {
+            $sum += (float) ($item->tax_amount ?? 0);
+        }
+
+        return $sum > 0 ? round($sum, 2) : (float) ($invoice->tax_amount ?? 0);
     }
 
     /**

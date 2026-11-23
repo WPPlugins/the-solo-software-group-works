@@ -11,6 +11,7 @@
         promo-context="admin"
         :amount-refunded="$amountRefunded ?? 0.0"
         :reopening-refunds="$reopeningRefunds ?? 0.0"
+        :credit-on-account="$creditOnAccount ?? []"
         :applied-credits="$appliedCredits ?? []"
     />
 </x-tssg.section>

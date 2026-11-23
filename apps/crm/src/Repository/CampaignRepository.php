@@ -140,22 +140,19 @@ final class CampaignRepository extends AbstractRepository
     }
 
     /**
-     * Apply every filter except status (handled separately).
+     * Apply every filter except status (handled separately). Each
+     * goes in under the collection's own key: a date window is two
+     * filters on one column, and handed over by name the second
+     * replaced the first, so the window lost its start.
      */
     private function applyNonStatusFilters(
         QueryBuilder $query,
         FilterCollection $filters
     ): void {
-        foreach ($filters->all() as $filter) {
-            if ($filter->getName() === 'status') {
-                continue;
-            }
-            $query->filter(
-                $filter->getName(),
-                $filter->getValue(),
-                $filter->getOperator()
-            );
-        }
+        $rest = clone $filters;
+        $rest->remove('status');
+
+        $query->filters($rest);
     }
 
     /**

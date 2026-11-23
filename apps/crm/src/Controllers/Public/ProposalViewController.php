@@ -18,6 +18,7 @@ use TSSG\Works\Crm\Model\Contact;
 use TSSG\Works\Model\File;
 use TSSG\Works\Crm\Model\Invoice;
 use TSSG\Works\Crm\Repository\ProposalLineItemRepository;
+use TSSG\Works\Crm\Service\DocumentTax;
 use TSSG\Works\Crm\Service\PromoCodeService;
 use TSSG\Works\Crm\Service\ProposalService;
 use TSSG\Works\Crm\Service\StripeService;
@@ -122,6 +123,7 @@ final class ProposalViewController extends AbstractPublicController
             'proposal_action'  => 'key',
             'client_signature' => 'text',
             'selected_items'   => 'ids',
+            'has_optionals'    => 'bool',
             'sms_consent'      => 'bool',
             'reject_reason'    => 'textarea',
         ]);
@@ -153,7 +155,12 @@ final class ProposalViewController extends AbstractPublicController
         }
 
         if (!$proposal->canAccept()) {
-            self::renderProposalPage($proposal, 'This proposal can no longer be accepted.');
+            self::renderProposalPage(
+                $proposal,
+                $proposal->isOvertaken()
+                    ? 'This change order was written before another one was accepted. Ask for a new one.'
+                    : 'This proposal can no longer be accepted.'
+            );
             return;
         }
 
@@ -182,7 +189,14 @@ final class ProposalViewController extends AbstractPublicController
             ];
         }
 
-        self::updateOptionalSelections($proposal, $input['selected_items']);
+        // A page that offered optional items and posted none ticked is
+        // a choice of none: the absent list read as "the form had no
+        // options", and the client who unticked every one was accepted
+        // with all of them (security pass 5, R7 C3).
+        self::updateOptionalSelections(
+            $proposal,
+            $input['selected_items'] ?? ($input['has_optionals'] ? [] : null)
+        );
 
         // The consent box rides in this POST rather than its own
         // request, so one deliberate act produces one evidence
@@ -191,8 +205,20 @@ final class ProposalViewController extends AbstractPublicController
         // finalized because finalize can redirect to Stripe.
         self::recordBundledSmsConsent($proposal, (bool) $input['sms_consent']);
 
-        $result   = ProposalService::finalizeAcceptance($proposal, $signatureData);
+        try {
+            $result = ProposalService::finalizeAcceptance($proposal, $signatureData);
+        } catch (\RuntimeException $e) {
+            self::renderProposalPage($proposal, $e->getMessage());
+            return;
+        }
         $proposal = $result['proposal'];
+
+        // A second press that found the proposal accepted raised
+        // nothing and logs nothing; it shows the accepted page.
+        if (!empty($result['already'])) {
+            self::renderAcceptanceResponse($result);
+            return;
+        }
 
         $client     = self::resolveClient($proposal->client_id);
         $ref        = $proposal->reference_number ?? $proposal->id;
@@ -293,38 +319,21 @@ final class ProposalViewController extends AbstractPublicController
         if (Access::isStaff()) {
             self::renderProposalPage(
                 $proposal,
-                'Proposals must be declined by the client. '
-                . 'Share the public link with your client to collect their response.'
+                'This page takes the client\'s own answer. To record one the client gave you, '
+                . 'use Mark as Declined on the proposal\'s page in the admin.'
             );
             return;
         }
 
-        if (!$proposal->canReject()) {
-            self::renderProposalPage($proposal, 'This proposal can no longer be declined.');
+        // The record of the answer is ProposalService::decline(), the
+        // one path staff's Mark as Declined takes too.
+        $declined = ProposalService::decline($proposal, $reason, true);
+        if (!$declined['success']) {
+            self::renderProposalPage($proposal, $declined['message']);
             return;
         }
 
-        $proposal->status        = AbstractProposal::STATUS_REJECTED;
-        $proposal->rejected_at   = current_time('mysql');
-        $proposal->reject_reason = $reason ?: null;
-        $proposal->save();
-
-        $client     = self::resolveClient($proposal->client_id);
-        $ref        = $proposal->reference_number ?? $proposal->id;
-        $clientName = $client->title ?? 'unknown client';
-
-        $desc = 'Client declined ' . $ref . ' for ' . $clientName;
-        if ($reason !== '') {
-            $desc .= ': ' . $reason;
-        }
-
-        ActivityLog::recordClient(
-            $proposal,
-            ProposalActivityLog::ACTION_REJECTED,
-            $desc,
-            $client->id ?? null,
-            ['links' => ProposalService::proposalAndClientLinks($proposal, $client)]
-        );
+        $client = self::resolveClient($proposal->client_id);
 
         $admin = ProposalService::resolveAdminRecipient($proposal);
         if ($admin) {
@@ -383,7 +392,7 @@ final class ProposalViewController extends AbstractPublicController
         ?string $error = null
     ): void {
         $client  = self::resolveClient($proposal->client_id);
-        $contact = $proposal->contact_id ? Contact::find($proposal->contact_id) : null;
+        $contact = Contact::ofClient($proposal->contact_id, $proposal->client_id);
 
         $lineItemRepo = new ProposalLineItemRepository();
         $lineItems    = $lineItemRepo->findByProposal($proposal->id);
@@ -403,6 +412,7 @@ final class ProposalViewController extends AbstractPublicController
                     'title'           => (string) ($li->title ?? ''),
                     'description'     => (string) ($li->description ?? ''),
                     'amount'          => (float) ($li->amount ?? 0),
+                    'taxable'         => $li->isTaxable(),
                     'amountFormatted' => FormatUtils::currency(
                         (float) ($li->amount ?? 0),
                         $currency
@@ -412,10 +422,14 @@ final class ProposalViewController extends AbstractPublicController
             }
         }
 
+        // The lines every total counts, each with its taxable
+        // switch, so the live total taxes what the server will.
         $requiredTotal = 0.0;
+        $requiredLines = [];
         foreach ($lineItems as $li) {
             if (!$li->is_optional && $li->visible) {
-                $requiredTotal += (float) $li->amount;
+                $requiredTotal  += (float) $li->amount;
+                $requiredLines[] = ['amount' => (float) $li->amount, 'taxable' => $li->isTaxable()];
             }
         }
 
@@ -499,7 +513,10 @@ final class ProposalViewController extends AbstractPublicController
         $currencySymbol = FormatUtils::currencySymbol($currency);
 
         PublicAssets::style('tssg-proposal-view', 'public/proposal-view.css', root: 'crm');
-        PublicAssets::script('tssg-proposal-view', 'public/proposal-view.js', root: 'crm');
+        // The live total taxes line by line with the editor's own
+        // arithmetic (core's shared/line-tax.js).
+        PublicAssets::script('tssg-line-tax', 'shared/line-tax.js', []);
+        PublicAssets::script('tssg-proposal-view', 'public/proposal-view.js', ['tssg-public-core', 'tssg-line-tax'], root: 'crm');
 
         // proposal-view.js writes the document fragment into an
         // iframe of its own, so the config also carries the two
@@ -507,10 +524,12 @@ final class ProposalViewController extends AbstractPublicController
         PublicAssets::config([
             'documentHtml'      => $documentHtml,
             'currencySymbol'    => $currencySymbol,
-            'requiredTotal'     => (float) $requiredTotal,
+            'requiredLines'     => $requiredLines,
             'discountAmount'    => (float) ($proposal->discount_amount ?? 0),
             'discountIsPercent' => (bool) ($proposal->discount_is_percent ?? false),
-            'taxRate'           => (float) ($proposal->tax_rate ?? 0),
+            // A percentage and nothing else: no rate's name reaches a
+            // public page (the public boundary).
+            'taxRate'           => DocumentTax::rateOf($proposal),
             'ajaxUrl'           => admin_url('admin-ajax.php'),
             'documentCssUrl'    => AssetConfig::URL . 'assets/css/public/document.css?ver='
                                    . AssetConfig::version('assets/css/public/document.css'),

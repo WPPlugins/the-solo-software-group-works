@@ -74,6 +74,50 @@ final class MessageLogRepository extends AbstractRepository
         );
     }
 
+    /**
+     * What was sent to a person, oldest first: by the address, and by
+     * each record the address found as the recipient, which is how a
+     * text to their number is known (Privacy\Sources\MessageRecords).
+     *
+     * @param list<array{0: string, 1: int}> $records recipient class and id
+     * @return MessageLog[]
+     */
+    public function forPerson(string $email, array $records): array
+    {
+        $where = $this->personWhere($email, $records);
+
+        return $where === null ? [] : $this->execute($where->sortBy('created_at', 'ASC'));
+    }
+
+    /** Delete what forPerson() finds; the number of rows deleted. */
+    public function deleteForPerson(string $email, array $records): int
+    {
+        $where = $this->personWhere($email, $records);
+
+        return $where === null ? 0 : $this->executeDelete($where);
+    }
+
+    private function personWhere(string $email, array $records): ?QueryBuilder
+    {
+        $parts = [];
+        $args  = [];
+
+        if ($email !== '') {
+            $parts[] = 'recipient_email = %s';
+            $args[]  = $email;
+        }
+        foreach ($records as [$class, $id]) {
+            $parts[] = '(recipient_model = %s AND recipient_id = %d)';
+            $args[]  = (string) $class;
+            $args[]  = (int) $id;
+        }
+        if ($parts === []) {
+            return null;
+        }
+
+        return $this->query()->wherePrepared('(' . implode(' OR ', $parts) . ')', ...$args);
+    }
+
     // -- Search
 
     protected function searchConfig(): SearchConfig

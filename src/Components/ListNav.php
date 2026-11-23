@@ -7,6 +7,7 @@ namespace TSSG\Works\Components;
 defined('ABSPATH') || exit;
 
 use TSSG\Works\Vendor\Illuminate\View\Component;
+use TSSG\Works\Apps\Apps;
 
 /**
  * The navigation row above a list's search field.
@@ -63,7 +64,11 @@ class ListNav extends Component
         $this->tabs      = $tabs;
         $this->activeTab = $activeTab;
         $this->tabCounts = $tabCounts;
-        $this->pills     = $pills;
+        // A pill leads to a page; one the person may not open is not offered.
+        $this->pills     = array_values(array_filter(
+            $pills,
+            static fn (array $pill): bool => empty($pill['slug']) || Apps::opens((string) $pill['slug'])
+        ));
         $this->ariaLabel = $ariaLabel;
     }
 

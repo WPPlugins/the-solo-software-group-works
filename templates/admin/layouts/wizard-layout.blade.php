@@ -2,7 +2,9 @@
 {{-- templates/admin/layouts/wizard-layout.blade.php --}}
 {{-- Copyright (c) 2026 The Solo Software Group --}}
 {{--
-    Focused install wizard shell. Deliberately not the CRM
+    Focused wizard shell: core's install wizard, and an app's own
+    setup wizard drawn on the same frame (INSTALL_WIZARD.md, The
+    shell). Deliberately not the CRM
     admin layout: no nav header, AI widget, or notice region,
     so the wizard reads as one task.
 
@@ -17,12 +19,18 @@
     photo through the shared upload plus crop components;
     file-upload.js paints every settings preview by cloning
     those templates, so a page carrying the field without them
-    blanks the zone on upload. The confirm modal backs the
-    license panel's deactivate flow on a re-run.
+    blanks the zone on upload. A wizard with no upload field
+    leaves $wizardUploads unset and carries neither. The confirm
+    modal backs the license panel's deactivate flow on a re-run.
 
-    Variables from InstallWizardController::render():
-      $brandUrl   (string) plugin brand mark image URL
-      $uploadHint (string) size and format hint for empty zones
+    Variables from the wizard's controller:
+      $brandUrl        (string) plugin brand mark image URL
+      $productName     (string) the brand mark's alt text
+      $uploadHint      (string) size and format hint for empty zones
+      $wizardTitle     (string) the masthead's title; "Set up <product>" when unset
+      $wizardSubtitle  (string) the line under it; the install wizard's when unset
+      $wizardSkipLabel (string) the masthead's way out; "Skip setup" when unset, no button when ''
+      $wizardUploads   (bool)   the page has an upload field
 --}}
 
 <div class="wrap tssg-wrap tssg-wizard-wrap">
@@ -38,16 +46,20 @@
                          alt="{{ $productName }}" />
                 </div>
 
-                <button type="button"
-                        class="tssg-wizard-skip-all"
-                        data-wizard-skip-all>
-                    {{ __('Skip setup', 'the-solo-software-group-works') }}
-                </button>
+                {{-- A wizard with nothing left to skip (an app's, opened
+                     again after its Finish) passes an empty label. --}}
+                @if(($wizardSkipLabel ?? null) !== '')
+                    <button type="button"
+                            class="tssg-wizard-skip-all"
+                            data-wizard-skip-all>
+                        {{ $wizardSkipLabel ?? __('Skip setup', 'the-solo-software-group-works') }}
+                    </button>
+                @endif
             </div>
 
             <div class="tssg-wizard-masthead-text">
-                <h1 class="tssg-wizard-title">{{ sprintf(__('Set up %s', 'the-solo-software-group-works'), $productName) }}</h1>
-                <p class="tssg-wizard-subtitle">{{ __('A few minutes now, everything adjustable later in Settings.', 'the-solo-software-group-works') }}</p>
+                <h1 class="tssg-wizard-title">{{ $wizardTitle ?? sprintf(__('Set up %s', 'the-solo-software-group-works'), $productName) }}</h1>
+                <p class="tssg-wizard-subtitle">{{ $wizardSubtitle ?? __('A few minutes now, everything adjustable later in Settings.', 'the-solo-software-group-works') }}</p>
             </div>
 
         </header>
@@ -63,6 +75,8 @@
 {{-- Managed AI disclosure, in a partial the free build strips. --}}
 @includeIf('admin.modules.wizard.wizard-ai-consent')
 
-@include('admin.partials.image-crop-modal')
+@if(!empty($wizardUploads))
+    @include('admin.partials.image-crop-modal')
 
-@include('admin.partials.settings-upload-templates')
+    @include('admin.partials.settings-upload-templates')
+@endif

@@ -41,7 +41,7 @@
                         <img src="{!! esc_url($currentUrl) !!}" alt="{{ $label }}">
                     </div>
                 @else
-                    <div class="upload-prompt">
+                    <div class="upload-prompt" role="button" tabindex="0">
                         <span class="dashicons dashicons-upload"></span>
                         <p class="upload-text">
                             <strong>Click to upload</strong> or drag and drop

@@ -48,7 +48,7 @@
                     </p>
 
                     @if($about['canUpdate'])
-                        <p class="tssg-about-actions">
+                        <div class="tssg-btn-row">
                             <a id="tssg-about-update"
                                class="tssg-btn tssg-btn-primary"
                                href="{!! esc_url($about['updateUrl']) !!}"
@@ -60,6 +60,9 @@
                                     class="tssg-btn tssg-btn-secondary">
                                 Check for updates
                             </button>
+                        </div>
+
+                        <p class="tssg-btn-row-hint">
                             <a id="tssg-about-details"
                                class="tssg-link"
                                href="{!! esc_url($about['detailsUrl']) !!}"
@@ -72,7 +75,7 @@
                                   class="tssg-action-flash"></span>
                         </p>
 
-                        <p class="description"
+                        <p class="tssg-btn-row-hint"
                            id="tssg-about-checked"
                            @if($about['checkedAt'] === '') style="display:none" @endif>
                             Last checked <span id="tssg-about-checked-at">{{ $about['checkedAt'] }}</span>.

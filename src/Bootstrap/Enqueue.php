@@ -14,6 +14,8 @@ use TSSG\Works\Bootstrap\Enqueue\ListAssets;
 use TSSG\Works\Bootstrap\Enqueue\SettingsAssets;
 use TSSG\Works\Bootstrap\Enqueue\SharedAssets;
 use TSSG\Works\Controllers\Admin\ProOverviewController;
+use TSSG\Works\Handlers\ReportExplainHandler;
+use TSSG\Works\ImportExport\Move\Move;
 
 /**
  * The asset enqueue coordinator.
@@ -27,7 +29,11 @@ use TSSG\Works\Controllers\Admin\ProOverviewController;
  *
  * The calendar's assets load on two pages: its own page and the
  * dashboard, whose first block is the calendar widget. Both call
- * loadCalendarAssets().
+ * loadCalendarAssets(). The report stylesheet and its chart script
+ * load on two as well: the Reports page and the dashboard, for the
+ * report panels an app lists there. The move page is core's and its
+ * cards are the apps': every app that hands it a card is asked for
+ * its own assets there, whichever app is active (MOVE.md, Cards).
  *
  * Loader classes in Bootstrap/Enqueue/:
  *   AssetConfig     -- shared constants + DRY helpers, root-aware
@@ -62,7 +68,15 @@ final class Enqueue
         'tssg-sent-log',
         'tssg-logs',
         'tssg-omni',
+        'tssg-reports',
     ];
+
+    /**
+     * Reports page slug (ReportsController::SLUG). A list-type page:
+     * it takes the list stack for its tabs, its filter panel and its
+     * table's look, then its own stylesheet and scripts.
+     */
+    private const REPORTS_PAGE = 'tssg-reports';
 
     /**
      * Core's read-only view pages, which take the messaging and
@@ -158,12 +172,17 @@ final class Enqueue
             case 'dashboard':
                 self::loadCalendarAssets();
                 self::loadDashboardAssets();
+                self::loadReportStyle();
+                self::loadReportChartScript();
                 break;
             case 'calendar':
                 self::loadCalendarAssets();
                 break;
             case 'list':
                 ListAssets::load($page);
+                if ($page === self::REPORTS_PAGE) {
+                    self::loadReportAssets();
+                }
                 break;
             case 'view':
                 self::loadViewAssets($page);
@@ -173,22 +192,69 @@ final class Enqueue
                 break;
             case 'edit':
                 EditAssets::load($page);
+                if ($page === Move::PAGE) {
+                    self::loadMoveAssets();
+                }
                 break;
         }
     }
 
     /**
-     * The page's owner, else the active app, adds its own: the
-     * module stylesheets and scripts of its pages, and what it
+     * The page's owners, else the active app, add their own: the
+     * module stylesheets and scripts of its pages, and what an app
      * contributes to a core page (the CRM's badge styles on the
-     * logs hub, its visit layer on the calendar).
+     * logs hub, its visit layer on the calendar). A shared page (the
+     * CRM's Invoices list placed in Books' bar) has two owners and
+     * takes both, in app order, so the owning app's list scripts
+     * load whichever app the person is in.
+     *
+     * An app that adds a sidebar panel to another app's edit page
+     * (sidebarPanels(), APPS.md "Panels") is asked too, after the
+     * owners and only for a person who may enter it, so a panel that
+     * saves something brings its own script; one that only shows
+     * figures enqueues nothing for the page and nothing changes.
+     *
+     * The calendar draws every app's entries, so on its page each app
+     * the person holds that places some (calendarKinds()) is asked as
+     * well, whichever app is active: with Books active the CRM's visit
+     * sheet drew its Move and its field actions with no script behind
+     * them, and they did nothing (the sweep of 19 November 2026).
      */
     private static function loadApp(string $page, bool $isList): void
     {
-        $app = Apps::get(Apps::ownerOf($page) ?? Apps::active());
+        $owners = Apps::ownersOf($page);
+        if ($owners === []) {
+            $owners = [Apps::active()];
+        }
 
-        if ($app !== null) {
-            $app::enqueue($page, $isList);
+        // The move page belongs to no app and draws a card for each
+        // app that hands it one, so each of those brings what its
+        // cards' own controls need.
+        if ($page === Move::PAGE) {
+            $owners = [];
+            foreach (Apps::forUser() as $slug) {
+                $app = Apps::get($slug);
+                if ($app !== null && $app::moveCards() !== []) {
+                    $owners[] = $slug;
+                }
+            }
+        }
+
+        foreach (Apps::forUser() as $slug) {
+            $app = Apps::get($slug);
+            if ($app === null || in_array($slug, $owners, true)) {
+                continue;
+            }
+            if ($app::sidebarPanels($page) !== [] || ($page === self::CALENDAR_PAGE && $app::calendarKinds() !== [])) {
+                $owners[] = $slug;
+            }
+        }
+
+        foreach ($owners as $slug) {
+            $app = Apps::get($slug);
+            if ($app !== null) {
+                $app::enqueue($page, $isList);
+            }
         }
     }
 
@@ -199,6 +265,89 @@ final class Enqueue
         AssetConfig::style(
             'tssg-dashboard', 'dashboard.css',
             ['tssg-components', 'tssg-calendar']
+        );
+
+        // Arrange moves the panels the way line items move,
+        // with bindDragDrop, which needs jQuery alone; the line
+        // item lifecycle that wants the save and toast cores is
+        // never started here.
+        AssetConfig::script('tssg-line-items-core', 'line-items-core.js', ['jquery']);
+        AssetConfig::script(
+            'tssg-dashboard-arrange', 'dashboard-arrange.js',
+            ['jquery', 'tssg-ajax-core', 'tssg-line-items-core']
+        );
+
+        // Not now on the card that offers an app's setup, drawn for
+        // a Works Admin alone (x-tssg.app-setup-offer).
+        if (Access::can(Access::CAP_ADMIN)) {
+            AssetConfig::script(
+                'tssg-app-setup-offer', 'app-setup-offer.js',
+                ['jquery', 'tssg-ajax-core']
+            );
+        }
+    }
+
+    // The move (a workflow on the list layout's header and the edit
+    // layout's sections: the drop zone is core's upload zone, the way
+    // back the list stack's, the rest the move's own)
+
+    private static function loadMoveAssets(): void
+    {
+        SharedAssets::fileUpload();
+        AssetConfig::style('tssg-lists', 'list.css', ['tssg-components']);
+        SharedAssets::move();
+    }
+
+    // Reports (its page; the stylesheet also dresses the dashboard's
+    // report panels)
+
+    private static function loadReportAssets(): void
+    {
+        // The toolbar's basis is the segmented toggle's markup, which
+        // the shared handler drives.
+        SharedAssets::segmentedToggle();
+
+        self::loadReportStyle();
+
+        AssetConfig::script(
+            'tssg-report-params', 'report-params.js',
+            ['jquery', 'tssg-paginated-search', 'tssg-segmented-toggle']
+        );
+
+        self::loadReportChartScript();
+
+        // Explain, where the build carries it: paid, and stripped
+        // from the free build with its handler.
+        if (class_exists(ReportExplainHandler::class)) {
+            AssetConfig::style(
+                'tssg-report-explain', 'report-explain.css',
+                ['tssg-report']
+            );
+            AssetConfig::script(
+                'tssg-report-explain', 'report-explain.js',
+                ['jquery', 'tssg-ajax-core']
+            );
+        }
+    }
+
+    /** The charts' hover layer: the Reports page, and the dashboard's report panels. */
+    private static function loadReportChartScript(): void
+    {
+        AssetConfig::script(
+            'tssg-report-chart', 'report-chart.js',
+            ['jquery', 'tssg-dom-core']
+        );
+    }
+
+    private static function loadReportStyle(): void
+    {
+        AssetConfig::style(
+            'tssg-stat-strip', 'stat-strip.css',
+            ['tssg-components']
+        );
+        AssetConfig::style(
+            'tssg-report', 'report.css',
+            ['tssg-components', 'tssg-stat-strip']
         );
     }
 

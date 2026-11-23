@@ -49,6 +49,13 @@
     cursor: grabbing;
 }
 
+/* The handle is a keyboard control too, where Alt with Up or Down
+   moves its row (line-items-core.js), so keyboard focus outlines it. */
+.tssg-line-item__drag:focus-visible {
+    outline: 2px solid var(--navy-mid);
+    outline-offset: 2px;
+}
+
 .tssg-line-item__title-preview {
     flex: 1;
     font-size: 13px;

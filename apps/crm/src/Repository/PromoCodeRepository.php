@@ -99,8 +99,11 @@ final class PromoCodeRepository extends AbstractRepository
     }
 
     /**
-     * Atomically increment usage count. Raw SQL required
-     * for atomic increment expression.
+     * Atomically take one use, and only while the code has one left:
+     * false when it is used up, or the write failed. The limit is asked
+     * in the statement itself, so two requests that each read one use
+     * left cannot both take it (security pass 5, R6 M10). Raw SQL
+     * required for the atomic increment expression.
      */
     public function incrementUsage(int $id): bool
     {
@@ -109,14 +112,15 @@ final class PromoCodeRepository extends AbstractRepository
                 "UPDATE %i
                  SET current_uses = current_uses + 1,
                      updated_at = %s
-                 WHERE id = %d",
+                 WHERE id = %d
+                   AND (max_uses IS NULL OR current_uses < max_uses)",
                 $this->table,
                 current_time('mysql'),
                 $id
             )
         );
 
-        return $result !== false;
+        return is_int($result) && $result > 0;
     }
 
     /**

@@ -20,6 +20,11 @@ use TSSG\Works\Crm\Model\CreditNote;
  * Unified list for all invoices. Overdue badge computed at
  * display time. Receipts and Credit Notes pill tabs show
  * their total counts.
+ *
+ * Two filters arrive from elsewhere (CRM_V2.md 8): client_id, which
+ * has no control and comes with a report's link as service_id comes
+ * with a service's, and due_range, the Due dropdown, whose buckets an
+ * aging report's totals link to.
  */
 class InvoiceListController extends AbstractListController
 {
@@ -55,6 +60,8 @@ class InvoiceListController extends AbstractListController
             'status'           => 'status',
             'is_recurring'     => 'is_recurring',
             'service_id'       => 'service_id',
+            'client_id'        => 'client_id',
+            'due_range'        => 'due_range',
             'created_at_range' => 'created_at_range',
         ];
 
@@ -96,9 +103,10 @@ class InvoiceListController extends AbstractListController
             [
                 'key'          => 'status',
                 'label'        => 'Status',
-                'callback'     => 'statusLabel',
+                'callback'     => 'displayStatusLabel',
                 'render'       => 'badge',
                 'badge_prefix' => 'status',
+                'badge_value'  => 'displayStatus',
             ],
             ['key' => 'reference_number', 'label' => 'Ref'],
             ['key' => 'client_id',        'label' => 'Client',   'callback' => 'clientName'],

@@ -1,0 +1,99 @@
+/* assets/css/admin/stat-strip.css */
+/* Copyright (c) 2026 The Solo Software Group */
+
+/*
+ * Stat strip -- compact horizontal row of summary
+ * cards above a list page's table.
+ *
+ * Mobile: cards wrap to two columns naturally via
+ * flex-wrap. Each card is a min-width 140px box so
+ * an iPhone-width screen lays out 2x2.
+ */
+
+.tssg-stat-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 12px 0 16px;
+}
+
+.tssg-stat-card {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1 1 140px;
+    min-width: 140px;
+    padding: 10px 12px;
+    background: var(--white);
+    border: 1px solid var(--smoke);
+    border-radius: 6px;
+    color: var(--text-primary);
+    text-decoration: none;
+    transition: box-shadow 120ms ease, border-color 120ms ease;
+}
+
+.tssg-stat-card.is-link:hover {
+    border-color: var(--gold);
+    box-shadow: var(--shadow-xs);
+}
+
+.tssg-stat-card .tssg-stat-icon {
+    font-size: 22px;
+    width: 22px;
+    height: 22px;
+    line-height: 1;
+    color: var(--text-secondary);
+    flex: 0 0 22px;
+}
+
+.tssg-stat-card .tssg-stat-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    line-height: 1.2;
+}
+
+.tssg-stat-card .tssg-stat-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-secondary);
+}
+
+.tssg-stat-card .tssg-stat-value {
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.tssg-stat-card .tssg-stat-sub {
+    font-size: 11px;
+    color: var(--text-secondary);
+}
+
+/* Tones */
+
+.tssg-stat-card.tssg-stat-tone-gold .tssg-stat-icon {
+    color: var(--gold);
+}
+.tssg-stat-card.tssg-stat-tone-gold .tssg-stat-value {
+    color: var(--gold);
+}
+
+.tssg-stat-card.tssg-stat-tone-teal .tssg-stat-icon {
+    color: var(--teal-text);
+}
+.tssg-stat-card.tssg-stat-tone-teal .tssg-stat-value {
+    color: var(--teal-text);
+}
+
+.tssg-stat-card.tssg-stat-tone-red .tssg-stat-icon {
+    color: var(--error-text);
+}
+.tssg-stat-card.tssg-stat-tone-red .tssg-stat-value {
+    color: var(--error-text);
+}
+
+.tssg-stat-card.tssg-stat-tone-grey .tssg-stat-icon,
+.tssg-stat-card.tssg-stat-tone-grey .tssg-stat-value {
+    color: var(--text-primary);
+}

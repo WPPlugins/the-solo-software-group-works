@@ -4,10 +4,11 @@
 /**
  * Settings page client hooks.
  *
- * Reveal toggle: wired to .tssg-reveal-toggle buttons next
- * to password-type setting inputs. Flips input type between
- * password and text so saved credentials can be checked
- * visually. Autosave key, value, and class are unaffected.
+ * Reveal toggle: wired to .tssg-reveal-toggle buttons in a
+ * secret's field (x-tssg.secret-input). Flips input type between
+ * password and text so a key can be checked as it is typed; a
+ * saved key is drawn as its last four and has nothing to show.
+ * Autosave key, value, and class are unaffected.
  *
  * Select on click: wired to .tssg-select-on-click inputs
  * (share-link inputs such as the SMS consent link). One

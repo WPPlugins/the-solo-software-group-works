@@ -82,7 +82,8 @@
                     <label for="tssg-payment-date">Payment Date</label>
                     <input type="date"
                            id="tssg-payment-date"
-                           class="widefat">
+                           class="widefat"
+                           data-today="{{ current_time('Y-m-d') }}">
                 </div>
 
                 <p class="field-hint">The client receives a receipt by email once the payment is recorded.</p>

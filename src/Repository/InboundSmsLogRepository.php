@@ -32,6 +32,20 @@ final class InboundSmsLogRepository extends AbstractRepository
      * Fast existence check by Twilio MessageSid.
      * Used by the webhook to deduplicate retries.
      */
+    /**
+     * Rows received before the cutoff, for the daily retention task
+     * (CleanupMessageLogs), as the outbound message log is trimmed.
+     * Until pass 5 of the security review nothing deleted from this
+     * table, though the model said the retention task did (R9 T2).
+     */
+    public function deleteOlderThan(string $cutoffDate): int
+    {
+        return $this->executeDelete(
+            $this->query()
+                ->filter('received_at', $cutoffDate, '<')
+        );
+    }
+
     public function existsByMessageSid(string $sid): bool
     {
         if ($sid === '') {
@@ -49,6 +63,40 @@ final class InboundSmsLogRepository extends AbstractRepository
     public function totalCount(): int
     {
         return $this->executeCount($this->query());
+    }
+
+    /**
+     * The texts received from a person's numbers, oldest first
+     * (Privacy\Sources\MessageRecords).
+     *
+     * @param list<string> $phones digits only
+     * @return InboundSmsLog[]
+     */
+    public function fromPhones(array $phones): array
+    {
+        $where = $this->phonesWhere($phones);
+
+        return $where === null ? [] : $this->execute($where->sortBy('received_at', 'ASC'));
+    }
+
+    /** Delete what fromPhones() finds; the number of rows deleted. */
+    public function deleteFromPhones(array $phones): int
+    {
+        $where = $this->phonesWhere($phones);
+
+        return $where === null ? 0 : $this->executeDelete($where);
+    }
+
+    private function phonesWhere(array $phones): ?QueryBuilder
+    {
+        if ($phones === []) {
+            return null;
+        }
+
+        return $this->query()->wherePrepared(
+            'from_phone_clean IN (' . implode(',', array_fill(0, count($phones), '%s')) . ')',
+            ...array_values($phones)
+        );
     }
 
     // -- Search

@@ -53,10 +53,41 @@ final class ReceiptRepository extends AbstractRepository
     }
 
     /**
+     * The receipts of a set of payments, found by payment rather than by
+     * invoice: a payment consolidation moved keeps the receipt its first
+     * invoice issued, and the new invoice still links it.
+     *
+     * @param int[] $paymentIds
+     * @return Receipt[]
+     */
+    public function findByPaymentIds(array $paymentIds): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $paymentIds), static fn(int $id): bool => $id > 0)));
+
+        if ($ids === []) {
+            return [];
+        }
+
+        $placeholders = implode(',', array_fill(0, count($ids), '%d'));
+
+        return $this->execute(
+            $this->query()
+                ->excludeDeleted()
+                ->where($this->db->prepare("payment_id IN ({$placeholders})", ...$ids))
+                ->sortBy('created_at', 'ASC')
+        );
+    }
+
+    /**
      * Find a receipt by its public token.
      */
     public function findByToken(string $token): ?Receipt
     {
+        // An empty token is nobody's; '' would read as "is null".
+        if ($token === '') {
+            return null;
+        }
+
         return $this->findOneBy('public_token', $token, true);
     }
 

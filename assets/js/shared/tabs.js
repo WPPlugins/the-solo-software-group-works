@@ -11,7 +11,9 @@
  * header. --tssg-sticky-top carries the live header height so the
  * strip pins just below it. Tapping a pill centers it in the strip
  * and scrolls the page to the top of the tab content. The strip's
- * right-edge fade clears when scrolled to the end (is-scroll-end).
+ * right-edge fade clears when scrolled to the end (is-scroll-end),
+ * and its left edge fades once it is scrolled from its start
+ * (is-scrolled).
  *
  * Deep linking: ?tab=<key> opens that tab on load; a #hash pointing
  * into a panel opens that panel's tab and scrolls to the element,
@@ -88,7 +90,9 @@
     /**
      * The strip's right-edge fade signals more pills off-screen;
      * at the end of the scroll range there is nothing to hint at,
-     * so the fade clears.
+     * so the fade clears. Scrolled away from its start the strip
+     * cuts a pill at its left edge as well, and that edge fades
+     * the same way.
      */
     function updateNavFade($nav) {
         var el = $nav.get(0);
@@ -97,7 +101,8 @@
         }
 
         var atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 1;
-        $nav.toggleClass('is-scroll-end', atEnd);
+        $nav.toggleClass('is-scroll-end', atEnd)
+            .toggleClass('is-scrolled', el.scrollLeft > 1);
     }
 
     function updateAllNavFades() {

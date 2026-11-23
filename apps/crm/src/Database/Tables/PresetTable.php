@@ -32,7 +32,8 @@ final class PresetTable extends AbstractTable
 
             personal_note            TEXT NULL,
             terms_override           TEXT NULL,
-            tax_rate                 DECIMAL(5,2) NULL,
+            tax_rate                 DECIMAL(7,4) NULL,
+            tax_rate_ref             VARCHAR(64) NULL,
 
             deposit_amount           DECIMAL(12,2) NULL,
             deposit_is_percent       TINYINT(1) NULL,

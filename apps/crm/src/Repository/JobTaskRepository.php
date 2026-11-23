@@ -46,7 +46,7 @@ final class JobTaskRepository extends AbstractRepository
     public function findUpcoming(int $days): array
     {
         $today  = current_time('Y-m-d');
-        $cutoff = gmdate('Y-m-d', strtotime("+{$days} days"));
+        $cutoff = current_datetime()->modify("+{$days} days")->format('Y-m-d');
 
         return $this->execute(
             $this->query()

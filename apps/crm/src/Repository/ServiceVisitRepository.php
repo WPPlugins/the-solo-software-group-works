@@ -883,7 +883,8 @@ final class ServiceVisitRepository extends AbstractRepository
     {
         $total = $this->affected($this->db->query($this->db->prepare(
             'UPDATE %i
-                SET root_visit_id = rescheduled_from
+                SET root_visit_id = rescheduled_from,
+                    updated_at = updated_at
               WHERE rescheduled_from IS NOT NULL
                 AND root_visit_id IS NULL',
             $this->table
@@ -893,7 +894,8 @@ final class ServiceVisitRepository extends AbstractRepository
             $moved = $this->affected($this->db->query($this->db->prepare(
                 'UPDATE %i AS v
                  INNER JOIN %i AS p ON p.id = v.root_visit_id
-                    SET v.root_visit_id = p.root_visit_id
+                    SET v.root_visit_id = p.root_visit_id,
+                        v.updated_at = v.updated_at
                   WHERE p.root_visit_id IS NOT NULL
                     AND v.root_visit_id <> p.root_visit_id',
                 $this->table,
@@ -924,7 +926,8 @@ final class ServiceVisitRepository extends AbstractRepository
     {
         $moved = $this->affected($this->db->query($this->db->prepare(
             'UPDATE %i
-                SET origin = %s
+                SET origin = %s,
+                    updated_at = updated_at
               WHERE rescheduled_from IS NOT NULL
                 AND origin = %s',
             $this->table,
@@ -935,7 +938,8 @@ final class ServiceVisitRepository extends AbstractRepository
         $moved += $this->affected($this->db->query($this->db->prepare(
             'UPDATE %i AS v
              INNER JOIN %i AS j ON j.id = v.service_id
-                SET v.origin = %s
+                SET v.origin = %s,
+                    v.updated_at = v.updated_at
               WHERE v.origin = %s
                 AND (j.frequency IS NULL
                      OR j.frequency = %s
@@ -1049,7 +1053,8 @@ final class ServiceVisitRepository extends AbstractRepository
 
         return $this->affected($this->db->query($this->db->prepare(
             "UPDATE %i
-                SET origin = %s
+                SET origin = %s,
+                    updated_at = updated_at
               WHERE origin = %s
                 AND id IN ({$placeholders})",
             $this->table,

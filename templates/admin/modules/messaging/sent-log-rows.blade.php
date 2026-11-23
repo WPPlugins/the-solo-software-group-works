@@ -26,21 +26,21 @@
                 }}
             </td>
 
-            <td class="column-type"
+            <td class="column-type tssg-card-start"
                 data-label="Type">
                 <span class="tssg-badge tssg-badge-{{ $log->type ?? 'email' }}">
                     {{ ucfirst($log->type ?? 'email') }}
                 </span>
             </td>
 
-            <td class="column-recipient_email"
+            <td class="column-recipient_email tssg-card-wide"
                 data-label="Recipient">
                 {{ $log->recipient_email
                     ?? $log->recipient_phone
                     ?? '--' }}
             </td>
 
-            <td class="column-status"
+            <td class="column-status tssg-card-aside"
                 data-label="Status">
                 <span class="tssg-log-status is-{{ $log->status }}"
                       @if($log->status === 'failed' && $log->error_message)
@@ -50,7 +50,7 @@
                 </span>
             </td>
 
-            <td class="column-created_at"
+            <td class="column-created_at tssg-card-end"
                 data-label="Sent">
                 {{ $log->formattedCreatedAt() }}
             </td>

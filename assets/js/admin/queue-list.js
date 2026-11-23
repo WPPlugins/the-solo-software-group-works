@@ -43,7 +43,7 @@ jQuery(function ($) {
             var $btn   = $('.bulk-btn-cancel-queue');
             var $label = $btn.find('.bulk-btn-label');
             $btn.prop('disabled', true);
-            $label.text('Cancelling...');
+            window.TSSGAjax.busyLabel($label, 'Cancelling...');
 
             TSSGAjax.post('tssg_bulk_cancel_queue', { ids: ids }, { silentFail: true })
                 .done(function (d) {

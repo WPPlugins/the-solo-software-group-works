@@ -51,25 +51,27 @@
 
     @if(!empty($detail['actions']) || $detail['note'] !== '')
         <footer class="tssg-calendar-detail__actions">
-            @foreach($detail['actions'] as $action)
-                @if($action['type'] === 'log-create')
-                    <button type="button"
-                            class="tssg-btn tssg-btn-primary"
-                            data-calendar-log-create
-                            data-visit-id="{{ $action['visitId'] }}">{{ $action['label'] }}</button>
-                @elseif($action['type'] === 'move')
-                    <button type="button"
-                            class="tssg-btn tssg-btn-secondary"
-                            data-calendar-visit-move="{{ $action['data'] }}"
-                            data-visit-id="{{ $action['visitId'] }}">{{ $action['label'] }}</button>
-                @else
-                    <a href="{!! esc_url($action['url']) !!}"
-                       class="tssg-btn {{ $action['primary'] ? 'tssg-btn-primary' : 'tssg-btn-secondary' }}">{{ $action['label'] }}</a>
-                @endif
-            @endforeach
+            <div class="tssg-btn-row">
+                @foreach($detail['actions'] as $action)
+                    @if($action['type'] === 'log-create')
+                        <button type="button"
+                                class="tssg-btn tssg-btn-primary"
+                                data-calendar-log-create
+                                data-visit-id="{{ $action['visitId'] }}">{{ $action['label'] }}</button>
+                    @elseif($action['type'] === 'move')
+                        <button type="button"
+                                class="tssg-btn tssg-btn-secondary"
+                                data-calendar-visit-move="{{ $action['data'] }}"
+                                data-visit-id="{{ $action['visitId'] }}">{{ $action['label'] }}</button>
+                    @else
+                        <a href="{!! esc_url($action['url']) !!}"
+                           class="tssg-btn {{ $action['primary'] ? 'tssg-btn-primary' : 'tssg-btn-secondary' }}">{{ $action['label'] }}</a>
+                    @endif
+                @endforeach
+            </div>
 
             @if($detail['note'] !== '')
-                <span class="tssg-calendar-detail__note">{{ $detail['note'] }}</span>
+                <p class="tssg-btn-row-hint">{{ $detail['note'] }}</p>
             @endif
         </footer>
     @endif

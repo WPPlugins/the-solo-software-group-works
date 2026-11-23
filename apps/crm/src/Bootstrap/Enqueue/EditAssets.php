@@ -22,7 +22,8 @@ use TSSG\Works\Settings\SettingKeys;
  * selects and the meeting modal) and before core's edit footer:
  * one loader per module, each keyed by its page slugs. The credit
  * note view, a read-only page, takes the invoice stylesheet and
- * its own script on top of core's view stylesheet.
+ * its own script on top of core's view stylesheet. On core's move
+ * page the CRM adds what its three cards need.
  */
 final class EditAssets
 {
@@ -57,6 +58,10 @@ final class EditAssets
         'tssg-preset-edit',
     ];
 
+    private const ITEM_PAGES = [
+        'tssg-item-edit',
+    ];
+
     private const CAMPAIGN_PAGES = [
         'tssg-campaign-edit',
     ];
@@ -89,6 +94,7 @@ final class EditAssets
         self::loadServiceVisitAssets($page);
         self::loadTaskAssets($page);
         self::loadPresetAssets($page);
+        self::loadItemAssets($page);
         self::loadApplyPresetAssets($page);
         self::loadPromoApplyAssets($page);
         self::loadCampaignAssets($page);
@@ -107,6 +113,20 @@ final class EditAssets
             'tssg-credit-note-view',
             'credit-note-view.js',
             ['jquery', 'tssg-ajax-core'], root: 'crm'
+        );
+    }
+
+    /**
+     * The Move from QuickBooks page, core's: the CRM's cards bring
+     * their own script, after core's move stack, which the page
+     * loads before it asks the apps. What a card's panel is drawn
+     * with is in core's move.css, so the CRM has no sheet for it.
+     */
+    public static function move(): void
+    {
+        AssetConfig::script(
+            'tssg-crm-move', 'crm-move.js',
+            ['jquery', 'tssg-ajax-core', 'tssg-move'], root: 'crm'
         );
     }
 
@@ -179,7 +199,7 @@ final class EditAssets
         );
         AssetConfig::script(
             'tssg-proposal-js', 'proposal.js',
-            ['jquery', 'tssg-line-items-core',
+            ['jquery', 'tssg-dom-core', 'tssg-line-items-core',
              'tssg-totals-core', 'tssg-date-preset',
              'tssg-contact-picker'], root: 'crm'
         );
@@ -201,7 +221,7 @@ final class EditAssets
 
         AssetConfig::script(
             'tssg-proposal-actions', 'proposal-actions.js',
-            ['jquery', 'tssg-model-save', 'tssg-ajax-core', 'tssg-dom-core'], root: 'crm'
+            ['jquery', 'tssg-model-save', 'tssg-ajax-core', 'tssg-dom-core', 'tssg-form-modal'], root: 'crm'
         );
 
         // In-place refresh of the send buttons and the panels their
@@ -406,6 +426,13 @@ final class EditAssets
                 ['jquery', 'tssg-model-save', 'tssg-form-modal', 'tssg-view-refresh-core'], root: 'crm'
             );
         }
+
+        // Apply Deposit ships in every build, so its script is not
+        // gated on a class the free build strips.
+        AssetConfig::script(
+            'tssg-deposit-apply', 'deposit-apply.js',
+            ['jquery', 'tssg-ajax-core', 'tssg-form-modal', 'tssg-view-refresh-core'], root: 'crm'
+        );
     }
 
     private static function loadServiceLogAssets(
@@ -440,6 +467,26 @@ final class EditAssets
         );
     }
     
+    /**
+     * The item page: the Kind and Rate basis toggles, the rate's
+     * amount field, and item.js for the unnamed draft's warning. No
+     * stylesheet of its own; the page is core's form rows.
+     */
+    private static function loadItemAssets(string $page): void
+    {
+        if (!in_array($page, self::ITEM_PAGES, true)) {
+            return;
+        }
+
+        SharedAssets::segmentedToggle();
+        SharedAssets::amountField();
+
+        AssetConfig::script(
+            'tssg-item', 'item.js',
+            ['jquery', 'tssg-model-save'], root: 'crm'
+        );
+    }
+
     private static function loadPresetAssets(
         string $page
     ): void {

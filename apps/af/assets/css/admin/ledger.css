@@ -1,0 +1,928 @@
+/*
+ * assets/css/admin/ledger.css
+ * Copyright (c) 2026 The Solo Software Group
+ *
+ * The ledger's screens: the Accounting page's chart, journal and
+ * periods, the account and journal pages, and the Logs hub's Ledger
+ * rows. Draws on the tokens of admin.css and the list framework's
+ * classes in list.css; nothing here names a colour that has a token.
+ */
+
+/* -- Pills */
+
+.tssg-log-pill.tssg-log-pill-danger {
+    border-color: var(--error);
+    color: var(--error-text);
+}
+
+.tssg-log-pill.tssg-log-pill-danger:hover,
+.tssg-log-pill.tssg-log-pill-danger:active {
+    background: var(--tint-error-08);
+}
+
+.tssg-log-pill.tssg-log-pill-danger .tssg-log-pill-count {
+    background: var(--error);
+}
+
+/* Unapplied deposits: work to do rather than a failure. Amber words
+   take --warning-text, and the count's fill takes it too so its white
+   figure keeps its contrast; --warning draws the border alone. */
+.tssg-log-pill.tssg-log-pill-warning {
+    border-color: var(--warning);
+    color: var(--warning-text);
+}
+
+.tssg-log-pill.tssg-log-pill-warning:hover,
+.tssg-log-pill.tssg-log-pill-warning:active {
+    background: var(--tint-warning);
+}
+
+.tssg-log-pill.tssg-log-pill-warning .tssg-log-pill-count {
+    background: var(--warning-text);
+}
+
+/* -- The chart */
+
+/* The Live / Archived toggle: the segmented toggle's radio variant in
+   a GET form, submitted on change. */
+.tssg-ledger-view {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 4px 0 12px;
+}
+
+.tssg-ledger-view .tssg-segmented-toggle {
+    margin: 0;
+}
+
+.tssg-ledger-view-count {
+    margin-left: 4px;
+    font-weight: 400;
+    opacity: 0.8;
+}
+
+.tssg-ledger-group,
+.tssg-ledger-type-head {
+    margin-bottom: 16px;
+}
+
+/* A group's head: the heading and its hint at the left, the Add
+   button at the upper right. The heading opens the type's own page
+   and says so on hover and focus; the type page's head is the same
+   row without the link. */
+.section-header.tssg-ledger-group-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: nowrap;
+    gap: 8px 16px;
+}
+
+.tssg-ledger-group-heading {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.tssg-ledger-group-head .tssg-add-new-btn {
+    flex: 0 0 auto;
+}
+
+.tssg-ledger-group-head .section-hint {
+    margin: 2px 0 0;
+}
+
+.tssg-ledger-group-link {
+    --tssg-shape: var(--radius-sm);
+    --tssg-fg: var(--text-secondary);
+    color: var(--tssg-fg);
+    text-decoration: none;
+    border-radius: var(--tssg-shape);
+    transition: color var(--t-base);
+}
+
+.tssg-ledger-group-link:hover,
+.tssg-ledger-group-link:focus,
+.tssg-ledger-group-link:active {
+    --tssg-fg: var(--gold-text);
+    color: var(--tssg-fg);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.tssg-ledger-group-link:hover .tssg-ledger-group-count,
+.tssg-ledger-group-link:hover .tssg-ledger-group-arrow {
+    color: inherit;
+}
+
+.tssg-ledger-group-arrow {
+    width: 14px;
+    height: 14px;
+    margin-left: 2px;
+    font-size: 14px;
+    line-height: 14px;
+    vertical-align: -2px;
+    color: var(--text-faint);
+}
+
+.tssg-ledger-group-count {
+    margin-left: 4px;
+    font-size: 0.85em;
+    font-weight: 400;
+    color: var(--text-muted);
+}
+
+.tssg-ledger-parent-name {
+    margin-right: 4px;
+    color: var(--text-muted);
+}
+
+/* A parent's figure takes its sub-accounts in, and says so. */
+.tssg-ledger-rollup {
+    margin-right: 6px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+/* A row the quick-add modal just placed: a gold wash that fades. */
+.tssg-ledger-table tr.is-new td,
+.tssg-ledger-chart #tssg-list-table tr.is-new td {
+    animation: tssg-ledger-new 2.4s ease-out;
+}
+
+@keyframes tssg-ledger-new {
+    from { background: var(--tint-gold); }
+    to   { background: transparent; }
+}
+
+/* View all sits centred under a capped group's rows. */
+.tssg-ledger-view-all-row {
+    text-align: center;
+}
+
+.tssg-ledger-view-all {
+    font-size: 13px;
+}
+
+/* The group head's Add button carries the header's Add New look;
+   .tssg-wrap button:focus would drop its shadow while focused. */
+.tssg-wrap .tssg-ledger-add-account:focus {
+    box-shadow: var(--shadow-sm);
+}
+
+.tssg-ledger-search-results .tssg-meta-row {
+    margin-top: 0;
+}
+
+.tssg-ledger-table-wrapper {
+    margin: 0;
+}
+
+.tssg-list-table.tssg-ledger-table {
+    min-width: 0;
+}
+
+.tssg-ledger-table th.column-primary,
+.tssg-ledger-table td.column-primary {
+    text-align: left;
+}
+
+.tssg-ledger-table tr.is-child .tssg-ledger-account-name {
+    padding-left: 22px;
+    color: var(--text-secondary);
+}
+
+.tssg-ledger-table tr.is-child .tssg-ledger-account-name::before {
+    content: "\2514";
+    margin-right: 6px;
+    color: var(--text-faint);
+}
+
+.tssg-ledger-table tr.is-archived td {
+    color: var(--text-muted);
+}
+
+.tssg-ledger-table .column-balance {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* A group's foot: its button in core's button row, one width and
+   centered, with the line about it under it (core COMPONENTS.md, A
+   row of buttons), or View all on its own. */
+.tssg-ledger-group-foot {
+    padding: 12px 0 0;
+}
+
+.tssg-ledger-group-foot > .tssg-btn-row {
+    margin-top: 0;
+}
+
+.tssg-ledger-group-foot .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    margin-right: 4px;
+}
+
+/* -- Badges */
+
+.tssg-badge.tssg-badge-system {
+    background: var(--tint-teal);
+    color: var(--teal-text);
+    margin-left: 6px;
+}
+
+.tssg-badge.tssg-badge-kind-posting {
+    background: var(--tint-navy);
+    color: var(--navy);
+}
+
+.tssg-badge.tssg-badge-kind-reversal {
+    background: var(--tint-warning);
+    color: var(--warning-text);
+}
+
+.tssg-badge.tssg-badge-kind-manual {
+    background: var(--tint-gold);
+    color: var(--gold-text);
+}
+
+.tssg-badge.tssg-badge-kind-opening,
+.tssg-badge.tssg-badge-kind-closing {
+    background: var(--tint-teal);
+    color: var(--teal-text);
+}
+
+.tssg-badge.tssg-badge-archived {
+    background: var(--smoke);
+    color: var(--text-secondary);
+    margin-left: 6px;
+}
+
+/* -- The account page */
+
+.tssg-ledger-line {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 2px 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--smoke);
+    font-size: 13px;
+}
+
+.tssg-ledger-line:last-child {
+    border-bottom: 0;
+}
+
+.tssg-ledger-line-ref {
+    font-weight: 600;
+    color: var(--navy);
+}
+
+.tssg-ledger-line-date {
+    color: var(--text-muted);
+    font-size: 12px;
+    text-align: right;
+}
+
+.tssg-ledger-line-amount {
+    grid-column: 1 / -1;
+    font-variant-numeric: tabular-nums;
+}
+
+.tssg-ledger-line-desc {
+    grid-column: 1 / -1;
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+/* -- The journal editor's lines: the invoice line item's card
+      (the CRM's line-items.css proportions), a head with the line's
+      number, its amount and Remove, the fields below at full width
+      with the two sides sharing one row and the client field last,
+      on every line. */
+
+.tssg-jl-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.tssg-jl-row {
+    border: 1.5px solid var(--smoke);
+    border-radius: 6px;
+    background: var(--white);
+    transition: box-shadow var(--t-base), border-color var(--t-base);
+}
+
+.tssg-jl-row:hover {
+    box-shadow: var(--shadow-sm);
+}
+
+.tssg-jl-row.is-invalid {
+    border-color: var(--error-pale);
+}
+
+.tssg-jl-row.is-invalid .tssg-jl-debit,
+.tssg-jl-row.is-invalid .tssg-jl-credit {
+    border-color: var(--error);
+}
+
+.tssg-jl-row-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+}
+
+.tssg-jl-row-title {
+    flex: 1;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-primary);
+}
+
+.tssg-jl-row-amount {
+    margin-left: auto;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--navy);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.tssg-jl-remove {
+    flex-shrink: 0;
+    background: none;
+    border: none;
+    padding: 2px;
+    color: var(--text-faint);
+    cursor: pointer;
+    line-height: 1;
+}
+
+.tssg-jl-remove:hover {
+    color: var(--error);
+}
+
+.tssg-jl-row-body {
+    padding: 0 12px 12px;
+}
+
+.tssg-jl-row-body .field {
+    margin-bottom: 10px;
+}
+
+.tssg-jl-sides {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.tssg-jl-debit,
+.tssg-jl-credit {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.tssg-jl-memo {
+    resize: none;
+    overflow: hidden;
+    min-height: 2.9em;
+}
+
+/* Add line: the invoice editor's dashed add-line button (the CRM's
+   .tssg-btn-add-line-item), drawn again here because the CRM's sheet
+   does not load on a Books page. As wide as the cards it adds to. */
+.tssg-jl-add {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    margin-top: 8px;
+    background: none;
+    border: 1.5px dashed var(--gold);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--gold);
+    cursor: pointer;
+    transition: background var(--t-base), color var(--t-base),
+                border-color var(--t-base);
+}
+
+.tssg-jl-add:hover {
+    background: var(--tint-gold);
+    border-color: var(--gold-light);
+    color: var(--gold-text);
+}
+
+/* The date's own note: amber words after today, red outside the
+   books (before the start date, past the next fiscal year). */
+.tssg-jl-date-hint {
+    color: var(--warning-text);
+}
+
+.tssg-jl-date-hint.is-error {
+    color: var(--error);
+}
+
+/* The running totals, at the right as the invoice's totals sit. */
+.tssg-jl-foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 12px 0 0;
+}
+
+.tssg-jl-running {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.tssg-jl-running strong,
+.tssg-jl-totals strong {
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+.tssg-jl-sum-difference {
+    color: var(--warning-text);
+}
+
+/* Why Post is held, under the totals: amber words, on its own line. */
+.tssg-jl-reason {
+    flex-basis: 100%;
+    text-align: right;
+    font-size: 12px;
+    color: var(--warning-text);
+}
+
+.tssg-jl-sum-difference.is-zero {
+    color: var(--success);
+}
+
+.tssg-jl-totals {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px 12px;
+    margin-bottom: 12px;
+}
+
+.tssg-jl-total {
+    display: contents;
+}
+
+.tssg-jl-total strong {
+    text-align: right;
+}
+
+/* -- Activity badges (the Accounting activity page and the Logs hub's Ledger tab) */
+
+.tssg-badge.tssg-badge-action-posted,
+.tssg-badge.tssg-badge-action-manual_posted,
+.tssg-badge.tssg-badge-action-opening_posted {
+    background: var(--tint-teal);
+    color: var(--teal-text);
+}
+
+.tssg-badge.tssg-badge-action-reversed,
+.tssg-badge.tssg-badge-action-year_reopened {
+    background: var(--tint-gold);
+    color: var(--gold-text);
+}
+
+.tssg-badge.tssg-badge-action-closing_posted,
+.tssg-badge.tssg-badge-action-lock_moved {
+    background: var(--tint-navy);
+    color: var(--navy);
+}
+
+.tssg-badge.tssg-badge-action-account_created,
+.tssg-badge.tssg-badge-action-account_edited,
+.tssg-badge.tssg-badge-action-account_archived,
+.tssg-badge.tssg-badge-action-account_restored,
+.tssg-badge.tssg-badge-action-preset_applied,
+.tssg-badge.tssg-badge-action-walk_run {
+    background: var(--smoke);
+    color: var(--text-secondary);
+}
+
+.tssg-list-table .column-description .tssg-badge {
+    margin-right: 6px;
+}
+
+/* -- The checklists */
+
+/* The month-end checklist on the Periods tab and the dashboard, and the
+   year-end checklist on the Taxes page: one line per item, its state
+   first, to do in gold and done in teal, the tones a tax period moves
+   through. */
+.tssg-checklist {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.tssg-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--smoke);
+}
+
+.tssg-check:last-child {
+    border-bottom: 0;
+}
+
+.tssg-check .tssg-badge {
+    flex: 0 0 auto;
+    min-width: 46px;
+    margin-top: 1px;
+    text-align: center;
+}
+
+.tssg-check-text {
+    min-width: 0;
+}
+
+.tssg-check-label {
+    display: block;
+    font-weight: 600;
+    color: var(--text-primary);
+    text-decoration: none;
+}
+
+a.tssg-check-label:hover,
+a.tssg-check-label:focus {
+    color: var(--navy-mid);
+    text-decoration: underline;
+}
+
+.tssg-check.is-done .tssg-check-label {
+    font-weight: 400;
+    color: var(--text-secondary);
+}
+
+.tssg-check-detail {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--warning-text);
+}
+
+.tssg-badge.tssg-badge-check-open { background: var(--gold-pale); color: var(--gold-text); }
+.tssg-badge.tssg-badge-check-done { background: var(--teal-pale); color: var(--teal-text); }
+
+/* -- The dashboard's Month end panel, the Taxes due panel's shell
+   (taxes.css) around the checklist's own lines */
+
+.tssg-month-end {
+    width: 100%;
+    box-sizing: border-box;
+    margin-bottom: 32px;
+    padding: 20px;
+    background: var(--white);
+    border: 1.5px solid var(--smoke);
+    border-radius: var(--radius);
+    text-align: left;
+}
+
+.tssg-month-end__header {
+    margin-bottom: 8px;
+}
+
+.tssg-month-end__heading {
+    margin: 0 0 4px !important;
+    padding: 0 !important;
+    border: none !important;
+    font-family: var(--font-display) !important;
+    font-size: 22px !important;
+    font-style: italic;
+    font-weight: 600 !important;
+    color: var(--navy);
+}
+
+.tssg-month-end__subheading {
+    margin: 0;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.tssg-month-end__list .tssg-check {
+    border-top: 1px solid var(--smoke);
+    border-bottom: 0;
+}
+
+.tssg-month-end__footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px 16px;
+    margin-top: 4px;
+    padding-top: 12px;
+    border-top: 1px solid var(--smoke);
+}
+
+.tssg-month-end__who {
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+
+.tssg-month-end__all {
+    font-size: 13px;
+}
+
+/* -- The Periods tab */
+
+/* The lock question names what is still open, one item a line. */
+.tssg-month-lock-open {
+    margin: 0 0 12px 20px;
+    padding: 0;
+    list-style: disc;
+}
+
+.tssg-month-lock-open li {
+    margin: 0 0 4px;
+}
+
+.tssg-ledger-step {
+    margin-bottom: 16px;
+}
+
+.tssg-ledger-step .tssg-info-grid {
+    max-width: 520px;
+}
+
+.tssg-ledger-step .tssg-info-grid + .field-hint,
+.tssg-ledger-step .tssg-info-grid + .tssg-ledger-group-foot {
+    margin-top: 10px;
+}
+
+.tssg-badge.tssg-badge-period-open {
+    background: var(--tint-success);
+    color: var(--success);
+}
+
+.tssg-badge.tssg-badge-period-locked {
+    background: var(--tint-warning);
+    color: var(--warning-text);
+}
+
+.tssg-badge.tssg-badge-period-closed {
+    background: var(--tint-navy);
+    color: var(--navy);
+}
+
+.tssg-badge.tssg-badge-period-ahead {
+    background: var(--smoke);
+    color: var(--text-secondary);
+}
+
+.tssg-ledger-months tr.is-ahead td {
+    color: var(--text-muted);
+}
+
+.tssg-ledger-months .column-entries,
+.tssg-ledger-months .column-posted {
+    font-variant-numeric: tabular-nums;
+}
+
+.tssg-ledger-opening-input {
+    width: 130px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.tssg-ledger-opening tr.tssg-ledger-totals td {
+    font-weight: 600;
+    border-top: 2px solid var(--smoke);
+}
+
+/* A bank, cash or card row's checks and deposits that had not
+   cleared (x-tssg.opening-grid), in a row of their own under the
+   account's: each a note, which way the money was going and an
+   amount, stacked on a phone and in a line from a tablet up. The row
+   hugs the account's, with no rule between the two. */
+.tssg-ledger-opening tr:has(+ tr.tssg-opening-sub) td {
+    border-bottom: 0;
+}
+
+.tssg-ledger-opening tr.tssg-opening-sub td {
+    padding-top: 0;
+}
+
+.tssg-opening-uncleared__items {
+    display: grid;
+    gap: 8px;
+}
+
+.tssg-opening-sub.has-items .tssg-opening-uncleared__items {
+    margin-bottom: 6px;
+}
+
+@media (max-width: 782px) {
+    .tssg-list-table.tssg-list-table--cards tbody tr:has(+ tr.tssg-opening-sub) {
+        border-bottom: 0;
+        padding-bottom: 4px;
+    }
+
+    .tssg-list-table.tssg-list-table--cards tbody tr.tssg-opening-sub {
+        min-height: 0;
+        padding-top: 0;
+    }
+}
+
+.tssg-opening-item {
+    display: grid;
+    gap: 6px;
+    padding: 8px;
+    border: 1px solid var(--smoke);
+    border-radius: var(--radius);
+    background: var(--fog);
+}
+
+.tssg-opening-item input,
+.tssg-opening-item select {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+}
+
+.tssg-opening-item__amount {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.tssg-opening-item__remove {
+    justify-self: start;
+}
+
+.tssg-opening-uncleared__add {
+    font-size: 13px;
+}
+
+.tssg-opening-question {
+    font-weight: 600;
+}
+
+@media (min-width: 783px) {
+    .tssg-opening-item {
+        grid-template-columns: minmax(0, 1fr) 130px 120px auto;
+        align-items: center;
+    }
+}
+
+/* -- The entry view */
+
+.tssg-ledger-facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 24px;
+    margin: 0;
+}
+
+.tssg-ledger-fact.is-wide {
+    grid-column: 1 / -1;
+}
+
+.tssg-ledger-facts dt {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-muted);
+    margin: 0 0 2px;
+}
+
+.tssg-ledger-facts dd {
+    margin: 0;
+    color: var(--text-primary);
+}
+
+.tssg-ledger-facts .field-hint {
+    display: block;
+}
+
+.tssg-ledger-view-lines .column-debit,
+.tssg-ledger-view-lines .column-credit {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.tssg-ledger-view-lines .column-account .field-hint,
+.tssg-ledger-view-lines .column-client .field-hint {
+    display: block;
+}
+
+.tssg-ledger-view-lines tr.tssg-ledger-totals td {
+    font-weight: 600;
+    border-top: 2px solid var(--smoke);
+}
+
+.tssg-ledger-modal-field {
+    margin-top: 12px;
+}
+
+.tssg-ledger-modal-field label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 4px;
+}
+
+/* -- The journal. Nothing in the ledger is deleted (modules/ledger.md
+      11, deleteCaps() none), so the list's selection and delete
+      columns stay out of sight. */
+
+.tssg-ledger-journal .tssg-list-table .check-column,
+.tssg-ledger-journal .tssg-list-table .column-delete {
+    display: none;
+}
+
+.tssg-ledger-journal .column-total {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* The Periods tab's bar: the fiscal year (core's x-tssg.show-select). */
+.tssg-ledger-bar {
+    display: flex;
+    align-items: flex-end;
+    margin: 4px 0 12px;
+}
+
+.tssg-ledger-unposted {
+    margin-bottom: 16px;
+}
+
+.tssg-ledger-unposted .tssg-info-slug {
+    font-size: 11px;
+}
+
+/* -- Phone. The lists and the tables drawn whole are core's cards
+      (list.css, Cards on a phone): each row says where its cells
+      sit, the journal through its columns' card keys
+      (AccountingController::tabs()). */
+
+@media (max-width: 782px) {
+    .tssg-ledger-table tr.is-child .tssg-ledger-account-name {
+        padding-left: 14px;
+    }
+
+    .tssg-ledger-view {
+        flex-wrap: wrap;
+    }
+
+    /* The running difference stays in view while the rows scroll: the
+       band spans the section's card edge to edge (its padding is 15px
+       by 20px), fades in from above instead of cutting the line below
+       it, keeps the home indicator clear, and lifts the floating
+       bubbles while it is pinned (ledger.js sets body.tssg-jl-bar-pinned
+       and --tssg-jl-bar-h). */
+    .tssg-jl-foot {
+        position: sticky;
+        bottom: 0;
+        z-index: 5;
+        margin: 12px -20px -15px;
+        padding: 10px 20px calc(10px + env(safe-area-inset-bottom, 0px));
+        background: var(--white);
+        border-radius: 0 0 var(--radius) var(--radius);
+        box-shadow: 0 -8px 18px -14px var(--scrim);
+    }
+
+    .tssg-jl-foot::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 100%;
+        height: 18px;
+        background: linear-gradient(to top, var(--white), transparent);
+        pointer-events: none;
+    }
+
+    body.tssg-jl-bar-pinned .tssg-ai-pill,
+    body.tssg-jl-bar-pinned .tssg-actions-pill {
+        bottom: calc(16px + var(--tssg-jl-bar-h, 64px));
+    }
+
+    .tssg-ledger-facts {
+        grid-template-columns: 1fr;
+    }
+}
+

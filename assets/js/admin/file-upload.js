@@ -168,6 +168,15 @@ jQuery(function ($) {
         $('#' + $(this).data('target')).click();
     });
 
+    // The zone's prompt is its control from a keyboard (role="button"
+    // in the templates), since a drop needs a pointer: Enter or Space
+    // on it opens the picker as a click on the zone does.
+    $(document).on('keydown', '.upload-zone > .upload-prompt[role="button"]', function (e) {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        $(this).closest('.upload-zone').trigger('click');
+    });
+
     $(document).on('dragover dragenter', '.upload-zone', function (e) {
         e.preventDefault();
         e.stopPropagation();
@@ -639,6 +648,14 @@ jQuery(function ($) {
 
     // -- Edit file name from thumbnail
 
+    // The pencil is a button to a keyboard too (role="button" in the
+    // templates): Enter or Space starts the rename as a click does.
+    $(document).on('keydown', '.file-name-edit-icon', function (e) {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        $(this).trigger('click');
+    });
+
     $(document).on('click', '.file-name-edit-icon', function (e) {
         e.stopPropagation();
 
@@ -649,9 +666,10 @@ jQuery(function ($) {
 
         var $editWrap = $('<div>', { class: 'file-name-edit-wrapper' });
         var $input    = $('<input>', {
-            type:  'text',
-            class: 'file-name-input',
-            value: currentName,
+            type:         'text',
+            class:        'file-name-input',
+            value:        currentName,
+            'aria-label': 'File name',
         });
         var $cancel   = $('<button>', {
             type:  'button',

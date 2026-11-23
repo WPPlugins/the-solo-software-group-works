@@ -270,8 +270,14 @@ trait LinksNewRecord
      * The nonce proves the pair came from doneUrl(), not that this
      * viewer may write the field on this record: any page that
      * prints Done can mint one. acceptsInboundLink() is that second
-     * check. A refused write still takes the clean redirect, so the
-     * page opens as it would have and a refresh cannot replay it.
+     * check, and the record's own rules are the third
+     * (recordTakes()): the field is one its autosave would take, and
+     * its validateField() passes, which is where a settled invoice
+     * and an accepted proposal say they are closed. Until pass 5 of
+     * the security review the write went past both, so a Done link
+     * opened on a paid invoice moved it to another client. A refused
+     * write still takes the clean redirect, so the page opens as it
+     * would have and a refresh cannot replay it.
      *
      * Must run before any output. It is called from preLoad on
      * admin_init rather than from render, because render is the
@@ -292,6 +298,7 @@ trait LinksNewRecord
         if (
             (int) ($model->{$field} ?? 0) !== $id
             && $this->acceptsInboundLink($model, $field)
+            && self::recordTakes($model, $field, $id)
         ) {
             $model->{$field} = $id;
             $model->save();
@@ -304,5 +311,15 @@ trait LinksNewRecord
 
         wp_safe_redirect(add_query_arg($params, admin_url('admin.php')));
         exit;
+    }
+
+    /**
+     * Whether the record itself takes this value in this field, asked
+     * as its autosave asks: a field it declares editable, and a value
+     * its validateField() lets through.
+     */
+    private static function recordTakes(AbstractModel $model, string $field, int $id): bool
+    {
+        return $model->isFieldEditable($field) && $model->validateField($field, $id) === true;
     }
 }

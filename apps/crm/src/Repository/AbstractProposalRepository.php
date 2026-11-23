@@ -34,6 +34,107 @@ abstract class AbstractProposalRepository extends AbstractRepository
         return AbstractProposal::fromRow($row);
     }
 
+    // -- Reports (the Books repo's modules/reports.md 5 and 10)
+
+    /**
+     * How the proposals put to a client in a window came out, by the
+     * month each was sent, across every type: how many were sent, and
+     * of those how many are accepted, rejected, expired or still open
+     * (sent or viewed). A proposal signed in person was never sent
+     * (ProposalService::finalizeAcceptance() stamps accepted_at alone),
+     * so it counts in the month it was signed; leaving it out would
+     * drop the wins a business closes on site. A revised proposal is
+     * left out, since the revision that replaced it is a proposal of
+     * its own and counts in the month it was sent.
+     *
+     * @return list<array{month: string, sent: int, accepted: int, rejected: int, expired: int, open: int}> oldest month first
+     */
+    public function outcomesByMonth(string $from, string $to): array
+    {
+        $rows = $this->db->get_results(
+            $this->db->prepare(
+                "SELECT LEFT(COALESCE(sent_at, accepted_at), 7) AS month,
+                        COUNT(*) AS sent,
+                        COALESCE(SUM(CASE WHEN status = %s THEN 1 ELSE 0 END), 0) AS accepted,
+                        COALESCE(SUM(CASE WHEN status = %s THEN 1 ELSE 0 END), 0) AS rejected,
+                        COALESCE(SUM(CASE WHEN status = %s THEN 1 ELSE 0 END), 0) AS expired,
+                        COALESCE(SUM(CASE WHEN status IN (%s, %s) THEN 1 ELSE 0 END), 0) AS still_open
+                 FROM %i
+                 WHERE deleted_at IS NULL
+                   AND draft = 0
+                   AND status NOT IN (%s, %s)
+                   AND DATE(COALESCE(sent_at, accepted_at)) BETWEEN %s AND %s
+                 GROUP BY month
+                 ORDER BY month ASC",
+                AbstractProposal::STATUS_ACCEPTED,
+                AbstractProposal::STATUS_REJECTED,
+                AbstractProposal::STATUS_EXPIRED,
+                AbstractProposal::STATUS_SENT,
+                AbstractProposal::STATUS_VIEWED,
+                $this->table,
+                AbstractProposal::STATUS_REVISED,
+                AbstractProposal::STATUS_DRAFT,
+                $from,
+                $to
+            ),
+            ARRAY_A
+        );
+
+        return array_map(static fn(array $row): array => [
+            'month'    => (string) $row['month'],
+            'sent'     => (int) $row['sent'],
+            'accepted' => (int) $row['accepted'],
+            'rejected' => (int) $row['rejected'],
+            'expired'  => (int) $row['expired'],
+            'open'     => (int) $row['still_open'],
+        ], $rows ?: []);
+    }
+
+    /**
+     * Every proposal put to a client and still waiting for an answer,
+     * the oldest sent first, with its client's name, across every
+     * type: sent or viewed, which is what open means wherever a
+     * proposal is counted (outcomesByMonth()). One accepted,
+     * rejected, expired or revised has its answer and is not here.
+     *
+     * @return list<array{id: int, type: string, reference: string, client_id: int, client: string, status: string, sent_at: ?string, viewed_at: ?string, expiry_date: ?string, total: string}>
+     */
+    public function openRows(): array
+    {
+        $rows = $this->db->get_results(
+            $this->db->prepare(
+                "SELECT p.id, p.type, p.reference_number, p.client_id, c.title AS client,
+                        p.status, p.sent_at, p.viewed_at, p.expiry_date, p.total
+                 FROM %i p
+                 LEFT JOIN %i c ON c.id = p.client_id
+                 WHERE p.deleted_at IS NULL
+                   AND p.draft = 0
+                   AND p.status IN (%s, %s)
+                 ORDER BY p.sent_at IS NULL ASC, p.sent_at ASC, p.id ASC",
+                $this->table,
+                ClientTable::tableName(),
+                AbstractProposal::STATUS_SENT,
+                AbstractProposal::STATUS_VIEWED
+            ),
+            ARRAY_A
+        );
+
+        $day = static fn(mixed $stamp): ?string => $stamp === null || $stamp === '' ? null : substr((string) $stamp, 0, 10);
+
+        return array_map(static fn(array $row): array => [
+            'id'          => (int) $row['id'],
+            'type'        => (string) $row['type'],
+            'reference'   => (string) ($row['reference_number'] ?? ''),
+            'client_id'   => (int) $row['client_id'],
+            'client'      => trim((string) ($row['client'] ?? '')),
+            'status'      => (string) $row['status'],
+            'sent_at'     => $day($row['sent_at'] ?? null),
+            'viewed_at'   => $day($row['viewed_at'] ?? null),
+            'expiry_date' => $day($row['expiry_date'] ?? null),
+            'total'       => number_format((float) $row['total'], 2, '.', ''),
+        ], $rows ?: []);
+    }
+
     // -- Lookup queries
 
     /**

@@ -4,7 +4,11 @@
 {{--
     Client-facing invoice page. All formatted strings and
     computed flags come from InvoiceViewController. Payment
-    history rows are pre-built as $paymentRows.
+    history rows are pre-built as $paymentRows. $carriedInto
+    (reference, url) names the later invoice this one's balance
+    moved to, where the client pays it; null for any other. A
+    cancelled invoice says so in the status bar and above the
+    document, so its link never reads as an invoice still due.
 --}}
 
 @extends('public.layouts.public')
@@ -31,10 +35,16 @@
 
     <div class="iv-status-bar">
         <span>Invoice from {{ $companyName }}</span>
-        @if($invoice->status === 'paid')
+        @if(!empty($carriedInto))
+            <span class="iv-status-badge">Carried to {{ $carriedInto['reference'] }}</span>
+        @elseif($invoice->status === 'paid')
             <span class="iv-status-badge is-paid">Paid</span>
         @elseif($invoice->status === 'refunded')
             <span class="iv-status-badge is-refunded">Refunded</span>
+        @elseif($invoice->status === 'cancelled')
+            <span class="iv-status-badge">Cancelled</span>
+        @elseif($invoice->status === 'superseded')
+            <span class="iv-status-badge">Replaced</span>
         @elseif($invoice->status === 'partial')
             <span class="iv-status-badge is-partial">Partially Paid</span>
         @elseif($invoice->isOverdue())
@@ -43,6 +53,28 @@
             <span class="iv-status-badge">Due {{ $dueDateFormatted }}</span>
         @endif
     </div>
+
+    @if(!empty($carriedInto))
+        <div class="iv-payment-banner">
+            The balance of this invoice is on invoice {{ $carriedInto['reference'] }} now, and is paid there.
+            <a href="{!! esc_url($carriedInto['url']) !!}">Open {{ $carriedInto['reference'] }}</a>
+        </div>
+    @endif
+
+    @if($invoice->status === 'cancelled')
+        <div class="iv-payment-banner">
+            This invoice was cancelled. Nothing is owed on it.
+        </div>
+    @endif
+
+    {{-- A superseded invoice's link leads to the invoice that took
+         it over (InvoiceViewController). This is the one whose
+         successor is gone, which would otherwise read Due. --}}
+    @if($invoice->status === 'superseded')
+        <div class="iv-payment-banner">
+            This invoice was replaced by another. Nothing is owed on it.
+        </div>
+    @endif
 
     <div class="iv-document" id="iv-document">
         {{ $documentHtml }}
@@ -197,12 +229,14 @@
                     <div class="iv-modal-feedback" id="tssg-refund-modal-feedback" style="display:none"></div>
                 </div>
                 <div class="iv-modal-footer">
-                    <button type="button" class="iv-modal-btn iv-modal-btn-cancel" id="tssg-refund-modal-cancel">
-                        Cancel
-                    </button>
-                    <button type="button" class="iv-modal-btn iv-modal-btn-submit" id="tssg-refund-modal-submit">
-                        Submit Request
-                    </button>
+                    <div class="tssg-btn-row">
+                        <button type="button" class="iv-modal-btn iv-modal-btn-cancel" id="tssg-refund-modal-cancel">
+                            Cancel
+                        </button>
+                        <button type="button" class="iv-modal-btn iv-modal-btn-submit" id="tssg-refund-modal-submit">
+                            Submit Request
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>

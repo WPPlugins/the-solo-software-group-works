@@ -22,11 +22,14 @@ use wpdb;
  * or a legacy plaintext row); the settings tab then shows an
  * empty field to re-enter.
  *
- * Writes also guard the mask. Settings views render a stand-in
- * rather than a stored secret, so an untouched field submits that
- * stand-in back; writing it would replace a working key with
- * punctuation. The guard belongs here rather than in a handler
- * for the same reason the codec does: every write path shares it.
+ * Writes also guard the mask. Until 3.0.0 a settings view drew a
+ * stored secret as a stand-in, an underscore leader and the last
+ * four characters, and an untouched field submitted it back; a page
+ * drawn before the update can still do so, and writing it would
+ * replace a working key with punctuation. A saved key is now drawn
+ * as its last four in words (lastFour(), x-tssg.secret-input). The
+ * guard belongs here rather than in a handler for the same reason
+ * the codec does: every write path shares it.
  */
 final class SettingsRepository
 {
@@ -60,31 +63,39 @@ final class SettingsRepository
             : $default;
     }
 
+    /**
+     * Writes the value alone. An existing row keeps its type, category
+     * and essential flag: a REPLACE deleted the row and wrote it back
+     * with those at their defaults, undoing setWithMeta() on the next
+     * ordinary save (review of 20 November 2026).
+     */
     public static function set(string $key, $value): bool
     {
         if (self::isMasked($key, $value)) {
             return true;
         }
 
-        return self::db()->replace(self::table(), [
-            'setting_key'   => $key,
-            'setting_value' => maybe_serialize(self::encode($key, $value)),
-        ]) !== false;
+        $stored = maybe_serialize(self::encode($key, $value));
+
+        return self::db()->query(self::db()->prepare(
+            'INSERT INTO %i (setting_key, setting_value) VALUES (%s, %s) ON DUPLICATE KEY UPDATE setting_value = %s',
+            self::table(),
+            $key,
+            $stored,
+            $stored
+        )) !== false;
     }
 
     /**
-     * The display stand-in for a stored secret: fixed leader plus
-     * the last four characters, so an operator can tell which key
-     * is in the field without the field carrying it.
+     * What a page may show of a stored secret: its last four
+     * characters, so a person can tell which key is saved, and
+     * nothing of a value too short to keep any of it back. The page
+     * says "Saved, ends in 1234" (x-tssg.secret-input) and carries
+     * no more than this (security pass 5, D7).
      */
-    public static function mask(string $value): string
+    public static function lastFour(string $value): string
     {
-        if ($value === '') {
-            return '';
-        }
-
-        return SettingKeys::SECRET_MASK_PREFIX
-            . (strlen($value) > 4 ? substr($value, -4) : $value);
+        return strlen($value) > 4 ? substr($value, -4) : '';
     }
 
     /**

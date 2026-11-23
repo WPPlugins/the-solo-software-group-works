@@ -103,7 +103,7 @@
         }
 
         function doSend(notifierId, notifierType, $opt) {
-            $btn.text('Sending...').prop('disabled', true);
+            window.TSSGAjax.busyLabel($btn, 'Sending...').prop('disabled', true);
 
             var extra = (typeof opts.buildPayload === 'function')
                 ? (opts.buildPayload($opt) || {})
