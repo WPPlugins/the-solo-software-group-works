@@ -4,7 +4,7 @@ Tags: crm, invoicing, bookkeeping, accounting, contractors
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.3
-Stable tag: 3.0.0
+Stable tag: 3.0.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -342,6 +342,12 @@ site when the delete option is on.
     locking the month.
 
 == Changelog ==
+
+= 3.0.1 =
+* A quote's estimated total, under its optional items, shows in your
+  site's own number format, with its thousands separator, like every
+  other figure on the page. It read $8050.70 where the page said
+  $8,050.70 elsewhere.
 
 = 3.0.0 =
 * Works Books, the accounting app, joins the CRM. It keeps your books

@@ -524,6 +524,11 @@ final class ProposalViewController extends AbstractPublicController
         PublicAssets::config([
             'documentHtml'      => $documentHtml,
             'currencySymbol'    => $currencySymbol,
+            // The site's money format, so the live total reads as the
+            // figures the server prints around it (FormatUtils::currency).
+            'numberSeparators'  => FormatUtils::separators(),
+            'currencyPosition'  => FormatUtils::currencyPosition(),
+            'currencyDecimals'  => in_array(strtoupper((string) $currency), FormatUtils::zeroDecimalCurrencies(), true) ? 0 : 2,
             'requiredLines'     => $requiredLines,
             'discountAmount'    => (float) ($proposal->discount_amount ?? 0),
             'discountIsPercent' => (bool) ($proposal->discount_is_percent ?? false),

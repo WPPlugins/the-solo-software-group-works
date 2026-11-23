@@ -3,7 +3,7 @@
  * Plugin Name:       The Solo Software Group Works
  * Plugin URI:        https://thesolosoftwaregroup.com
  * Description:       A CRM for freelancers, contractors, and small businesses. Clients, quotes, invoices, and jobs on your own site.
- * Version:           3.0.0
+ * Version:           3.0.1
  * Requires at least: 6.4
  * Requires PHP:      8.3
  * Author:            The Solo Software Group
@@ -90,7 +90,7 @@ if ($tssg_works_self !== $tssg_works_pro) {
 // The WordPress.org build. See src/Bootstrap/Edition.php.
 define('TSSG_WORKS_EDITION', 'free');
 
-define( 'TSSG_WORKS_VERSION', '3.0.0' );
+define( 'TSSG_WORKS_VERSION', '3.0.1' );
 define( 'TSSG_WORKS_PLUGIN_FILE', __FILE__ );
 define( 'TSSG_WORKS_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'TSSG_WORKS_PLUGIN_URL', plugin_dir_url( __FILE__ ) );

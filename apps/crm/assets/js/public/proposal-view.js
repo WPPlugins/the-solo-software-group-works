@@ -119,10 +119,31 @@
 
     if (optionalsContainer && liveTotal) {
         var currSym        = cfg.currencySymbol     || '$';
+        var separators     = cfg.numberSeparators   || [',', '.'];
+        var symbolPosition = cfg.currencyPosition   || 'before';
+        var decimals       = cfg.currencyDecimals === 0 ? 0 : 2;
         var discountAmount = cfg.discountAmount     || 0;
         var discountPct    = cfg.discountIsPercent  || false;
         var taxRate        = cfg.taxRate            || 0;
         var checkboxes     = optionalsContainer.querySelectorAll('.pv-optional-check');
+
+        // The total in the site's own format, as the server prints
+        // every other figure on the page: its grouping, its decimal
+        // mark and the symbol where the site puts it
+        // (FormatUtils::currency, which input-format.js mirrors in
+        // the editor). The total here is never below zero.
+        function formatMoney(cents) {
+            var parts  = (cents / 100).toFixed(decimals).split('.');
+            var whole  = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, separators[0]);
+            var number = parts.length > 1 ? whole + (separators[1] || '.') + parts[1] : whole;
+            var symbol = currSym.replace(/\s+$/, '');
+
+            if (symbolPosition === 'after')        return number + symbol;
+            if (symbolPosition === 'after_space')  return number + ' ' + symbol;
+            if (symbolPosition === 'before_space') return symbol + ' ' + number;
+
+            return currSym + number;
+        }
 
         // Whole cents, so the figure matches the one the server
         // saves when the proposal is accepted.
@@ -161,7 +182,7 @@
             // discount (TSSGLineTax, the editor's own arithmetic).
             var total = subtotal - discount + window.TSSGLineTax.tax(lines, discount, taxRate);
 
-            liveTotal.textContent = currSym + (Math.max(total, 0) / 100).toFixed(2);
+            liveTotal.textContent = formatMoney(Math.max(total, 0));
 
             if (selectedInputs) {
                 selectedInputs.innerHTML = '';
