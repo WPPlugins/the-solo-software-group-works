@@ -4,7 +4,7 @@ Tags: crm, invoicing, bookkeeping, accounting, contractors
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.3
-Stable tag: 3.0.1
+Stable tag: 3.0.2
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -342,6 +342,10 @@ site when the delete option is on.
     locking the month.
 
 == Changelog ==
+
+= 3.0.2 =
+* Keeps this edition's version in step with Pro; nothing in the free
+  edition changes.
 
 = 3.0.1 =
 * A quote's estimated total, under its optional items, shows in your
