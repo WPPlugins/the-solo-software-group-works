@@ -8,6 +8,8 @@ defined('ABSPATH') || exit;
 
 use TSSG\Works\Apps\Apps;
 use TSSG\Works\Contracts\TaxRates;
+use TSSG\Works\Mail\Mailboxes;
+use TSSG\Works\Mail\ServerPresets;
 use TSSG\Works\Repository\SettingsRepository;
 use TSSG\Works\Settings\Settings;
 use TSSG\Works\Settings\SettingKeys;
@@ -53,6 +55,8 @@ final class SettingsSaveHandler extends AbstractAjaxHandler
      * - SETUP_COMPLETED, WIZARD_PROGRESS: InstallWizardHandler.
      * - The APP_SETUP_DECLINED_PREFIX keys: AppSetupHandler.
      * - ITEM_SUGGESTIONS_HIDDEN: the CRM's ItemSuggestions::hide().
+     * - MAIL_AUTOMATIC_MAILBOX: Mail\Mailboxes.
+     * - MAIL_SETUP_COMPLETED, MAIL_SETUP_PROGRESS: Mail\MailSetup.
      *
      * The CATEGORY_* constants are tab names and SECRET_MASK_PREFIX
      * is the leader of the mask pages drew until 3.0.0; neither is a
@@ -90,10 +94,11 @@ final class SettingsSaveHandler extends AbstractAjaxHandler
         SettingKeys::TWILIO_FROM_PHONE,
         SettingKeys::MMS_NOTIFIERS_ENABLED,
 
-        // The sender, set by the wizard's connections step
+        // Mail: the sender, and what a mailbox sends in an hour
         SettingKeys::EMAIL_FROM_NAME,
         SettingKeys::EMAIL_FROM_ADDRESS,
         SettingKeys::EMAIL_REPLY_TO,
+        SettingKeys::MAIL_HOURLY_LIMIT,
 
         // System
         SettingKeys::LOG_RETENTION_DAYS,
@@ -280,6 +285,17 @@ final class SettingsSaveHandler extends AbstractAjaxHandler
             }
         }
 
+        if ($key === SettingKeys::EMAIL_FROM_ADDRESS) {
+            $refusal = self::fromAddressRefusal(trim((string) $value));
+            if ($refusal !== null) {
+                return ValidationError::validation($key, $refusal);
+            }
+        }
+
+        if ($key === SettingKeys::MAIL_HOURLY_LIMIT && (int) $value < 1) {
+            return ValidationError::validation($key, 'The hourly limit is a whole number, 1 or more.');
+        }
+
         if (self::isUrlKey($key)) {
             if (!empty($value) && filter_var(trim($value), FILTER_VALIDATE_URL) === false) {
                 return ValidationError::validation($key, 'Please enter a valid URL.');
@@ -333,6 +349,36 @@ final class SettingsSaveHandler extends AbstractAjaxHandler
         }
 
         return true;
+    }
+
+    /**
+     * Why a new From address is refused, or null where it is taken
+     * (MAIL.md, Part 8): an address at a mailbox provider's own
+     * domain, gmail.com and its kin. Mail that claims one and leaves
+     * this website's server fails that domain's own check. The
+     * address already saved is let alone, since this save changes
+     * nothing about it, and so is the address of the mailbox
+     * automatic mail leaves through, which does send through its
+     * provider.
+     */
+    private static function fromAddressRefusal(string $address): ?string
+    {
+        $address = strtolower($address);
+        $claimed = ServerPresets::claimed($address);
+
+        if ($claimed === null) {
+            return null;
+        }
+
+        if ($address === strtolower(Settings::string(SettingKeys::EMAIL_FROM_ADDRESS, ''))) {
+            return null;
+        }
+
+        if ($address === strtolower((string) Mailboxes::automatic()?->address)) {
+            return null;
+        }
+
+        return $claimed['why'] . ' ' . $claimed['way'];
     }
 
     /**

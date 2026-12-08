@@ -53,9 +53,32 @@ final class WizardSteps
      */
     public static function requested(array $keys): string
     {
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only query parameter on a capability-gated admin page
-        $requested = sanitize_key($_GET['step'] ?? '');
+        return self::query('step', $keys);
+    }
 
-        return $requested !== '' && in_array($requested, $keys, true) ? $requested : '';
+    /**
+     * The page a wizard was opened from, where its address names one
+     * the wizard leads back to, else ''. Mail setup opened from the
+     * install wizard's Connections step leads back there.
+     *
+     * @param list<string> $known
+     */
+    public static function from(array $known): string
+    {
+        return self::query('from', $known);
+    }
+
+    /**
+     * A value of the wizard's address, where it is one of those
+     * allowed, else ''.
+     *
+     * @param list<string> $allowed
+     */
+    private static function query(string $name, array $allowed): string
+    {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only query parameter on a capability-gated admin page
+        $value = sanitize_key($_GET[$name] ?? '');
+
+        return $value !== '' && in_array($value, $allowed, true) ? $value : '';
     }
 }

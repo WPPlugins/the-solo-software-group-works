@@ -404,7 +404,7 @@ jQuery(function ($) {
     }
 
     function showOffer(m) {
-        var label = $.trim($clientSelect.find('option:selected').text());
+        var label = $clientSelect.find('option:selected').text().trim();
         var text;
 
         if (m.status === 'rescheduled') {

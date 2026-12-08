@@ -35,20 +35,57 @@ final class MessageQueueRepository extends AbstractRepository
     private static array $sentCountMemo = [];
 
     /**
-     * Pending rows whose scheduled_for has passed, oldest
-     * first. Returns both notifier and literal rows.
+     * What the worker's walk reads of a row: which row it is, what it
+     * would send and where the walk stands. The content stays in the
+     * table. A run may step past hundreds of rows the hourly limit
+     * holds (MAIL.md, Pacing), and the worker reads a row whole once
+     * it has leased it.
+     */
+    private const WALK_COLUMNS = 'id, message_slug, context_json, scheduled_for, created_at';
+
+    /** Rows a page when the walk only counts. */
+    private const COUNT_PAGE = 500;
+
+    /**
+     * Pending rows whose scheduled_for has passed, oldest first,
+     * notifier and literal rows alike, each with WALK_COLUMNS and no
+     * more. $after is the row the page before ended on: a run walks
+     * the list once, so a row it leaves pending is passed, and not
+     * met again at the head of the next page.
      *
      * @return MessageQueue[]
      */
-    public function readyToSend(int $limit = 50): array
+    public function readyToSend(int $limit = 50, ?MessageQueue $after = null): array
     {
         return $this->execute(
-            $this->query()
+            $this->walk('scheduled_for', $limit, $after)
                 ->filter('status', 'pending')
                 ->wherePrepared('scheduled_for <= %s', current_time('mysql'))
-                ->sortBy('scheduled_for', 'ASC')
-                ->limit($limit)
         );
+    }
+
+    /**
+     * How many pending rows whose time has come would send an email:
+     * what the hourly limit is holding while the automatic mailbox
+     * has no room (MAIL.md, Pacing). Counted over the worker's own
+     * walk by the rule the worker holds a row by, so the Queue tab
+     * and the worker never disagree.
+     */
+    public function countDueEmails(): int
+    {
+        $count = 0;
+        $after = null;
+
+        do {
+            $rows = $this->readyToSend(self::COUNT_PAGE, $after);
+
+            foreach ($rows as $row) {
+                $after = $row;
+                $count += $row->sendsEmail() ? 1 : 0;
+            }
+        } while (count($rows) === self::COUNT_PAGE);
+
+        return $count;
     }
 
     /**
@@ -99,19 +136,42 @@ final class MessageQueueRepository extends AbstractRepository
     }
 
     /**
-     * Failed rows still within their retry ceiling.
+     * Failed rows still within their retry ceiling, oldest first,
+     * each with WALK_COLUMNS and walked as readyToSend() is. A run
+     * so meets a row once, and a row that fails again waits for the
+     * next run instead of spending its attempts in this one.
      *
      * @return MessageQueue[]
      */
-    public function retryable(int $limit = 25): array
+    public function retryable(int $limit = 25, ?MessageQueue $after = null): array
     {
         return $this->execute(
-            $this->query()
+            $this->walk('created_at', $limit, $after)
                 ->filter('status', 'failed')
                 ->where('attempts < max_attempts')
-                ->sortBy('created_at', 'ASC')
-                ->limit($limit)
         );
+    }
+
+    /**
+     * One page of the worker's walk: in the order of a date column
+     * and then of id, which no two rows share, starting after the
+     * row the page before ended on.
+     */
+    private function walk(string $column, int $limit, ?MessageQueue $after): QueryBuilder
+    {
+        $query = $this->query()
+            ->select(self::WALK_COLUMNS)
+            ->sortBy($column, 'ASC')
+            ->thenBy('id', 'ASC')
+            ->limit($limit);
+
+        if ($after !== null) {
+            $at = (string) $after->$column;
+
+            $query->wherePrepared('(%i > %s OR (%i = %s AND id > %d))', $column, $at, $column, $at, (int) $after->id);
+        }
+
+        return $query;
     }
 
     /**

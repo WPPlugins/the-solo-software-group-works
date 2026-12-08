@@ -120,6 +120,18 @@
     // ── DOM Error Display ─────────────────────────────────────────────────────
 
     /**
+     * The element that holds a field and its message: a model field's
+     * .field, or a settings row's .setting-field cell, whose
+     * components draw no .field (validation.css styles both). Looking
+     * for .field alone left every refusal on a settings tab unsaid.
+     *
+     * @param {jQuery} $field
+     */
+    function wrapOf($field) {
+        return $field.closest('.field, .setting-field');
+    }
+
+    /**
      * Inject or update the .field-message element under a field.
      * Matches the SSR markup shape from field.blade.php.
      *
@@ -127,7 +139,7 @@
      * @param {object} res     { valid: false, message, level }
      */
     function showFieldError($field, res) {
-        const $wrap    = $field.closest('.field');
+        const $wrap    = wrapOf($field);
         const level    = res.level || 'error';
         const msgClass = 'field-message field-message--' + level;
 
@@ -157,7 +169,7 @@
      * @param {jQuery} $field
      */
     function clearFieldError($field) {
-        const $wrap = $field.closest('.field');
+        const $wrap = wrapOf($field);
 
         $field.removeClass('input-error input-warning input-info');
         $wrap.removeClass('has-error has-warning has-info');

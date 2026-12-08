@@ -247,7 +247,7 @@
 
             window.TSSGBooksPayment.open({
                 vendorId:   vendors[0],
-                vendorName: $.trim($table.find('#the-list input[type="checkbox"]:checked').first().closest('tr').find('.tssg-expense-name').text() || ''),
+                vendorName: String($table.find('#the-list input[type="checkbox"]:checked').first().closest('tr').find('.tssg-expense-name').text() || '').trim(),
                 billIds:    rows.map(function (row) { return row.id; }),
                 onRecorded: function () { $(document).trigger('tssg:list-refresh'); },
             });
@@ -481,7 +481,7 @@
             if ($btn.prop('disabled')) return;
             modal.open({
                 vendorId:   String($btn.data('vendor-id') || ''),
-                vendorName: $.trim($('select[data-field="vendor_id"] option:selected').text() || ''),
+                vendorName: String($('select[data-field="vendor_id"] option:selected').text() || '').trim(),
                 billIds:    [String($btn.data('bill-id') || '')],
                 amount:     String($btn.data('balance') || ''),
                 onRecorded: refreshBill,
@@ -495,7 +495,7 @@
             if ($btn.prop('disabled')) return;
             modal.open({
                 vendorId:   String($btn.data('vendor-id') || ''),
-                vendorName: $.trim($('.tssg-context-title-text').first().text() || ''),
+                vendorName: String($('.tssg-context-title-text').first().text() || '').trim(),
                 onRecorded: function () { window.location.reload(); },
             });
         });
@@ -625,7 +625,7 @@
                 $reason.val('');
             },
             onSubmit:    function (api) {
-                var reason = $.trim($reason.val() || '');
+                var reason = String($reason.val() || '').trim();
                 var spec   = ACTIONS[context.kind];
                 if (!spec) return;
                 if (!reason) {
@@ -840,7 +840,7 @@
 
         $section.on('change', '.tssg-document-line-category', function () {
             var $select = $(this);
-            var text    = $.trim($select.find('option:selected').text() || '');
+            var text    = String($select.find('option:selected').text() || '').trim();
             $select.closest('.tssg-line-item').find('.tssg-line-item__title-preview').text($select.val() ? text : 'Pick a category');
             if (!filling) $select.removeAttr('data-auto-category');
         });
@@ -945,7 +945,7 @@
         // A vendor chosen takes the payee's place.
         $vendor.on('change', function () {
             if (!$vendor.val()) return;
-            if ($.trim($payee.val() || '') !== '') {
+            if (String($payee.val() || '').trim() !== '') {
                 $payee.val('');
                 $(document).trigger('tssg:force-save', [$payee]);
             }
@@ -983,7 +983,7 @@
             var date = $date.val() || '';
             if (!date) return;
 
-            window.TSSGAjax.post('tssg_af_mileage_rate', { date: date, miles: $.trim($miles.val() || '') }, { silentFail: true })
+            window.TSSGAjax.post('tssg_af_mileage_rate', { date: date, miles: String($miles.val() || '').trim() }, { silentFail: true })
                 .done(function (d) { $rate.text(d.label || '').removeClass('is-error'); })
                 .fail(function (res, textStatus) {
                     $rate.text(failMessage(res, textStatus, 'The rate could not be read.')).addClass('is-error');
@@ -1070,9 +1070,9 @@
         }
 
         $add.on('click', function () {
-            var year  = $.trim($year.val() || '');
+            var year  = String($year.val() || '').trim();
             var from  = $from.val() || '';
-            var cents = $.trim($cents.val() || '');
+            var cents = String($cents.val() || '').trim();
 
             if (!year || !from || !cents) {
                 say('Enter the year, the day it applies from and the cents a mile.', true);
@@ -1120,7 +1120,7 @@
 
         var isDraft  = String($banner.data('draft')) === '1';
         var isReview = String($banner.data('review')) === '1';
-        var oldTitle = $.trim($('.tssg-context-title-text').first().text() || '');
+        var oldTitle = String($('.tssg-context-title-text').first().text() || '').trim();
 
         // A copy a repeat holds for review is a draft on purpose: its
         // banner stays until Approve, and Done leaves without asking.

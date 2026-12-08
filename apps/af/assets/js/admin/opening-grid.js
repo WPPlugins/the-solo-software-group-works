@@ -64,7 +64,7 @@
 
         $row.next('[data-opening-uncleared]').find('[data-opening-item]').each(function () {
             var $item  = $(this);
-            var note   = $.trim(String($item.find('[data-opening-item-note]').val() || ''));
+            var note   = String($item.find('[data-opening-item-note]').val() || '').trim();
             var amount = Math.abs(amountOf($item.find('[data-opening-item-amount]')));
 
             if (note === '' && amount === 0) return;
@@ -113,7 +113,7 @@
     $(document).on('click', '[data-opening-item-add]', function () {
         var $box      = $(this).closest('[data-opening-uncleared]');
         var $template = $(this).closest('[data-opening-root]').find('[data-opening-item-template]').first();
-        var $item     = $($.trim($template.html() || ''));
+        var $item     = $(String($template.html() || '').trim());
 
         if (!$item.length) return;
 

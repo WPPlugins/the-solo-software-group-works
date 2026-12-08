@@ -20,7 +20,8 @@ use TSSG\Works\Repository\MessageLogRepository;
  *   message_id, source_type, source_id, type,
  *   recipient_email, recipient_phone, recipient_model,
  *   recipient_id, sender_user_id, subject_rendered,
- *   body_rendered, status, error_message, sent_at, created_at
+ *   body_rendered, status, error_message, sent_at,
+ *   mailbox_id, internet_id, created_at
  *
  * source_type distinguishes where the send originated:
  *   notifier  -- slug-based transactional (default)
@@ -86,6 +87,18 @@ class MessageLog extends AbstractModel
             'bounced' => 'Bounced',
             default   => ucfirst($this->status ?? ''),
         };
+    }
+
+    /**
+     * The server's words for a send that did not go, a failed row's
+     * or a bounced one's, as the log shows them. '' for a row that
+     * sent.
+     */
+    public function shownError(): string
+    {
+        return in_array($this->status, ['failed', 'bounced'], true)
+            ? (string) ($this->error_message ?? '')
+            : '';
     }
 
     public function typeLabel(): string

@@ -148,7 +148,6 @@
         paintProgress();
         window.scrollTo(0, 0);
 
-        if (key === 'connections') prefillFromName();
         if (key === lastKey && autoFinish) finish();
 
         $(document).trigger('tssg:wizard-step', [key]);
@@ -177,17 +176,6 @@
             $field.attr('data-prefill', '0');
             $(document).trigger('tssg:force-save', [$field]);
         });
-    }
-
-    /** Company name feeds an empty From Name on step entry. */
-    function prefillFromName() {
-        var $from = $('[data-autosave-key="email_from_name"]');
-        if (!$from.length || String($from.val() || '') !== '') return;
-
-        var company = String($('[data-autosave-key="company_name"]').val() || '');
-        if (company === '') return;
-
-        $from.val(company).attr('data-prefill', '1');
     }
 
     // -- Required gate (Welcome's company name)

@@ -113,7 +113,7 @@
         var $input = $('#paginated-search-input');
 
         function show() {
-            var searching = $.trim($input.val() || '') !== '';
+            var searching = String($input.val() || '').trim() !== '';
             $chart.find('.tssg-ledger-groups').prop('hidden', searching);
             $chart.find('.tssg-ledger-search-results').prop('hidden', !searching);
         }
@@ -163,7 +163,7 @@
         function moreUrl() {
             if (!context.newUrl) return '#';
             var url = context.newUrl;
-            $.each({ subtype: $subtype.val() || '', name: $.trim($name.val() || ''), code: $.trim($code.val() || '') }, function (key, value) {
+            $.each({ subtype: $subtype.val() || '', name: String($name.val() || '').trim(), code: String($code.val() || '').trim() }, function (key, value) {
                 if (value !== '') url += '&' + key + '=' + encodeURIComponent(value);
             });
             return url;
@@ -192,7 +192,7 @@
                 refreshMore();
             },
             onSubmit:    function (api) {
-                var name = $.trim($name.val() || '');
+                var name = String($name.val() || '').trim();
                 if (!name) {
                     api.feedback('Give the account a name.', 'error');
                     $name.trigger('focus');
@@ -204,7 +204,7 @@
                     name:    name,
                     type:    $type.val(),
                     subtype: $subtype.val(),
-                    code:    $.trim($code.val() || ''),
+                    code:    String($code.val() || '').trim(),
                 }, { silentFail: true })
                     .done(function (d) {
                         var onCreated = context.onCreated;
@@ -245,7 +245,7 @@
     // table for it (a search, the Archived view) reloads.
     function placeRow(d) {
         var $tbody    = $('#tssg-ledger-group-' + d.type + ' .tssg-ledger-table tbody');
-        var $row      = $($.trim(d.html || '')).find('tr').first();
+        var $row      = $(String(d.html || '').trim()).find('tr').first();
         var $chart    = $('.tssg-ledger-chart');
         var archived  = $('.tssg-ledger-view input[name="archived"][value="1"]').prop('checked');
 
@@ -404,7 +404,7 @@
         if (isDraft) document.title = document.title.replace('Edit account', 'New account');
 
         function nameEmpty() {
-            return $.trim($name.val() || '') === '';
+            return String($name.val() || '').trim() === '';
         }
 
         function warn() {
@@ -654,7 +654,7 @@
                     account_id:  $row.find('.tssg-jl-account').val() || '',
                     debit:       debit > 0 ? debit.toFixed(2) : '',
                     credit:      credit > 0 ? credit.toFixed(2) : '',
-                    description: $.trim($row.find('.tssg-jl-desc').val() || ''),
+                    description: String($row.find('.tssg-jl-desc').val() || '').trim(),
                     client_ref:  $row.find('.tssg-jl-client').val() || '',
                     job_ref:     $row.find('.tssg-jl-job').val() || '',
                     vendor_id:   $row.find('.tssg-jl-vendor').val() || '',
@@ -968,7 +968,7 @@
         $date.on('change', function () { confirmed = ''; });
 
         function submit(api) {
-            var memo = $.trim($memo.val());
+            var memo = String($memo.val() || '').trim();
             var date = $date.val() || '';
             if (!date) { api.feedback('Choose the date the reversal takes.', 'error'); return; }
             if (!memo) { api.feedback('Say why the entry is reversed.', 'error'); return; }

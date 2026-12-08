@@ -9,7 +9,9 @@
     : 'New Email Notifier')
 
 @section('notices')
-    @include('admin.modules.messaging.partials.spam-guide')
+    {{-- The checkup's one line, drawn only while something stands
+         between the business's mail and the inbox (MAIL.md, Part 20) --}}
+    <x-tssg.mail-checkup :line="true" />
 @endsection
 
 @section('edit-hint')

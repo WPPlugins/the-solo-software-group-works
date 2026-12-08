@@ -191,7 +191,7 @@
             return;
         }
 
-        var $wrap    = $field.closest('.field');
+        var $wrap    = $field.closest('.field, .setting-field');
         var level    = res.level || 'error';
         var msgClass = 'field-message field-message--' + level;
 
@@ -216,7 +216,7 @@
             return;
         }
 
-        var $wrap = $field.closest('.field');
+        var $wrap = $field.closest('.field, .setting-field');
         $field.removeClass('input-error input-warning input-info');
         $wrap.removeClass('has-error has-warning has-info');
         $wrap.find('.field-message').remove();

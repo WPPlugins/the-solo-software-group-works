@@ -64,9 +64,10 @@ class UserProfileFields extends Component
     public string $photoDescription;
 
     /**
-     * The Identity section's hint. Settings > Communication is the
-     * admin tier's, so only an admin is pointed there; everyone else
-     * reads the same fallback without the link they cannot open.
+     * The Identity section's hint. Settings > Mail, where the
+     * company's name and reply address are set, is the admin tier's,
+     * so only an admin is pointed there; everyone else reads the same
+     * fallback without the tab they cannot open.
      */
     public string $identityHint;
 
@@ -94,7 +95,7 @@ class UserProfileFields extends Component
             : '';
 
         $this->identityHint = Access::can(Access::CAP_ADMIN)
-            ? __('What clients see when you send. Anything left blank falls back to Settings > Communication.', 'the-solo-software-group-works')
+            ? __('What clients see when you send. Anything left blank falls back to the company\'s defaults; its name and reply address are set in Settings > Mail.', 'the-solo-software-group-works')
             : __('What clients see when you send. Anything left blank uses the company\'s defaults.', 'the-solo-software-group-works');
 
         // The help names only what this build carries: on the free

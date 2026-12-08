@@ -20,7 +20,9 @@
       $activeTab, $tabs, $tabCounts, $result,
       $modelClass, $columns, $filtersMap,
       $filterOptions, $rowTemplate,
-      $backLabel, $backSlug
+      $backLabel, $backSlug,
+      $queueHold  (string)  the Queue tab's line while the hourly
+                            limit holds emails back, else ''
 --}}
 
 @extends('admin.layouts.admin-list')
@@ -39,6 +41,11 @@
 
     @if($activeTab === 'queue')
         <x-tssg.page-hint text="Automated rows are queued in advance and send only while their condition still holds. For example, an overdue-invoice reminder is scheduled when the invoice is created, then cancels itself if the invoice is paid before its send date." />
+    @endif
+
+    {{-- The hourly limit is holding emails back (MAIL.md, Pacing) --}}
+    @if($queueHold !== '')
+        <x-tssg.page-hint :text="$queueHold" icon="clock" />
     @endif
 
     {{-- Search --}}

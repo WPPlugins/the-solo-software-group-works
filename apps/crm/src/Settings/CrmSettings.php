@@ -313,6 +313,8 @@ final class CrmSettings
         return [
             'communicationSettings'    => self::communicationSettings(),
             'notifierListUrl'          => admin_url('admin.php?page=tssg-messaging-list'),
+            // Where the sender is set since core's Mail tab took it
+            'mailSettingsUrl'          => Settings::sectionUrl('mail', 'tssg-mail-sender'),
             'twilioSettingsUrl'        => Settings::sectionUrl('integrations', 'tssg-twilio-section'),
             'createPromoCodeUrl'       => AbstractEditController::newRecordUrl('tssg-promo-code-edit'),
             'testimonialsEnabled'      => !empty(Settings::get(SettingKeys::ENABLE_TESTIMONIALS, true)),
@@ -327,10 +329,7 @@ final class CrmSettings
     private static function communicationSettings(): array
     {
         return [
-            SettingKeys::EMAIL_FROM_NAME                       => Settings::get(SettingKeys::EMAIL_FROM_NAME, ''),
-            SettingKeys::EMAIL_FROM_ADDRESS                    => Settings::get(SettingKeys::EMAIL_FROM_ADDRESS, ''),
-            SettingKeys::EMAIL_REPLY_TO                        => Settings::get(SettingKeys::EMAIL_REPLY_TO, ''),
-            SettingKeys::ENABLE_AUTO_WELCOME                   => Settings::get(SettingKeys::ENABLE_AUTO_WELCOME, true),
+            SettingKeys::ENABLE_AUTO_WELCOME                  => Settings::get(SettingKeys::ENABLE_AUTO_WELCOME, true),
             SettingKeys::ENABLE_TESTIMONIALS                   => Settings::get(SettingKeys::ENABLE_TESTIMONIALS, true),
             SettingKeys::TESTIMONIAL_DELAY_DAYS                => Settings::int(SettingKeys::TESTIMONIAL_DELAY_DAYS, 3),
             SettingKeys::TESTIMONIAL_FOLLOWUP_DAYS             => Settings::int(SettingKeys::TESTIMONIAL_FOLLOWUP_DAYS, 7),

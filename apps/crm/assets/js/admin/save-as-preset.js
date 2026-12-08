@@ -105,7 +105,7 @@ jQuery(function ($) {
         };
 
         if (currentMode === 'new') {
-            var name = $.trim($nameInput.val());
+            var name = String($nameInput.val() || '').trim();
             if (!name) {
                 api.feedback('Please enter a preset name.', 'error');
                 $nameInput.focus();

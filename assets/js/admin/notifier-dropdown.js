@@ -63,7 +63,7 @@
         if ($search && $search.length) {
             $search.on('click', function (e) { e.stopPropagation(); });
             $search.on('input', function () {
-                var term = $.trim($(this).val()).toLowerCase();
+                var term = String($(this).val() || '').trim().toLowerCase();
                 $list.find(optionSel).each(function () {
                     var $opt = $(this);
                     if ($opt.data('gated')) { $opt.hide(); return; }

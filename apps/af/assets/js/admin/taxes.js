@@ -297,7 +297,7 @@
                     return;
                 }
                 payload.filed_on     = $filedOn.val();
-                payload.confirmation = $.trim($confirmation.val() || '');
+                payload.confirmation = String($confirmation.val() || '').trim();
                 payload.with_payment = paying ? 1 : 0;
             }
 
@@ -317,7 +317,7 @@
                 payload.amount                = (cents($amount.val()) / 100).toFixed(2);
                 payload.paid_from_account_id  = $account.val() || 0;
                 payload.method                = $method.val() || '';
-                payload.reference             = $.trim($reference.val() || '');
+                payload.reference             = String($reference.val() || '').trim();
                 payload.difference_account_id = $diffWrap.prop('hidden') ? 0 : ($diffAccount.val() || 0);
             }
 
@@ -483,7 +483,7 @@
             focusOnOpen: $reason,
             resetForm:   function () { $reason.val(''); },
             onSubmit:    function (api) {
-                var reason = $.trim($reason.val() || '');
+                var reason = String($reason.val() || '').trim();
                 if (reason === '') {
                     api.feedback('Say why the period is reopened.', 'error');
                     $reason.trigger('focus');
@@ -572,7 +572,7 @@
         }
 
         function apply() {
-            var term  = $.trim(String($input.val() || ''));
+            var term  = String($input.val() || '').trim();
             var words = term.toLowerCase().split(/\s+/).filter(Boolean);
             var rates    = narrow($('#tssg-taxes-group-rates'), words);
             var agencies = narrow($('#tssg-taxes-group-agencies'), words);
@@ -648,7 +648,7 @@
                 $agencyDueDay.val('20');
             },
             onSubmit:    function (api) {
-                if ($.trim($agencyName.val() || '') === '') {
+                if (String($agencyName.val() || '').trim() === '') {
                     api.feedback('Give the agency a name.', 'error');
                     $agencyName.trigger('focus');
                     return;
@@ -656,7 +656,7 @@
 
                 api.busy('Adding...');
                 window.TSSGAjax.post('tssg_af_tax_agency_create', {
-                    name:    $.trim($agencyName.val()),
+                    name:    String($agencyName.val() || '').trim(),
                     cadence: $agencyCadence.val(),
                     due_day: $agencyDueDay.val(),
                 }, { silentFail: true })
@@ -737,12 +737,12 @@
                 $rateFrom.val(String($rateModal.data('from') || ''));
             },
             onSubmit:    function (api) {
-                if ($.trim($rateName.val() || '') === '') {
+                if (String($rateName.val() || '').trim() === '') {
                     api.feedback('Give the rate a name.', 'error');
                     $rateName.trigger('focus');
                     return;
                 }
-                if ($.trim($ratePercent.val() || '') === '') {
+                if (String($ratePercent.val() || '').trim() === '') {
                     api.feedback('Enter the percentage.', 'error');
                     $ratePercent.trigger('focus');
                     return;
@@ -765,8 +765,8 @@
 
                 api.busy('Adding...');
                 window.TSSGAjax.post('tssg_af_tax_rate_create', {
-                    name:      $.trim($rateName.val()),
-                    percent:   $.trim($ratePercent.val()),
+                    name:      String($rateName.val() || '').trim(),
+                    percent:   String($ratePercent.val() || '').trim(),
                     agency_id: $rateAgency.val(),
                     from:      $rateFrom.val(),
                 }, { silentFail: true })
@@ -924,12 +924,12 @@
                 onSubmit:    function (api) {
                     var label = editing.id ? 'Save' : 'Add part';
 
-                    if ($.trim($partName.val() || '') === '') {
+                    if (String($partName.val() || '').trim() === '') {
                         api.feedback('Give the part a name.', 'error');
                         $partName.trigger('focus');
                         return;
                     }
-                    if (!editing.used && $.trim($partPercent.val() || '') === '') {
+                    if (!editing.used && String($partPercent.val() || '').trim() === '') {
                         api.feedback('Enter the percentage.', 'error');
                         $partPercent.trigger('focus');
                         return;
@@ -940,9 +940,9 @@
                         return;
                     }
 
-                    var payload = { name: $.trim($partName.val()) };
+                    var payload = { name: String($partName.val() || '').trim() };
                     if (!editing.used) {
-                        payload.percent   = $.trim($partPercent.val());
+                        payload.percent   = String($partPercent.val() || '').trim();
                         payload.agency_id = $partAgency.val();
                         payload.from      = $partFrom.val();
                     }
@@ -1011,7 +1011,7 @@
                     paintNote();
                 },
                 onSubmit:    function (api) {
-                    if ($.trim($changePercent.val() || '') === '') {
+                    if (String($changePercent.val() || '').trim() === '') {
                         api.feedback('Enter the new percentage.', 'error');
                         $changePercent.trigger('focus');
                         return;
@@ -1025,7 +1025,7 @@
                     api.busy('Changing...');
                     window.TSSGAjax.post('tssg_af_tax_part_change', {
                         part_id: changing,
-                        percent: $.trim($changePercent.val()),
+                        percent: String($changePercent.val() || '').trim(),
                         from:    $changeFrom.val(),
                     }, { silentFail: true })
                         .done(function (d) {
@@ -1199,17 +1199,17 @@
             feedback:    $('#tssg-tax-setup-feedback'),
             focusOnOpen: $agency,
             onSubmit:    function (api) {
-                if ($.trim($agency.val() || '') === '') {
+                if (String($agency.val() || '').trim() === '') {
                     api.feedback('Name the agency you file with.', 'error');
                     $agency.trigger('focus');
                     return;
                 }
-                if ($.trim($rate.val() || '') === '') {
+                if (String($rate.val() || '').trim() === '') {
                     api.feedback('Name the rate.', 'error');
                     $rate.trigger('focus');
                     return;
                 }
-                if ($.trim($percent.val() || '') === '') {
+                if (String($percent.val() || '').trim() === '') {
                     api.feedback('Enter the percentage you charge.', 'error');
                     $percent.trigger('focus');
                     return;
@@ -1217,11 +1217,11 @@
 
                 api.busy('Setting up...');
                 window.TSSGAjax.post('tssg_af_tax_setup', {
-                    agency_name: $.trim($agency.val()),
+                    agency_name: String($agency.val() || '').trim(),
                     cadence:     $cadence.val(),
                     due_day:     $dueDay.val(),
-                    rate_name:   $.trim($rate.val()),
-                    percent:     $.trim($percent.val()),
+                    rate_name:   String($rate.val() || '').trim(),
+                    percent:     String($percent.val() || '').trim(),
                 }, { silentFail: true })
                     .done(function (d) {
                         api.feedback((d && d.message) || 'Sales tax is set up.', 'success');

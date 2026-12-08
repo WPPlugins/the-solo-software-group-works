@@ -106,7 +106,7 @@ jQuery(function ($) {
                 } else {
                     var first = $b.find('[data-contact-field="first_name"]').val() || '';
                     var last  = $b.find('[data-contact-field="last_name"]').val() || '';
-                    var name  = $.trim(first + ' ' + last);
+                    var name  = (first + ' ' + last).trim();
                     $b.find('.contact-block__label').text(name || 'Contact');
                     $b.removeClass('is-primary').attr('data-is-primary', '0');
                 }

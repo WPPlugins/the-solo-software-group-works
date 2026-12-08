@@ -97,6 +97,23 @@ final class MessageLogRepository extends AbstractRepository
         return $where === null ? 0 : $this->executeDelete($where);
     }
 
+    /**
+     * How many rows name a mailbox, since a time where one is given.
+     * A row is one recipient, so the count since an hour ago is what
+     * the mailbox sent in the hour (MAIL.md, Pacing), and the count
+     * with no time says whether the log names the mailbox at all.
+     */
+    public function countForMailbox(int $mailboxId, ?string $since = null): int
+    {
+        $query = $this->query()->filter('mailbox_id', $mailboxId);
+
+        if ($since !== null) {
+            $query->filter('created_at', $since, '>=');
+        }
+
+        return $this->executeCount($query);
+    }
+
     private function personWhere(string $email, array $records): ?QueryBuilder
     {
         $parts = [];

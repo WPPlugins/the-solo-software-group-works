@@ -123,7 +123,7 @@ jQuery(function ($) {
     function submit(api) {
         var invoiceId = $invoiceId.val();
         var amount    = parseFloat($amount.val());
-        var reason    = $.trim($reason.val());
+        var reason    = String($reason.val() || '').trim();
 
         if (!invoiceId)         { api.feedback('Invoice ID is missing.', 'error'); return; }
         if (!amount || amount <= 0) { api.feedback('Please enter a valid refund amount.', 'error'); return; }
@@ -190,7 +190,7 @@ jQuery(function ($) {
         // TODO: replace prompt() with a proper denial-reason modal partial.
         var reason = prompt('Reason for denying this refund request (optional):');
         if (reason === null) return;
-        reason = $.trim(reason);
+        reason = reason.trim();
 
         TSSGAjax.confirmThen({
             title:        'Deny Refund',

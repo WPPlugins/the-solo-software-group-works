@@ -3,11 +3,12 @@
 {{-- Copyright (c) 2026 The Solo Software Group --}}
 {{--
     Step 5: connections as independent cards, every one
-    optional. The Email card holds the system-send defaults,
-    which carry read-time fallbacks so skipping never breaks
-    sending; a user's own sends resolve from their profile
-    first. Stripe, Twilio, and AI keys sit behind the shared
-    wizard disclosures, collapsed by default.
+    optional. The Email card hands over to Mail setup (MAIL.md,
+    Part 20), opened with from=setup so its last step leads back
+    here; who email is from is set there and on Settings > Mail,
+    and skipping both leaves sending as it was. Stripe, Twilio,
+    and AI keys sit behind the shared wizard disclosures,
+    collapsed by default.
 
     Twilio saves inline and reuses the Integrations tab's live
     status contract verbatim: twilio-status.js addresses the
@@ -15,17 +16,18 @@
     when all three credentials exist, and re-verifies after any
     twilio_* save.
 
-    wizard.js fills an empty From Name from the company name
-    on step entry and shows the AI key row matching the
-    provider selection.
+    wizard.js shows the AI key row matching the provider
+    selection.
 
     Each disclosure carries the shared x-tssg.setup-guide, so
     the walkthrough here and the one on the Integrations tab
     are the same copy from SetupGuides.
 
     Variables:
-      $emailSettings      (array)  from_name / from_address / reply_to
-      $fromAddressPrefill (bool)
+      $mailSetupUrl       (string) Mail setup, opened from here
+      $mailAddress        (string) the automatic mailbox's address,
+                                   '' while none is connected
+      $mailDone           (bool)   MailSetup::isDone()
       $stripeSettings     (array)
       $stripeWebhookUrl   (string)
       $twilioCompose      (bool)   the build carries texting and the license covers it
@@ -56,50 +58,31 @@
 
     <h2 class="tssg-wizard-step-title">{{ __('Connections', 'the-solo-software-group-works') }}</h2>
     <p class="tssg-wizard-step-lead">
-        {{ __('Connect what you use today; everything here lives in Settings > Integrations and Communication later.', 'the-solo-software-group-works') }}
+        {{ __('Connect what you use today. Each of these can be changed later in Settings.', 'the-solo-software-group-works') }}
     </p>
 
     <div class="tssg-wizard-card">
         <h3 class="tssg-wizard-card-title">{{ __('Email', 'the-solo-software-group-works') }}</h3>
         <p class="description">
-            {{ __('Email you send carries your own name and reply address from your profile. These cover system email: scheduled reminders, automatic notices, and public links.', 'the-solo-software-group-works') }}
+            {{ __('Works sends some emails on its own: reminders, notices and links to your documents. Mail setup connects a mailbox on your own domain for them to leave through.', 'the-solo-software-group-works') }}
         </p>
 
-        <table class="form-table" role="presentation">
-            <tbody>
-                <x-tssg.setting-input
-                    name="settings[email_from_name]"
-                    :label="__('Default From Name', 'the-solo-software-group-works')"
-                    :value="$emailSettings['email_from_name']"
-                    autosaveKey="email_from_name"
-                    data-prefill="0"
-                    :description="__('Falls back to your company name.', 'the-solo-software-group-works')"
-                />
+        @if ($mailAddress !== '')
+            <p class="description">
+                {{ sprintf(__('Your emails leave through %s.', 'the-solo-software-group-works'), $mailAddress) }}
+            </p>
+        @else
+            <p class="description">
+                {{ __("Until one is connected, they go by this website's own mailer, as they always have.", 'the-solo-software-group-works') }}
+            </p>
+        @endif
 
-                <x-tssg.setting-input
-                    type="email"
-                    name="settings[email_from_address]"
-                    :label="__('From Address', 'the-solo-software-group-works')"
-                    :value="$emailSettings['email_from_address']"
-                    autosaveKey="email_from_address"
-                    data-prefill="{{ $fromAddressPrefill ? '1' : '0' }}"
-                    :description="__('Every client email sends from this address, whoever triggered it. Also available as {company_email} in messages.', 'the-solo-software-group-works')"
-                />
-
-                <x-tssg.setting-input
-                    type="email"
-                    name="settings[email_reply_to]"
-                    :label="__('Default Reply-To', 'the-solo-software-group-works')"
-                    :value="$emailSettings['email_reply_to']"
-                    autosaveKey="email_reply_to"
-                    :description="__('Where replies land on system email. Falls back to the From Address.', 'the-solo-software-group-works')"
-                />
-            </tbody>
-        </table>
-
-        <p class="description tssg-wizard-deliverability">
-            {{ __('For reliable delivery, send through SMTP and set SPF and DKIM records for the From Address domain. The spam guide in Settings > Communication walks through it.', 'the-solo-software-group-works') }}
-        </p>
+        <div class="tssg-btn-row">
+            <a class="tssg-btn tssg-btn-secondary" href="{!! esc_url($mailSetupUrl) !!}">
+                {{ $mailDone ? __('Open Mail setup', 'the-solo-software-group-works') : __('Set up Mail', 'the-solo-software-group-works') }}
+            </a>
+        </div>
+        <p class="tssg-btn-row-hint">{{ __('Mail setup brings you back to this step.', 'the-solo-software-group-works') }}</p>
     </div>
 
     <div class="tssg-wizard-card">

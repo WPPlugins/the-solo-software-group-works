@@ -18,42 +18,18 @@
 <x-tssg.section
     title="Email"
     id="tssg-settings-email"
-    hint="Default sender identity, the shared footer, and automatic client emails.">
+    hint="The shared footer, the signoff, and automatic client emails.">
 
+    {{-- Who email is from and where replies go moved to core's Mail
+         tab with the mailboxes (core MAIL.md, Part 20). --}}
     <p class="description">
-        Client email normally carries the sending user's name and reply
-        address from My Profile. These cover everything else: scheduled
-        sends, public links, and users who have not filled in a profile.
+        Who your emails are from, and where replies go, is set on
+        <a href="{!! esc_url($mailSettingsUrl) !!}">the Mail tab</a>.
+        This section is what every client email carries besides.
     </p>
 
     <table class="form-table" role="presentation">
         <tbody>
-            <x-tssg.setting-input
-                name="settings[email_from_name]"
-                label="Default From Name"
-                :value="$communicationSettings['email_from_name']"
-                autosaveKey="email_from_name"
-                description="Used on system email such as reminders and automatic notices. Falls back to your company name."
-            />
-
-            <x-tssg.setting-input
-                type="email"
-                name="settings[email_from_address]"
-                label="From Address"
-                :value="$communicationSettings['email_from_address']"
-                autosaveKey="email_from_address"
-                description="Every client email sends from this address, whoever triggered it. Use one your mail server is allowed to send for. Also available as {company_email} in messages."
-            />
-
-            <x-tssg.setting-input
-                type="email"
-                name="settings[email_reply_to]"
-                label="Default Reply-To"
-                :value="$communicationSettings['email_reply_to']"
-                autosaveKey="email_reply_to"
-                description="Where replies land on system email. Falls back to the From Address."
-            />
-
             <x-tssg.setting-textarea
                 name="settings[email_footer_template]"
                 label="Email Footer Template"

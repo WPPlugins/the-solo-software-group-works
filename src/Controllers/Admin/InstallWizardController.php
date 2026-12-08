@@ -20,6 +20,8 @@ use TSSG\Works\Data\Countries;
 use TSSG\Works\Data\Currencies;
 use TSSG\Works\Handlers\FileUploadHandler;
 use TSSG\Works\ImportExport\Move\Move;
+use TSSG\Works\Mail\Mailboxes;
+use TSSG\Works\Mail\MailSetup;
 use TSSG\Works\Service\Acknowledgements;
 use TSSG\Works\Service\LicenseService;
 use TSSG\Works\Service\SetupEnvironment;
@@ -95,10 +97,6 @@ class InstallWizardController
         $companyName    = Settings::string(SettingKeys::COMPANY_NAME, '');
         $siteTitle      = Settings::siteTitle();
         $companyPrefill = $companyName === '' && $siteTitle !== '';
-
-        $fromAddress        = Settings::string(SettingKeys::EMAIL_FROM_ADDRESS, '');
-        $adminEmail         = (string) get_option('admin_email');
-        $fromAddressPrefill = $fromAddress === '' && $adminEmail !== '';
 
         $companySettings = $this->companySettings($isRerun);
 
@@ -178,13 +176,11 @@ class InstallWizardController
             'hasTeamTab'      => class_exists(\TSSG\Works\Handlers\TeamRoleHandler::class),
             'wpUsersUrl'      => admin_url('users.php'),
 
-            // Step 5: connections
-            'emailSettings' => [
-                SettingKeys::EMAIL_FROM_NAME    => Settings::string(SettingKeys::EMAIL_FROM_NAME, ''),
-                SettingKeys::EMAIL_FROM_ADDRESS => $fromAddressPrefill ? $adminEmail : $fromAddress,
-                SettingKeys::EMAIL_REPLY_TO     => Settings::string(SettingKeys::EMAIL_REPLY_TO, ''),
-            ],
-            'fromAddressPrefill' => $fromAddressPrefill,
+            // Step 5: connections. The Email card hands over to Mail
+            // setup, which leads back here (MAIL.md, Part 20).
+            'mailSetupUrl'       => MailSetup::url('', MailSetup::FROM_SETUP),
+            'mailAddress'        => (string) Mailboxes::automatic()?->address,
+            'mailDone'           => MailSetup::isDone(),
             'stripeSettings'     => $stripeSettings,
             'stripeWebhookUrl'   => home_url('/?tssg_stripe_webhook=1'),
 

@@ -659,40 +659,6 @@
     background: var(--white);
 }
 
-/* -- Spam guidance notice -- */
-
-.tssg-spam-guide-header {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 10px;
-    font-size: 14px;
-    color: var(--text-primary);
-}
-
-.tssg-spam-guide-header .dashicons {
-    color: var(--gold);
-    font-size: 18px;
-    width: 18px;
-    height: 18px;
-}
-
-.tssg-spam-guide-list {
-    margin: 0 0 12px 18px;
-    padding: 0;
-    font-size: 13px;
-    line-height: 1.6;
-    color: var(--text-secondary);
-}
-
-.tssg-spam-guide-list li {
-    margin-bottom: 4px;
-}
-
-.tssg-spam-guide-list strong {
-    color: var(--text-primary);
-}
-
 /* -- Resend link states -- */
 
 .resend-sent {

@@ -22,9 +22,9 @@ use TSSG\Works\Apps\Apps;
  * asks whether it is set.
  *
  * Usage:
- *   DismissibleRegistry::register('spam_guide');
- *   if (DismissibleRegistry::isDismissed('spam_guide')) { ... }
- *   DismissibleRegistry::dismiss('spam_guide');
+ *   DismissibleRegistry::register('setup_checklist');
+ *   if (DismissibleRegistry::isDismissed('setup_checklist')) { ... }
+ *   DismissibleRegistry::dismiss('setup_checklist');
  *
  * The shared DismissHandler AJAX action validates against
  * isRegistered() and rejects unknown keys, so an attacker
@@ -41,7 +41,6 @@ final class DismissibleRegistry
      * data-dismissible-key attribute.
      */
     private const DEFAULT_KEYS = [
-        'spam_guide',
         'setup_checklist',
         'whats_new',
         'profile_pointer',

@@ -36,6 +36,8 @@ use TSSG\Works\Tasks\Scheduler;
 use TSSG\Works\Handlers\ExportStreamHandler;
 use TSSG\Works\Handlers\FileUploadHandler;
 use TSSG\Works\ImportExport\Move\Move;
+use TSSG\Works\Mail\Mailboxes;
+use TSSG\Works\Mail\MailSetup;
 use TSSG\Works\Crm\Repository\ContactRepository;
 use TSSG\Works\Crm\Repository\ResidentialClientRepository;
 
@@ -169,6 +171,12 @@ class SettingsController
             $data += [
                 'companySettings'       => $this->getCompanySettings(),
                 'integrationSettings'   => $this->getIntegrationSettings(),
+                'mailSettings'          => $this->getMailSettings(),
+                'mailDefault'           => Mailboxes::automaticDescribed(),
+                'mailOthers'            => Mailboxes::others(),
+                'mailSetupUrl'          => MailSetup::url(),
+                'mailChangeUrl'         => MailSetup::url('addresses'),
+                'mailCapNote'           => Mailboxes::capNote(),
                 'systemSettings'        => $this->getSystemSettings(),
                 'proxyModeOptions'      => ClientIp::MODES,
                 'proxyStatus'           => ClientIp::status(),
@@ -243,6 +251,7 @@ class SettingsController
             $tabs += [
                 'company'      => 'Company',
                 'integrations' => 'Integrations',
+                'mail'         => 'Mail',
                 'system'       => 'System',
                 'ai'           => 'AI Assistant',
                 'team'         => 'Team',
@@ -482,6 +491,17 @@ class SettingsController
         }
 
         return $hint;
+    }
+
+    /** Mail tab values: the sender, and what one mailbox sends in an hour. */
+    private function getMailSettings(): array
+    {
+        return [
+            SettingKeys::EMAIL_FROM_NAME    => Settings::get(SettingKeys::EMAIL_FROM_NAME, ''),
+            SettingKeys::EMAIL_FROM_ADDRESS => Settings::get(SettingKeys::EMAIL_FROM_ADDRESS, ''),
+            SettingKeys::EMAIL_REPLY_TO     => Settings::get(SettingKeys::EMAIL_REPLY_TO, ''),
+            SettingKeys::MAIL_HOURLY_LIMIT  => Settings::int(SettingKeys::MAIL_HOURLY_LIMIT, Mailboxes::HOURLY_LIMIT),
+        ];
     }
 
     private function getSystemSettings(): array

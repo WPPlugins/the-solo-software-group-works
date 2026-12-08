@@ -13,6 +13,8 @@ use TSSG\Works\Apps\Apps;
 use TSSG\Works\Bootstrap\Access;
 use TSSG\Works\Bootstrap\DismissibleRegistry;
 use TSSG\Works\Bootstrap\UpgradeRunner;
+use TSSG\Works\Mail\Mailboxes;
+use TSSG\Works\Mail\MailSetup;
 use TSSG\Works\Service\LicenseService;
 use TSSG\Works\Service\SetupEnvironment;
 use TSSG\Works\Service\SmsAttestation;
@@ -24,8 +26,8 @@ use TSSG\Works\Tasks\Scheduler;
  * Setup checklist card for the dashboard.
  *
  * Carries whatever the install wizard skipped: each row is a
- * label, an is-configured predicate, and a deep link into the
- * Settings tab that completes it. Admin tier only, per-user
+ * label, an is-configured predicate, and a deep link to the
+ * Settings tab or the setup page that completes it. Admin tier only, per-user
  * dismissible (key setup_checklist), and auto-hidden once
  * every applicable row is complete.
  *
@@ -148,11 +150,15 @@ class SetupChecklist extends Component
                 'complete' => Settings::int(SettingKeys::OWNER_USER_ID, 0) > 0,
                 'url'      => self::ownerUrl(),
             ],
+            // Mail is set up once its setup is finished and a test
+            // email has gone out through the mailbox automatic mail
+            // leaves through (MAIL.md, Part 20). The row opens setup
+            // at its Test step once setup is finished.
             [
                 'key'      => 'email',
-                'label'    => __('Email identity set', 'the-solo-software-group-works'),
-                'complete' => Settings::string(SettingKeys::EMAIL_FROM_ADDRESS, '') !== '',
-                'url'      => Settings::sectionUrl('communication'),
+                'label'    => __('Mail set up and tested', 'the-solo-software-group-works'),
+                'complete' => MailSetup::isDone() && MailSetup::tested(Mailboxes::automatic()) !== null,
+                'url'      => MailSetup::url(MailSetup::isDone() ? 'test' : ''),
             ],
         ]);
 

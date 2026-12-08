@@ -16,6 +16,7 @@ use TSSG\Works\Bootstrap\Access;
 use TSSG\Works\Contracts\RowScoped;
 use TSSG\Works\Model\AbstractModel;
 use TSSG\Works\Model\CalendarEntry;
+use TSSG\Works\Model\Mailbox;
 use TSSG\Works\Settings\UserSettings;
 use TSSG\Works\Utils\Log;
 
@@ -491,6 +492,12 @@ trait HandlesAjaxDispatch
         // Only CalendarReconciler writes calendar rows; no
         // model-dispatched handler reaches one
         if (is_a($class, CalendarEntry::class, true)) {
+            throw new AjaxException('Invalid model class.');
+        }
+
+        // A mailbox's row holds a password and is written by
+        // Mail\Mailboxes alone, which empties it on a disconnect
+        if (is_a($class, Mailbox::class, true)) {
             throw new AjaxException('Invalid model class.');
         }
 

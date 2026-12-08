@@ -243,7 +243,7 @@
         $root.find('[data-setup-preset]').each(function () {
             var $row   = $(this);
             var preset = String($row.data('setup-preset'));
-            var name   = $.trim(String($row.find('[data-setup-preset-name]').val() || ''));
+            var name   = String($row.find('[data-setup-preset-name]').val() || '').trim();
 
             if (!$row.find('[data-setup-preset-keep]').prop('checked')) {
                 leaveOut.push(preset);
@@ -286,7 +286,7 @@
      */
     function addAccount($button, done, then) {
         var $panel   = $root.find('[data-setup-accounts]');
-        var nickname = $.trim(String($panel.find('[data-setup-account-nickname]').val() || ''));
+        var nickname = String($panel.find('[data-setup-account-nickname]').val() || '').trim();
 
         if (nickname === '') return false;
 
@@ -362,7 +362,7 @@
     $root.on('click', '[data-setup-next="taxes"]', function () {
         var $button = $(this);
         var $panel  = $root.find('[data-setup-taxes]');
-        var field   = function (name) { return $.trim(String($panel.find('[data-setup-tax="' + name + '"]').val() || '')); };
+        var field   = function (name) { return String($panel.find('[data-setup-tax="' + name + '"]').val() || '').trim(); };
 
         if (field('agency_name') === '') {
             window.TSSGWizard.next();

@@ -29,6 +29,10 @@ use TSSG\Works\Handlers\ImportHandler;
 use TSSG\Works\Handlers\InstallWizardHandler;
 use TSSG\Works\Handlers\LicenseHandler;
 use TSSG\Works\Handlers\ListHandler;
+use TSSG\Works\Handlers\MailCheckupHandler;
+use TSSG\Works\Handlers\MailHostHandler;
+use TSSG\Works\Handlers\MailSetupHandler;
+use TSSG\Works\Handlers\MailboxHandler;
 use TSSG\Works\Handlers\ManagedAiConsentHandler;
 use TSSG\Works\Handlers\ModelSaveHandler;
 use TSSG\Works\Handlers\MoveHandler;
@@ -105,6 +109,11 @@ final class Ajax
         CronActionHandler::class,
         InstallWizardHandler::class,
         AppSetupHandler::class,
+        MailSetupHandler::class,
+        MailboxHandler::class,
+        // Create at the host (paid; absent from the free build)
+        MailHostHandler::class,
+        MailCheckupHandler::class,
         TeamRoleHandler::class,
         LicenseHandler::class,
         UpdateHandler::class,

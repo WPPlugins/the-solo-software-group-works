@@ -12,13 +12,19 @@ use TSSG\Works\Settings\UserSettings;
 use TSSG\Works\Crm\Model\AbstractClient;
 use TSSG\Works\Crm\Model\Contact;
 use TSSG\Works\Controllers\Public\UnsubscribeController;
-use TSSG\Works\Data\MergeTags;
+use TSSG\Works\Mail\Mailboxes;
+use TSSG\Works\Mail\Transports\OutgoingMail;
+use TSSG\Works\Mail\Transports\SendResult;
+use TSSG\Works\Mail\Transports\SmtpTransport;
+use TSSG\Works\Mail\Transports\WpMailTransport;
+use TSSG\Works\Model\Mailbox;
 
 /**
- * Email sending service.
+ * Email sending service: the one place an email of Works' is
+ * composed, and the one call site of the transport seam (MAIL.md,
+ * Part 8).
  *
- * Thin wrapper around wp_mail() that adds:
- *   - HTML content type header
+ * Composing adds:
  *   - Sender identity: the sending user first, business settings
  *     as the fallback, never the WordPress profile
  *   - File attachments from the polymorphic files table
@@ -36,6 +42,15 @@ use TSSG\Works\Data\MergeTags;
  *     adjacent separator, so a blank phone or a suppressed
  *     unsubscribe link never leaves a dangling pipe or a hrefless
  *     anchor behind.
+ *
+ * The road:
+ *   - Where the business has chosen an automatic mailbox, Works
+ *     signs in to it and sends as it (SmtpTransport).
+ *   - Where it has not, or the mailbox's server cannot be reached,
+ *     the site's own mailer carries the email, as it always did
+ *     (WpMailTransport), so an invoice still goes out.
+ *   - An email the mailbox's server refuses or puts off is never
+ *     sent another way.
  *
  * Returns a result array for NotificationService to log.
  */
@@ -62,7 +77,11 @@ final class EmailService
      *                                    Transactional mail gets
      *                                    neither. MarketingScope
      *                                    decides; nothing here does.
-     * @return array{success: bool, error: ?string}
+     * @return array{success: bool, error: ?string, final: bool, bounced: bool, internet_id: ?string, mailbox_id: ?int}
+     *         final says trying again cannot help, and bounced that it
+     *         was the address the server refused. internet_id is the
+     *         Message-ID the email left under and mailbox_id the
+     *         mailbox it left through, each null by the site's mailer.
      */
     public static function send(
         string  $to,
@@ -75,14 +94,68 @@ final class EmailService
     ): array {
         if (!is_email($to)) {
             return [
-                'success' => false,
-                'error'   => 'Invalid email: ' . $to,
+                'success'     => false,
+                'error'       => 'Invalid email: ' . $to,
+                'final'       => true,
+                'bounced'     => false,
+                'internet_id' => null,
+                'mailbox_id'  => null,
             ];
         }
 
-        $headers     = self::buildHeaders($recipient, $marketing);
-        $attachments = self::buildAttachments($files);
+        $mail    = self::compose($to, $subject, $body, $files, $includeFooter, $recipient, $marketing);
+        $mailbox = Mailboxes::automatic();
 
+        // A resting mailbox is passed by: its server could not be
+        // reached a moment ago, and a page waits on that once
+        if ($mailbox !== null && !$mailbox->isResting()) {
+            $result = SmtpTransport::for($mailbox)->send($mail);
+            Mailboxes::note($mailbox, $result);
+
+            if (!$result->isUnreachable()) {
+                return self::answer($result, $mailbox);
+            }
+        }
+
+        return self::answer((new WpMailTransport(self::mailerFrom()))->send($mail), null);
+    }
+
+    /**
+     * The From address of mail this website's own mailer sends, with
+     * no mailbox or while it cannot be reached: EMAIL_FROM_ADDRESS,
+     * then admin_email. It stays system-only, not user overridable,
+     * because it must align with the sending server's authorized
+     * domain, and the checkup reads it to say whether it does.
+     */
+    public static function mailerFrom(): string
+    {
+        return Settings::string(SettingKeys::EMAIL_FROM_ADDRESS, (string) get_option('admin_email'));
+    }
+
+    /**
+     * One email by one mailbox's own server and no other road,
+     * composed as automatic mail is: the test Mail setup sends
+     * (Mailboxes::test()). The answer is the transport's own, since
+     * the caller has the mailbox to answer for.
+     */
+    public static function sendThrough(
+        Mailbox $mailbox,
+        string  $to,
+        string  $subject,
+        string  $body
+    ): SendResult {
+        return SmtpTransport::for($mailbox)->send(self::compose($to, $subject, $body));
+    }
+
+    private static function compose(
+        string  $to,
+        string  $subject,
+        string  $body,
+        array   $files = [],
+        bool    $includeFooter = true,
+        ?object $recipient = null,
+        bool    $marketing = false
+    ): OutgoingMail {
         // Marketing mail must carry the postal address and the
         // opt-out path, so the per-notifier toggle is overridden
         // here rather than trusted at each call site.
@@ -92,37 +165,34 @@ final class EmailService
             $body = self::appendFooter($body, $recipient, $marketing);
         }
 
-        $body = self::wrapHtml($subject, $body);
-
-        try {
-            $sent = wp_mail(
-                $to,
-                $subject,
-                $body,
-                $headers,
-                $attachments
-            );
-
-            return $sent
-                ? ['success' => true, 'error' => null]
-                : [
-                    'success' => false,
-                    'error'   => 'wp_mail returned false',
-                ];
-        } catch (\Throwable $e) {
-            return [
-                'success' => false,
-                'error'   => $e->getMessage(),
-            ];
-        }
+        return new OutgoingMail(
+            $to,
+            $subject,
+            self::wrapHtml($subject, $body),
+            self::fromName(),
+            self::replyTo(),
+            self::listHeaders($recipient, $marketing),
+            self::buildAttachments($files)
+        );
     }
 
-    // -- Headers
+    /** @return array{success: bool, error: ?string, final: bool, bounced: bool, internet_id: ?string, mailbox_id: ?int} */
+    private static function answer(SendResult $result, ?Mailbox $mailbox): array
+    {
+        return [
+            'success'     => $result->isSent(),
+            'error'       => $result->isSent() ? null : $result->words,
+            'final'       => $result->isRefused(),
+            'bounced'     => $result->addressRefused,
+            'internet_id' => $result->internetId !== '' ? $result->internetId : null,
+            'mailbox_id'  => $mailbox !== null ? (int) $mailbox->id : null,
+        ];
+    }
+
+    // -- Sender identity
 
     /**
-     * Build the header list for wp_mail.
-     *
-     * From Name, highest priority first:
+     * The From name, highest priority first:
      *   1. The sending user's CRM display name. Most client email is
      *      genuinely from a person, so the person leads.
      *   2. Settings::EMAIL_FROM_NAME -- covers system sends (cron,
@@ -130,71 +200,74 @@ final class EmailService
      *   3. Company name, then the site title, so the header is never
      *      blank and never a product name.
      *
-     * Reply-To, same shape:
-     *   1. The sending user's CRM profile email.
+     * The user tier reads the CRM override only. displayName() falls
+     * back to the WordPress profile, which would put an account name
+     * the client has never seen into a client-facing header.
+     *
+     * Each tier passes through headerName() before it is taken, so a
+     * name that cleans to nothing falls to the next one.
+     */
+    private static function fromName(): string
+    {
+        return self::headerName(UserSettings::displayNameOverride())
+            ?: self::headerName(Settings::string(SettingKeys::EMAIL_FROM_NAME, ''))
+            ?: self::headerName(Settings::companyName())
+            ?: self::headerName(Settings::siteTitle());
+    }
+
+    /**
+     * The Reply-To, same shape:
+     *   1. The sending user's CRM profile email, the override only,
+     *      for the reason fromName() gives.
      *   2. Settings::EMAIL_REPLY_TO
      *   3. Settings::EMAIL_FROM_ADDRESS
      *   4. support@<host> -- derived from home_url, www. stripped.
      *
-     * Both user tiers read the CRM override only. displayName() and
-     * email() fall back to the WordPress profile, which would put an
-     * account name or a login address the client has never seen into
-     * a client-facing header.
-     *
-     * Each From Name tier passes through headerName() before it is
-     * taken, so a name that cleans to nothing falls to the next one.
-     *
-     * From Email (the envelope address) stays system-only:
-     * EMAIL_FROM_ADDRESS, then admin_email. It is not user
-     * overridable because it must align with the SMTP server's
-     * authorized sender domain. Per-user identity rides in From Name
-     * and Reply-To instead.
+     * '' where the chain ends on something that is no address, and
+     * the email then carries no Reply-To.
      */
-    private static function buildHeaders(
+    private static function replyTo(): string
+    {
+        $replyTo = UserSettings::emailOverride() ?: self::businessReplyTo();
+
+        return $replyTo && is_email($replyTo) ? $replyTo : '';
+    }
+
+    /**
+     * Where a reply goes when no person's own address leads the
+     * chain: its steps 2 to 4. Mail setup names this address where
+     * it asks where replies go, so the two cannot disagree.
+     */
+    public static function businessReplyTo(): string
+    {
+        return Settings::string(SettingKeys::EMAIL_REPLY_TO, '')
+            ?: Settings::string(SettingKeys::EMAIL_FROM_ADDRESS, '')
+            ?: 'support@' . self::supportHost();
+    }
+
+    /**
+     * The one-click unsubscribe headers. Mailbox providers expect
+     * them on anything list-like, and their absence pushes marketing
+     * toward the promotions bucket or worse. The Post header is what
+     * makes the provider's own button work without the recipient
+     * loading the page.
+     *
+     * @return array<string, string> name => value
+     */
+    private static function listHeaders(
         ?object $recipient = null,
         bool    $marketing = false
     ): array {
-        $headers = [
-            'Content-Type: text/html; charset=UTF-8',
-        ];
-
-        $fromName = self::headerName(UserSettings::displayNameOverride())
-            ?: self::headerName(Settings::string(SettingKeys::EMAIL_FROM_NAME, ''))
-            ?: self::headerName(Settings::companyName())
-            ?: self::headerName(Settings::siteTitle());
-
-        $fromEmail = Settings::string(
-            SettingKeys::EMAIL_FROM_ADDRESS,
-            get_option('admin_email')
-        );
-
-        if ($fromName && $fromEmail) {
-            $headers[] = "From: {$fromName}"
-                . " <{$fromEmail}>";
-        }
-
-        $replyTo = UserSettings::emailOverride()
-            ?: Settings::string(SettingKeys::EMAIL_REPLY_TO, '')
-            ?: Settings::string(SettingKeys::EMAIL_FROM_ADDRESS, '')
-            ?: 'support@' . self::supportHost();
-
-        if ($replyTo && is_email($replyTo)) {
-            $headers[] = "Reply-To: {$replyTo}";
-        }
-
-        // One-click unsubscribe. Mailbox providers expect it on
-        // anything list-like, and its absence pushes marketing
-        // toward the promotions bucket or worse. The Post header
-        // is what makes the provider's own button work without
-        // the recipient loading the page.
         $unsubscribe = self::unsubscribeUrlFor($recipient, $marketing);
 
-        if ($unsubscribe !== '') {
-            $headers[] = 'List-Unsubscribe: <' . $unsubscribe . '>';
-            $headers[] = 'List-Unsubscribe-Post: List-Unsubscribe=One-Click';
+        if ($unsubscribe === '') {
+            return [];
         }
 
-        return $headers;
+        return [
+            'List-Unsubscribe'      => '<' . $unsubscribe . '>',
+            'List-Unsubscribe-Post' => 'List-Unsubscribe=One-Click',
+        ];
     }
 
     /**

@@ -43,8 +43,8 @@
             <td class="column-status tssg-card-aside"
                 data-label="Status">
                 <span class="tssg-log-status is-{{ $log->status }}"
-                      @if($log->status === 'failed' && $log->error_message)
-                          title="{{ $log->error_message }}"
+                      @if($log->shownError() !== '')
+                          title="{{ $log->shownError() }}"
                       @endif>
                     {{ ucfirst($log->status ?? 'unknown') }}
                 </span>

@@ -9,6 +9,7 @@ defined('ABSPATH') || exit;
 use TSSG\Works\Apps\Apps;
 use TSSG\Works\Bootstrap\Access;
 use TSSG\Works\Controllers\Admin\Abstract\AbstractListController;
+use TSSG\Works\Mail\Mailboxes;
 use TSSG\Works\Model\ActivityLog;
 use TSSG\Works\Model\AIUsageLogEntry;
 use TSSG\Works\Model\ConsentRecord;
@@ -17,6 +18,7 @@ use TSSG\Works\Model\MessageLog;
 use TSSG\Works\Model\MessageQueue;
 use TSSG\Works\Controllers\Admin\AI\AIUsageLogViewController;
 use TSSG\Works\Controllers\Admin\Messaging\InboundSmsLogViewController;
+use TSSG\Works\Utils\Pagination\PaginatedResult;
 
 /**
  * Logs hub with tabbed navigation.
@@ -43,6 +45,8 @@ use TSSG\Works\Controllers\Admin\Messaging\InboundSmsLogViewController;
  * defaultSort() honors. It is the one tab with a bulk action
  * (Cancel Send) and no filter panel; search covers content and
  * source. No status column -- everything listed is pending.
+ * While the hourly limit holds emails back the tab says so in
+ * one line over its list (MAIL.md, Pacing).
  *
  * The AI tab is read-only and shows one row per assistant turn,
  * success or provider error; a row click opens the detail view
@@ -85,6 +89,23 @@ class LogsController extends AbstractListController
     protected function getAddNewOptions(): array
     {
         return [];
+    }
+
+    /**
+     * The Queue tab's line while the hourly limit holds emails back,
+     * '' on every other tab and whenever nothing is held.
+     */
+    protected function afterDataLoaded(
+        PaginatedResult $result,
+        array $viewData
+    ): array {
+        $held = $this->activeTabKey() === 'queue' ? Mailboxes::heldThisHour() : 0;
+
+        return ['queueHold' => match ($held) {
+            0       => '',
+            1       => 'The hourly limit is reached. 1 email is waiting and goes out as the hour allows.',
+            default => 'The hourly limit is reached. ' . number_format_i18n($held) . ' emails are waiting and go out as the hour allows.',
+        }];
     }
 
     protected function tabs(): array

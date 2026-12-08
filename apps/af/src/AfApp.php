@@ -89,7 +89,7 @@ final class AfApp extends AbstractApp
     public const LABEL        = 'Books';
     public const ICON         = 'book';
     public const PITCH        = 'Expenses, bills, bank statements, sales tax and the reports, posted from the invoices the CRM already sends.';
-    public const VERSION      = '3.0.2';
+    public const VERSION      = '3.0.3';
     public const TABLE_MODULE = 'af';
     public const REQUIRES     = ['crm'];
     public const GRANT        = 'tssg_works_app_af';

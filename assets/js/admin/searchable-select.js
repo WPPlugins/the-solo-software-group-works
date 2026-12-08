@@ -237,7 +237,7 @@
          */
         function isSearching(parts) {
             return remoteAction
-                ? $.trim($input.val()).length >= remoteMin
+                ? String($input.val() || '').trim().length >= remoteMin
                 : parts.length > 0;
         }
 
@@ -431,7 +431,7 @@
          * search; a reply that arrives after a newer request is dropped.
          */
         function remoteSearch(term) {
-            term = $.trim(term);
+            term = String(term || '').trim();
             window.clearTimeout(remoteTimer);
 
             if (term.length < remoteMin) {
@@ -565,7 +565,7 @@
             // A typed term owns Enter: it takes the lit match and never
             // reaches a form the field sits in. An IME's own Enter, which
             // settles the letters being composed, is left to it.
-            if (e.key === 'Enter' && $list.is(':visible') && $.trim($input.val()) !== '') {
+            if (e.key === 'Enter' && $list.is(':visible') && String($input.val() || '').trim() !== '') {
                 if (e.originalEvent && e.originalEvent.isComposing) return;
 
                 e.preventDefault();

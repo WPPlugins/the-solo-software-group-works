@@ -28,7 +28,9 @@ use TSSG\Works\Utils\RawHtml;
  *
  * Status flow:
  *   pending -> processing -> sent
- *                         -> failed (retried up to max_attempts)
+ *                         -> failed (retried up to max_attempts,
+ *                            or not at all where the send was
+ *                            refused for good)
  *           -> cancelled  (reconciler decided it shouldn't fire)
  *
  * A processing row whose lease expires (a tick that crashed or
@@ -57,7 +59,7 @@ class MessageQueue extends AbstractModel
      */
     public const CANCEL_SUPERSEDED = 'No longer scheduled';
 
-    /** @var array<string, string> slug => channel label, request-scoped. */
+    /** @var array<string, string[]> slug => the notifier's active channels, request-scoped. */
     private static array $channelMemo = [];
 
     // -- Factory
@@ -281,6 +283,22 @@ class MessageQueue extends AbstractModel
     }
 
     /**
+     * Mark as failed for good: the send was refused, and trying it
+     * again cannot help (MAIL.md, Part 8). The row's ceiling comes
+     * down to the attempts it has had, so it is past it as a row out
+     * of attempts is, nothing takes it again, and the Queue tab still
+     * says how many attempts were made.
+     */
+    public function markRefused(string $error): bool
+    {
+        $this->status        = 'failed';
+        $this->attempts      = (int) $this->attempts + 1;
+        $this->max_attempts  = (int) $this->attempts;
+        $this->error_message = $error;
+        return $this->save();
+    }
+
+    /**
      * Cancel this queued send. Optional reason recorded as
      * error_message for audit.
      */
@@ -378,17 +396,44 @@ class MessageQueue extends AbstractModel
             return '--';
         }
 
-        if (!array_key_exists($slug, self::$channelMemo)) {
-            $channels = NotificationService::channelsForSlug($slug);
-            self::$channelMemo[$slug] = $channels
-                ? implode(', ', array_map(
-                    static fn (string $c): string => $c === 'email' ? 'Email' : 'MMS',
-                    $channels
-                ))
-                : '--';
+        $channels = self::channelsOf($slug);
+
+        return $channels
+            ? implode(', ', array_map(
+                static fn (string $c): string => $c === 'email' ? 'Email' : 'MMS',
+                $channels
+            ))
+            : '--';
+    }
+
+    /**
+     * Whether this row would send an email, which is what the hourly
+     * limit holds a row by (MAIL.md, Pacing): a literal row by the
+     * channel it carries, as the worker reads it, and a notifier row
+     * by the channels forced on it or, with none forced, by its
+     * notifier's own. It is what the row says. The recipient is only
+     * resolved once the row is leased, so a row whose recipient turns
+     * out to have no address may wait an hour it did not need to.
+     */
+    public function sendsEmail(): bool
+    {
+        $ctx = $this->context();
+
+        if ($this->isLiteral()) {
+            return (string) ($ctx['channel'] ?? 'email') === 'email';
         }
 
-        return self::$channelMemo[$slug];
+        if (is_array($ctx['force_channels'] ?? null)) {
+            return in_array('email', $ctx['force_channels'], true);
+        }
+
+        return in_array('email', self::channelsOf((string) $this->message_slug), true);
+    }
+
+    /** @return string[] a notifier's active channels, asked once a slug for the request */
+    private static function channelsOf(string $slug): array
+    {
+        return self::$channelMemo[$slug] ??= NotificationService::channelsForSlug($slug);
     }
 
     /**

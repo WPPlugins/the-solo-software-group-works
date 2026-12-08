@@ -2,9 +2,9 @@
 Contributors: leifingson
 Tags: crm, invoicing, bookkeeping, accounting, contractors
 Requires at least: 6.4
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.3
-Stable tag: 3.0.2
+Stable tag: 3.0.3
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -190,9 +190,10 @@ and meeting links are rewrite rules.
 
 == Third-Party Services ==
 
-This plugin connects to one outside service, and only after you
-configure it. Until then it contacts nothing, apart from the one
-reachability check described below.
+This plugin connects to outside services only after you configure
+them: Stripe, and the mail server your business mailbox is on. Until
+then it contacts nothing, apart from the one reachability check
+described below.
 
 **Stripe** processes card payments through Stripe Checkout. You
 supply your own Stripe account credentials. When a client pays,
@@ -210,6 +211,21 @@ Privacy: https://stripe.com/privacy
 The setup wizard's environment check makes one request to
 api.stripe.com to confirm your server can reach the internet over
 HTTPS. It sends no data.
+
+**Your mail server** sends the site's email once you connect your
+business mailbox under Settings > Mail. The plugin signs in to the
+server you choose, over TLS with its certificate checked, and hands
+it each email the site sends: the recipient, the subject and the
+message. The mailbox's password is stored encrypted in your
+database. To find that server, Mail setup looks up your email
+domain's mail records through your server's own DNS resolver and
+asks your domain for the settings file mail apps read (for
+example.com, https://autoconfig.example.com/mail/config-v1.1.xml); the checkup
+reads the same domain's SPF, DMARC and MX records the same way when
+you run it. If your mail is with a provider such as Google, Yahoo,
+iCloud, Zoho Mail or Fastmail, the server is that provider's, under
+your own account and its terms. Nothing passes through The Solo
+Software Group.
 
 = Fonts =
 
@@ -342,6 +358,40 @@ site when the delete option is on.
     locking the month.
 
 == Changelog ==
+
+= 3.0.3 =
+* Mail setup: your site's email (quotes, invoices, receipts and
+  reminders) can now leave through your own business mailbox,
+  signed in to its mail server, instead of your web host's mailer,
+  so it is far less likely to land in spam. Setup finds where your
+  domain's email lives, connects the mailbox, sends a test to an
+  address you name, and runs the checkup. It opens from Settings >
+  Mail, the setup wizard and the setup checklist.
+* The checkup reads your domain's SPF, DMARC and MX records and your
+  From address, says in plain words what each means for your mail,
+  and gives you the record to paste at your host where one is
+  missing. It replaces the spam guide.
+* Settings has a Mail tab. It opens on the mailbox your email
+  leaves from, with Change, or on Set up Mail until there is one.
+  The From name, Reply-To and From address move there from
+  Communication, and while a mailbox sends your email the From
+  address is its backup. The checkup is folded to a bar that shows
+  at a glance what passed, and an hourly limit keeps your mail under
+  your host's cap. A new From address at a free mail service, such
+  as gmail.com, is refused, since mail your site sends as it lands
+  in spam.
+* An email your mail server refuses for its address is marked Bounced
+  in the message log, so a mistyped address shows as one.
+* Background tasks: a visit another plugin stops before WordPress
+  has finished loading, such as one a security plugin's firewall
+  blocks, no longer ends in a fatal error from Works.
+* Tested with WordPress 7.2.
+* On PHP 8.5 and later, uploading a file, a logo, a photo or an import
+  no longer writes a deprecation notice to your site's error log.
+* Works' screens no longer call a jQuery function that jQuery 4
+  removes, ahead of the jQuery 4 update WordPress plans for 7.3, and
+  the browser console no longer shows jQuery Migrate's warnings on
+  them.
 
 = 3.0.2 =
 * Keeps this edition's version in step with Pro; nothing in the free

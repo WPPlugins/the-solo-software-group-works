@@ -24,7 +24,7 @@ jQuery(function ($) {
     var $invoiceId = $('#tssg-apply-deposit-invoice-id');
     var $detail    = $('#tssg-apply-deposit-detail');
     var $submit    = $('#tssg-apply-deposit-submit');
-    var label      = $.trim($submit.text());
+    var label      = $submit.text().trim();
 
     if (!$select.length) return;
 

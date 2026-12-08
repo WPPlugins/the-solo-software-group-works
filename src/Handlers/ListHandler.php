@@ -11,6 +11,7 @@ use TSSG\Works\Bootstrap\Access;
 use TSSG\Works\Model\AbstractModel;
 use TSSG\Works\Model\AbstractMessage;
 use TSSG\Works\Model\CalendarEntry;
+use TSSG\Works\Model\Mailbox;
 use TSSG\Works\Crm\Model\Service;
 use TSSG\Works\Crm\Model\ServiceLog;
 use TSSG\Works\Crm\Model\ServiceVisit;
@@ -706,16 +707,20 @@ class ListHandler
 
     /**
      * Whether a list action may name this class: a model, and not
-     * a calendar entry. Only CalendarReconciler writes calendar
-     * rows, and their lists and counts are the calendar's own, so
-     * no list action reaches one. The tab counts ask this too,
-     * since they skip getValidatedModelClass().
+     * a calendar entry or a mailbox. Only CalendarReconciler writes
+     * calendar rows, and their lists and counts are the calendar's
+     * own, so no list action reaches one. A mailbox's row holds a
+     * password and is trashed by Mail\Mailboxes alone, which empties
+     * it first, so no list action trashes, restores or reads one.
+     * The tab counts ask this too, since they skip
+     * getValidatedModelClass().
      */
     private static function isListableModelClass(string $class): bool
     {
         return class_exists($class)
             && is_subclass_of($class, AbstractModel::class)
-            && !is_a($class, CalendarEntry::class, true);
+            && !is_a($class, CalendarEntry::class, true)
+            && !is_a($class, Mailbox::class, true);
     }
 
     /** @return list<string> core's row templates, then each installed app's, built once */

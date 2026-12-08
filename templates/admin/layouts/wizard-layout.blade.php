@@ -30,6 +30,8 @@
       $wizardTitle     (string) the masthead's title; "Set up <product>" when unset
       $wizardSubtitle  (string) the line under it; the install wizard's when unset
       $wizardSkipLabel (string) the masthead's way out; "Skip setup" when unset, no button when ''
+      $wizardExitUrl   (string) where the way out leads, for a wizard that records nothing on
+                                leaving: it is then a link, in the same place and the same dress
       $wizardUploads   (bool)   the page has an upload field
 --}}
 
@@ -47,8 +49,11 @@
                 </div>
 
                 {{-- A wizard with nothing left to skip (an app's, opened
-                     again after its Finish) passes an empty label. --}}
-                @if(($wizardSkipLabel ?? null) !== '')
+                     again after its Finish) passes an empty label. One
+                     whose way out writes nothing passes where it leads. --}}
+                @if(($wizardExitUrl ?? '') !== '')
+                    <a class="tssg-wizard-skip-all" href="{!! esc_url($wizardExitUrl) !!}">{{ $wizardSkipLabel ?? '' }}</a>
+                @elseif(($wizardSkipLabel ?? null) !== '')
                     <button type="button"
                             class="tssg-wizard-skip-all"
                             data-wizard-skip-all>

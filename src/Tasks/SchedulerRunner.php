@@ -137,6 +137,18 @@ final class SchedulerRunner
 
     public static function onShutdown(): void
     {
+        // A request another plugin stops while WordPress is still
+        // loading (a firewall that blocks it as its plugin loads, say)
+        // reaches shutdown before init, and before pluggable.php: Lock
+        // keys its name with wp_salt(), which is not defined yet, and
+        // the tasks need what init sets up. Nothing such a request ran
+        // can have asked for a tick or owed one, so the next request
+        // carries it. The dev site's log held six such crashes on
+        // 4 December 2026.
+        if (!did_action('init')) {
+            return;
+        }
+
         if (self::$skip) {
             self::oweForcedTasks();
             return;

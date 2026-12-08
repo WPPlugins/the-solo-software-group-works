@@ -162,6 +162,21 @@ final class GlobalAssets
             // -- An app's setup offer (Not now)
             'tssg_app_setup_decline' => wp_create_nonce('tssg_app_setup'),
 
+            // -- Mail setup's flow, and a mailbox's own actions
+            'tssg_mail_setup_progress' => wp_create_nonce('tssg_mail_setup'),
+            'tssg_mail_setup_locate'   => wp_create_nonce('tssg_mail_setup'),
+            'tssg_mail_setup_status'   => wp_create_nonce('tssg_mail_setup'),
+            'tssg_mail_setup_finish'   => wp_create_nonce('tssg_mail_setup'),
+            'tssg_mailbox_servers'     => wp_create_nonce('tssg_mailbox'),
+            'tssg_mailbox_connect'     => wp_create_nonce('tssg_mailbox'),
+            'tssg_mailbox_test'        => wp_create_nonce('tssg_mailbox'),
+            'tssg_mailbox_automatic'   => wp_create_nonce('tssg_mailbox'),
+            'tssg_mailbox_disconnect'  => wp_create_nonce('tssg_mailbox'),
+            'tssg_mail_host_create'    => wp_create_nonce('tssg_mail_host'),
+            'tssg_mail_host_password'  => wp_create_nonce('tssg_mail_host'),
+            'tssg_mail_host_confirm'   => wp_create_nonce('tssg_mail_host'),
+            'tssg_mail_checkup_run'    => wp_create_nonce('tssg_mail_checkup'),
+
             // -- File handlers
             'tssg_upload_file'      => wp_create_nonce('tssg_file_upload'),
             'tssg_detach_file'      => wp_create_nonce('tssg_file_action'),

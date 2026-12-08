@@ -93,7 +93,6 @@ final class ImportUpload
         $finfo = function_exists('finfo_open') ? finfo_open(FILEINFO_MIME_TYPE) : false;
         if ($finfo) {
             $mime = (string) finfo_file($finfo, $file['tmp_name']);
-            finfo_close($finfo);
 
             if ($mime !== '' && !in_array($mime, self::MIME_ALLOW, true)) {
                 throw new AjaxException('The file content does not match a supported type.');

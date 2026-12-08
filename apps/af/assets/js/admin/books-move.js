@@ -62,7 +62,7 @@
         }
 
         function chosen($select) {
-            return $.trim($select.find('option:selected').text().replace(/^- /, ''));
+            return $select.find('option:selected').text().replace(/^- /, '').trim();
         }
 
         function lineApplies(kind) {
@@ -80,7 +80,7 @@
                 books:   books,
                 kind:    kind,
                 line:    books !== 'new' ? '' : ($line.length && lineApplies(kind) ? String($line.val() || 'none') : 'none'),
-                reason:  books === 'skip' ? $.trim(String($editor.find('[data-af-map-reason]').val() || '')) : '',
+                reason:  books === 'skip' ? String($editor.find('[data-af-map-reason]').val() || '').trim() : '',
                 account: books !== 'new' && books !== 'skip' ? chosen($editor.find('[data-af-map-books]')) : '',
                 label:   kind ? chosen($editor.find('[data-af-map-kind]')) : ''
             };
@@ -488,7 +488,7 @@
                 payable:    String($btn.attr('data-payable') || '')
             }, { silentFail: true })
                 .done(function (d) {
-                    var $fresh = $($.parseHTML($.trim(d.tie || ''))).filter('[data-af-move-tie]');
+                    var $fresh = $($.parseHTML(String(d.tie || '').trim())).filter('[data-af-move-tie]');
 
                     $tie.replaceWith($fresh);
                     tell($fresh.find('[data-af-move-tie-feedback]'), d.message || 'Kept.', 'success');

@@ -6,6 +6,7 @@ namespace TSSG\Works\Tasks;
 
 defined('ABSPATH') || exit;
 
+use TSSG\Works\Mail\Mailboxes;
 use TSSG\Works\Model\MessageQueue;
 use TSSG\Works\Service\HasScheduledMessages;
 use TSSG\Works\Service\NotificationService;
@@ -24,6 +25,18 @@ use TSSG\Works\Service\ScheduleReconciler;
  * Each run first reclaims stale leases so a tick that crashed or
  * timed out mid-send cannot strand a row in 'processing'.
  *
+ * A run walks each of its two lists once, pending rows and then
+ * failed ones, so a row it leaves where it was is passed and the
+ * rows behind it still get their turn. A row is left for one reason:
+ * it would send an email and the automatic mailbox has sent its
+ * hour's limit (MAIL.md, Pacing). It goes out in a later run, as the
+ * hour allows.
+ *
+ * A send the mail server refused for good is never tried again: the
+ * row is marked refused at once, with the server's words, where any
+ * other failure is tried again up to the row's ceiling, one try a
+ * run.
+ *
  * Every row that reaches a terminal state announces it as
  * tssg_queue_row_sent, tssg_queue_row_failed, or
  * tssg_queue_row_cancelled. Batch completion tracking listens to
@@ -41,6 +54,19 @@ class ProcessMessageQueue extends AbstractTask
     // a row that is legitimately mid-flight.
     private const STALE_LEASE_MINUTES = 10;
 
+    /**
+     * How many more emails the automatic mailbox may send this hour,
+     * as the run stands. Null where there is no automatic mailbox,
+     * and nothing is paced.
+     */
+    private static ?int $room = null;
+
+    /** Rows this run left where they were because the hour's limit was reached. */
+    private static int $held = 0;
+
+    /** @var array<int, true> the rows this run has tried, by id: a row gets one try a run */
+    private static array $tried = [];
+
     protected static function hook(): string
     {
         return 'tssg_process_message_queue';
@@ -55,13 +81,10 @@ class ProcessMessageQueue extends AbstractTask
     {
         $repo = MessageQueue::repo();
         $deadline = microtime(true) + self::TIME_BUDGET;
-        $sent = 0;
-        $failed = 0;
-        $retried = 0;
 
         // Reclaim leases orphaned by a crashed or timed-out tick.
         // A stale 'processing' row becomes a failed attempt, so
-        // the retry loop below can pick it up (or retire it once
+        // the retry walk below can pick it up (or retire it once
         // attempts are spent). Without this it would stay
         // 'processing' forever and never send.
         $reclaimed = $repo->reclaimStaleLeases(self::STALE_LEASE_MINUTES);
@@ -69,16 +92,67 @@ class ProcessMessageQueue extends AbstractTask
             static::log("reclaimed {$reclaimed} stale lease(s)");
         }
 
-        // Pending rows whose time has come
+        // What the automatic mailbox may still send this hour. It is
+        // read once and counted down as the run sends, so the limit
+        // costs one query a run and not one a row.
+        $mailbox = Mailboxes::automatic();
+        self::$room = $mailbox !== null ? Mailboxes::roomThisHour($mailbox) : null;
+        self::$held = 0;
+        self::$tried = [];
+
+        // Pending rows whose time has come, then failed rows within
+        // their retry ceiling
+        [$sent, $failed] = self::walk($repo->readyToSend(...), $repo->lease(...), self::BATCH_SIZE, $deadline);
+        [$retried] = self::walk($repo->retryable(...), $repo->leaseRetry(...), self::RETRY_BATCH, $deadline);
+
+        if ($sent || $failed || $retried || self::$held) {
+            static::log("sent={$sent} failed={$failed} retried={$retried} held=" . self::$held);
+        }
+    }
+
+    /**
+     * One walk of a list, a page at a time, until the list or the
+     * run's time ends. $page and $lease are the repository's pair for
+     * the list: readyToSend() with lease(), retryable() with
+     * leaseRetry(). Each page starts after the last row of the one
+     * before, so a row the walk leaves in the list is not met twice.
+     *
+     * @param callable(int, ?MessageQueue): MessageQueue[] $page
+     * @param callable(int): bool                          $lease
+     * @return array{0: int, 1: int} the rows that sent, and the rows that did not
+     */
+    private static function walk(callable $page, callable $lease, int $size, float $deadline): array
+    {
+        $sent = 0;
+        $failed = 0;
+        $after = null;
+
         while (microtime(true) < $deadline) {
-            $rows = $repo->readyToSend(self::BATCH_SIZE);
+            $rows = $page($size, $after);
             if (empty($rows)) {
                 break;
             }
 
-            $worked = false;
             foreach ($rows as $row) {
-                if (!$repo->lease((int) $row->id)) {
+                $after = $row;
+
+                // A row that failed a moment ago is in the second
+                // list already. Its next try is a later run's, so a
+                // server that said not now is not asked again at once.
+                if (isset(self::$tried[(int) $row->id])) {
+                    continue;
+                }
+
+                $emails = $row->sendsEmail();
+
+                // Held: the mailbox has sent its hour's limit. The
+                // row stays as it is and a later run takes it.
+                if ($emails && self::$room === 0) {
+                    self::$held++;
+                    continue;
+                }
+
+                if (!$lease((int) $row->id)) {
                     continue;
                 }
                 $leased = MessageQueue::find((int) $row->id);
@@ -86,54 +160,21 @@ class ProcessMessageQueue extends AbstractTask
                     continue;
                 }
 
-                $worked = true;
+                self::$tried[(int) $row->id] = true;
+
+                if ($emails && self::$room !== null) {
+                    self::$room--;
+                }
+
                 self::dispatchGuarded($leased) ? $sent++ : $failed++;
 
                 if (microtime(true) >= $deadline) {
                     break 2;
                 }
             }
-
-            if (!$worked) {
-                break;
-            }
         }
 
-        // Failed rows within retry ceiling
-        while (microtime(true) < $deadline) {
-            $rows = $repo->retryable(self::RETRY_BATCH);
-            if (empty($rows)) {
-                break;
-            }
-
-            $worked = false;
-            foreach ($rows as $row) {
-                if (!$repo->leaseRetry((int) $row->id)) {
-                    continue;
-                }
-                $leased = MessageQueue::find((int) $row->id);
-                if (!$leased) {
-                    continue;
-                }
-
-                $worked = true;
-                if (self::dispatchGuarded($leased)) {
-                    $retried++;
-                }
-
-                if (microtime(true) >= $deadline) {
-                    break 2;
-                }
-            }
-
-            if (!$worked) {
-                break;
-            }
-        }
-
-        if ($sent || $failed || $retried) {
-            static::log("sent={$sent} failed={$failed} retried={$retried}");
-        }
+        return [$sent, $failed];
     }
 
     // -- Per-row dispatch
@@ -194,12 +235,16 @@ class ProcessMessageQueue extends AbstractTask
             return false;
         }
 
-        $success = $row->isLiteral()
+        $answer = $row->isLiteral()
             ? self::dispatchLiteral($row, $recipient)
             : self::dispatchSlug($row, $recipient);
 
-        if (!$success) {
-            $row->markFailed($row->isLiteral() ? 'Send failed.' : 'All channels failed or skipped.');
+        if (!$answer['success']) {
+            // A send refused for good is not tried again; any
+            // other failure is, up to the row's ceiling
+            $answer['final']
+                ? $row->markRefused($answer['error'])
+                : $row->markFailed($answer['error']);
             self::announceFailure($row);
             return false;
         }
@@ -227,23 +272,58 @@ class ProcessMessageQueue extends AbstractTask
      * picks its channels per batch, and without this the row would
      * quietly fall back to whatever the settings screen last saved.
      * Absent means "use the saved configuration".
+     *
+     * The row sent where any channel did. Where none did, a channel
+     * refused for good is not tried again (MAIL.md, Part 8): with
+     * every attempted channel refused the row is final, and with
+     * another still worth a try the row is narrowed to it, so its
+     * next attempt leaves the refused one out.
+     *
+     * @return array{success: bool, final: bool, error: string}
      */
-    private static function dispatchSlug(MessageQueue $row, object $recipient): bool
+    private static function dispatchSlug(MessageQueue $row, object $recipient): array
     {
         $ctx = $row->context();
         $forced = $ctx['force_channels'] ?? null;
 
-        $results = NotificationService::dispatch(
+        $results = NotificationService::dispatchEach(
             slug: (string) $row->message_slug,
             recipient: $recipient,
             objects: QueueMessageContext::buildObjects($row, $recipient),
             extraCtx: $ctx,
             forceChannels: is_array($forced) ? $forced : null
         );
-        return in_array(true, $results, true);
+
+        $refused = [];
+        $again = [];
+        foreach ($results as $channel => $result) {
+            if ($result['success']) {
+                return self::answer(true);
+            }
+
+            if ($result['final']) {
+                $refused[] = (string) $result['error'];
+            } else {
+                $again[] = $channel;
+            }
+        }
+
+        if ($refused === []) {
+            return self::answer(false, false, 'All channels failed or skipped.');
+        }
+
+        if ($again === []) {
+            return self::answer(false, true, $refused[0]);
+        }
+
+        $ctx['force_channels'] = $again;
+        $row->setContext($ctx);
+
+        return self::answer(false, false, 'All channels failed or skipped.');
     }
 
-    private static function dispatchLiteral(MessageQueue $row, object $recipient): bool
+    /** @return array{success: bool, final: bool, error: string} */
+    private static function dispatchLiteral(MessageQueue $row, object $recipient): array
     {
         $ctx = $row->context();
         $channel = (string) ($ctx['channel'] ?? 'email');
@@ -253,7 +333,7 @@ class ProcessMessageQueue extends AbstractTask
             : trim((string) ($recipient->phone ?? ''));
 
         if ($to === '') {
-            return false;
+            return self::answer(false, false, 'Send failed.');
         }
 
         $files = (isset($ctx['files']) && is_array($ctx['files'])) ? $ctx['files'] : [];
@@ -279,7 +359,22 @@ class ProcessMessageQueue extends AbstractTask
             smsTier: $row->requiredTier()
         );
 
-        return !empty($result['success']);
+        // A refusal keeps the server's words on the row, since no
+        // later attempt will say them again
+        return $result['final']
+            ? self::answer(false, true, (string) ($result['error'] ?? '') ?: 'Send failed.')
+            : self::answer((bool) $result['success'], false, 'Send failed.');
+    }
+
+    /**
+     * What a row's dispatch answers: whether it sent, and where it
+     * did not, whether that is final and the error the row keeps.
+     *
+     * @return array{success: bool, final: bool, error: string}
+     */
+    private static function answer(bool $success, bool $final = false, string $error = ''): array
+    {
+        return ['success' => $success, 'final' => $final, 'error' => $error];
     }
 
     /**

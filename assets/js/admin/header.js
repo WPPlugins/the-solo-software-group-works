@@ -182,7 +182,11 @@
             resizeTimer = setTimeout(layout, 150);
         });
 
-        $(window).on('load', layout);
+        // A ready handler can run after the page has loaded, and a load
+        // binding made then never runs.
+        if (document.readyState !== 'complete') {
+            $(window).on('load', layout);
+        }
 
         layout();
     });

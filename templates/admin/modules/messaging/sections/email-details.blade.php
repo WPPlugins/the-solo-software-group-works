@@ -23,6 +23,14 @@
         dynamic data that gets replaced at send time.
     </p>
 
+    {{-- The writing half of the spam guide it replaced; the sending
+         half is the checkup's (MAIL.md, Part 20) --}}
+    <p class="tssg-page-description">
+        Plain emails reach the inbox most often: few pictures, few
+        links and no subject in capitals. Send Test shows how one
+        arrives in a real inbox.
+    </p>
+
     @if(!empty($missingTags))
         <div class="tssg-notice tssg-notice-warning">
             Missing required tags:

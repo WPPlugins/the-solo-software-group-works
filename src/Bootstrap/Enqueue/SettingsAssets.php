@@ -6,10 +6,14 @@ namespace TSSG\Works\Bootstrap\Enqueue;
 
 defined('ABSPATH') || exit;
 
+use TSSG\Works\Bootstrap\Access;
+use TSSG\Works\Controllers\Admin\SettingsController;
 use TSSG\Works\Handlers\AiConnectionTestHandler;
 use TSSG\Works\Handlers\AiConnectorHandler;
 use TSSG\Works\Handlers\AiUsageRefreshHandler;
 use TSSG\Works\Handlers\LicenseHandler;
+use TSSG\Works\Handlers\MailHostHandler;
+use TSSG\Works\Mail\MailSetup;
 use TSSG\Works\Crm\Handlers\ServiceRenewalHandler;
 use TSSG\Works\Handlers\StaffOptinHandler;
 use TSSG\Works\Crm\Handlers\SurveyChannelsHandler;
@@ -314,9 +318,63 @@ final class SettingsAssets
 
         // Core resolved the page slug before admin_init fired. Kept
         // out of the guard above, whose handler the free build strips.
-        if (($GLOBALS['plugin_page'] ?? '') === 'tssg-setup') {
+        // Mail setup is core's second wizard on the same shell.
+        $page = (string) ($GLOBALS['plugin_page'] ?? '');
+
+        if ($page === 'tssg-setup' || $page === MailSetup::PAGE) {
             self::wizard();
         }
+
+        self::mail($page);
+    }
+
+    /**
+     * Mail's own assets (MAIL.md, Parts 5, 8 and 20), on the two pages
+     * that draw it. Mail setup rides the wizard shell, so its script
+     * follows wizard.js. Settings > Mail is a Works Admin's tab whose
+     * mailbox list is a table at a desk and core's card on a phone,
+     * so the page takes the list sheet for a phone alone. Both draw
+     * the checkup whole, whose records are copied with core's button.
+     */
+    private static function mail(string $page): void
+    {
+        if ($page === MailSetup::PAGE) {
+            AssetConfig::style('tssg-mail', 'mail.css', ['tssg-wizard', 'tssg-setup-guide']);
+            AssetConfig::script(
+                'tssg-mail-setup', 'mail-setup.js',
+                ['jquery', 'tssg-ajax-core', 'tssg-wizard']
+            );
+            self::mailCheckup();
+
+            // Create, where the build carries it: paid, and stripped
+            // from the free build with its handler.
+            if (class_exists(MailHostHandler::class)) {
+                AssetConfig::script(
+                    'tssg-mail-create', 'mail-create.js',
+                    ['jquery', 'tssg-ajax-core', 'tssg-mail-setup']
+                );
+            }
+
+            return;
+        }
+
+        if ($page === SettingsController::SLUG && Access::can(Access::CAP_ADMIN)) {
+            SharedAssets::listCards();
+            AssetConfig::style('tssg-mail', 'mail.css', ['tssg-settings']);
+            AssetConfig::script(
+                'tssg-mailboxes', 'mailboxes.js',
+                ['jquery', 'tssg-ajax-core']
+            );
+            self::mailCheckup();
+        }
+    }
+
+    private static function mailCheckup(): void
+    {
+        AssetConfig::script(
+            'tssg-mail-checkup', 'mail-checkup.js',
+            ['jquery', 'tssg-ajax-core', 'tssg-copy-button']
+        );
     }
 
     /**

@@ -166,6 +166,10 @@ final class Access
 
         // The record of a move, written by a card's run alone
         Model\ImportLink::class      => self::CAP_ADMIN,
+
+        // A business mailbox. ListHandler and the dispatch trait
+        // refuse it; Mail\Mailboxes is its only writer.
+        Model\Mailbox::class         => self::CAP_ADMIN,
     ];
 
     /**
@@ -229,6 +233,10 @@ final class Access
         Handlers\UpdateHandler::class           => self::CAP_ADMIN,
         Handlers\InstallWizardHandler::class    => self::CAP_ADMIN,
         Handlers\AppSetupHandler::class         => self::CAP_ADMIN,
+        Handlers\MailSetupHandler::class        => self::CAP_ADMIN,
+        Handlers\MailboxHandler::class          => self::CAP_ADMIN,
+        Handlers\MailHostHandler::class         => self::CAP_ADMIN,
+        Handlers\MailCheckupHandler::class      => self::CAP_ADMIN,
         Handlers\AiConnectionTestHandler::class => self::CAP_ADMIN,
         Handlers\AiUsageRefreshHandler::class   => self::CAP_ADMIN,
         Handlers\AiConnectorAdminHandler::class => self::CAP_ADMIN,
@@ -307,6 +315,7 @@ final class Access
     public const FEATURE_AI               = 'ai';
     public const FEATURE_MANAGED_AI       = 'managed_ai';
     public const FEATURE_AI_CONNECTOR     = 'ai_connector';
+    public const FEATURE_MAIL             = 'mail';
 
     private const TIER_RANK = [
         self::TIER_FREE      => 0,
@@ -359,6 +368,15 @@ final class Access
             'class' => \TSSG\Works\AI\Mcp\McpRouter::class,
             'title' => 'AI App Connections',
             'line'  => 'Work your CRM from Claude, ChatGPT, Grok or Meta Muse, on the web or their phone apps, on your own subscription. What each app allows depends on its plan.',
+        ],
+        // MAIL.md, Part 22. The title and the line say what the
+        // release holds and no more, so they are written again with
+        // the release that brings the inbox.
+        self::FEATURE_MAIL => [
+            'tier'  => self::TIER_PREMIUM,
+            'class' => \TSSG\Works\Mail\Hosts\CpanelHost::class,
+            'title' => 'One-Press Mailboxes',
+            'line'  => 'On a cPanel host, Works makes your business mailbox and connects it in one press, and keeps as many mailboxes connected as you have.',
         ],
     ];
 

@@ -76,7 +76,7 @@
         var context   = {};
 
         function refreshMore() {
-            var name = $.trim($name.val() || '');
+            var name = String($name.val() || '').trim();
             $more.attr('href', newUrl + (name !== '' ? '&name=' + encodeURIComponent(name) : ''));
         }
 
@@ -96,7 +96,7 @@
                 refreshMore();
             },
             onSubmit:    function (api) {
-                var name = $.trim($name.val() || '');
+                var name = String($name.val() || '').trim();
                 if (!name) {
                     api.feedback("Enter the vendor's name.", 'error');
                     $name.trigger('focus');
@@ -135,7 +135,7 @@
         if (!detail) return;
 
         var $select = $(this);
-        var typed   = $.trim($select.data('vendorTyped') || '');
+        var typed   = String($select.data('vendorTyped') || '').trim();
 
         if (detail.key === 'vendor') {
             var modal = vendorQuickAddModal();
@@ -334,7 +334,7 @@
 
         $('#tssg-vendor-alias-add').on('click', function () {
             var $btn    = $(this);
-            var pattern = $.trim($pattern.val() || '');
+            var pattern = String($pattern.val() || '').trim();
 
             if (pattern === '') {
                 feedback('Enter the name as the receipt, card or statement writes it.');
@@ -409,7 +409,7 @@
         if (isDraft) document.title = document.title.replace('Edit vendor', 'New vendor');
 
         function nameEmpty() {
-            return $.trim($name.val() || '') === '';
+            return String($name.val() || '').trim() === '';
         }
 
         function warn() {

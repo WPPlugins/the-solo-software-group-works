@@ -269,7 +269,7 @@ jQuery(function ($) {
             TSSGAjax.post('tssg_proposal_send', {
                 action_type: 'mark_declined',
                 proposal_id: proposalId,
-                reason:      $.trim($declineReason.val()),
+                reason:      String($declineReason.val() || '').trim(),
             }, { silentFail: true })
                 .done(function () {
                     api.close().then(TSSGDom.reloadPage);

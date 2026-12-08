@@ -1,0 +1,497 @@
+/*
+ * assets/css/admin/mail.css
+ * Copyright (c) 2026 The Solo Software Group
+ *
+ * Mail's own screens (MAIL.md): Mail setup's steps, on core's wizard
+ * shell (wizard.css), the mailbox list on Settings > Mail, and the
+ * checkup, which both draw. Draws
+ * on the tokens of admin.css; nothing here names a colour that has a
+ * token. Phone first: a rule for a wider screen says so.
+ *
+ * The guide is the setup guide's (setup-guide.css), a refusal is the
+ * validation line (validation.css), a status is the settings pill
+ * (settings.css) and buttons stand in core's row. On a phone the
+ * mailbox list is core's card (list.css); the rules here are its
+ * table at a desk.
+ */
+
+/* -- Mail setup. mail-setup.js shows and hides a step's parts by the
+   hidden attribute, which a class that sets display would undo. */
+
+.tssg-mail-setup [hidden] {
+    display: none;
+}
+
+/* What was found, and the connected mailbox: the card's title is a
+   sentence or an address here, so it is set as one, never in the
+   small capitals of a card's label. */
+.tssg-mail-found .tssg-wizard-card-title,
+.tssg-mail-connected .tssg-wizard-card-title {
+    font-size: 15px;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+}
+
+.tssg-mail-line {
+    margin: 0 0 8px;
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--text-primary);
+}
+
+.tssg-mail-line:last-child {
+    margin-bottom: 0;
+}
+
+.tssg-mail-connected .tssg-notice {
+    margin: 0 0 8px;
+}
+
+/* The guide leads the form it explains. */
+.tssg-mail-guide {
+    margin: 0 0 12px;
+}
+
+.tssg-mail-server {
+    margin-top: 4px;
+    border-top: 1px solid var(--smoke);
+}
+
+/* Which server is being tried, over the button. */
+.tssg-mail-trying {
+    margin: 12px 0 0;
+    font-size: 13px;
+    color: var(--text-secondary);
+    text-align: center;
+}
+
+/* A refusal is the step's own answer, so it reads at the size of
+   the step's text and not at a field hint's. */
+.field-message.tssg-mail-message {
+    margin-top: 12px;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+/* A mail server's own words, under the sentence that says what
+   they mean. */
+.tssg-mail-words {
+    display: block;
+    margin: 4px 0 0;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+    overflow-wrap: anywhere;
+}
+
+.tssg-mail-tried {
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-primary);
+}
+
+.tssg-mail-tried li {
+    margin: 0;
+    padding: 6px 0;
+    border-top: 1px solid var(--smoke);
+    overflow-wrap: anywhere;
+}
+
+.tssg-mail-confirm {
+    margin: 12px 0 0;
+}
+
+/* Create's name: the field, and the domain it is made on after it,
+   read as one address. The domain wraps under the field on a phone
+   where both do not fit. */
+.tssg-mail-name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 6px;
+    max-width: 25em;
+}
+
+.tssg-mail-name input[type="text"] {
+    flex: 1 1 10em;
+    min-width: 0;
+}
+
+.tssg-mail-name-domain {
+    font-size: 14px;
+    color: var(--text-secondary);
+    overflow-wrap: anywhere;
+}
+
+/* The host's addresses under Reply-To: a row of choices that wraps. */
+.tssg-mail-replies .tssg-link {
+    overflow-wrap: anywhere;
+}
+
+.tssg-mail-next-hint {
+    margin: 0 0 8px;
+    font-size: 13px;
+    color: var(--text-secondary);
+    text-align: right;
+}
+
+/* An optional step says so under its title, with when it can be
+   done instead. */
+.tssg-mail-optional {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 8px;
+    margin: -4px 0 14px;
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+
+.tssg-badge.tssg-mail-optional-pill {
+    background: var(--gold-pale);
+    color: var(--gold-text);
+    font-weight: 600;
+}
+
+.tssg-mail-sent {
+    margin: 10px 0 0;
+    font-size: 13px;
+    color: var(--teal-text);
+}
+
+/* The last step's list: what an answer is called over the answer,
+   and the way back to the step that changes it at the row's end. */
+.tssg-wizard-summary-row.tssg-mail-answer {
+    align-items: flex-start;
+    padding: 10px 0;
+}
+
+.tssg-mail-answer .tssg-wizard-summary-state {
+    margin-top: 5px;
+}
+
+.tssg-mail-answer .tssg-wizard-summary-label {
+    min-width: 0;
+}
+
+.tssg-mail-answer-label {
+    display: block;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.tssg-mail-answer-value {
+    display: block;
+    font-size: 14px;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+}
+
+.tssg-mail-answer-go {
+    flex: 0 0 auto;
+    font-size: 13px;
+}
+
+/* -- The checkup (Part 8), on Mail setup's Checkup step and under
+   Settings > Mail. A row is the install wizard's environment row
+   (wizard.css): a dot, the label and its verdict in words, and under
+   them what Works found and what to do. mail-checkup.js shows the
+   error line by the hidden attribute, which validation.css's
+   display: block would undo. */
+
+.tssg-mail-checkup [hidden] {
+    display: none;
+}
+
+.tssg-mail-checkup-rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.tssg-mail-checkup-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 8px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--smoke);
+}
+
+.tssg-mail-checkup-row:first-child {
+    padding-top: 0;
+}
+
+.tssg-mail-checkup-state {
+    flex: 0 0 auto;
+    align-self: center;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--text-faint);
+}
+
+.tssg-mail-checkup-row.is-pass .tssg-mail-checkup-state { background: var(--success); }
+.tssg-mail-checkup-row.is-warn .tssg-mail-checkup-state { background: var(--warning); }
+.tssg-mail-checkup-row.is-fail .tssg-mail-checkup-state { background: var(--error); }
+
+.tssg-mail-checkup-label {
+    min-width: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+/* The verdicts stand in one column at the row's end, and on a phone
+   at the end of a line of their own where the label fills one. */
+.tssg-mail-checkup-verdict {
+    margin-left: auto;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.tssg-mail-checkup-row.is-pass .tssg-mail-checkup-verdict { color: var(--teal-text); }
+.tssg-mail-checkup-row.is-warn .tssg-mail-checkup-verdict { color: var(--warning-text); }
+.tssg-mail-checkup-row.is-fail .tssg-mail-checkup-verdict { color: var(--error-text); }
+
+.tssg-mail-checkup-detail {
+    flex-basis: 100%;
+    min-width: 0;
+    padding-left: 18px;
+}
+
+.tssg-mail-checkup-says,
+.tssg-mail-checkup-fix {
+    margin: 0 0 6px;
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+}
+
+.tssg-mail-checkup-fix {
+    color: var(--text-secondary);
+}
+
+.tssg-mail-checkup-detail > :last-child {
+    margin-bottom: 0;
+}
+
+/* A record to set: where it is set, then its name and its value,
+   each copied on its own. */
+.tssg-mail-checkup-paste {
+    margin: 8px 0;
+}
+
+.tssg-mail-checkup-where {
+    margin: 0 0 8px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+}
+
+.tssg-mail-checkup-paste label {
+    display: block;
+    margin: 0 0 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.tssg-mail-checkup-go {
+    display: inline-block;
+    font-size: 13px;
+}
+
+.tssg-mail-checkup-at,
+.tssg-mail-checkup-none {
+    margin: 12px 0 0;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.tssg-mail-checkup-none {
+    margin-top: 0;
+    font-size: 13px;
+}
+
+/* The checkup in a few words (partials.mail-checkup-summary), in the
+   header of Settings > Mail's Checkup section, so the folded section
+   still says how mail stands: a bar a segment a row in its state's
+   colour, passed first, then the same in words. It takes the
+   header's whole width, under the title. */
+
+.tssg-mail-checkup-summary {
+    flex-basis: 100%;
+    margin-top: 12px;
+}
+
+.tssg-mail-health {
+    display: flex;
+    gap: 3px;
+    max-width: 32em;
+}
+
+.tssg-mail-health-part {
+    flex: 1 1 0;
+    height: 10px;
+    border-radius: 3px;
+    background: var(--smoke);
+}
+
+.tssg-mail-health-part.is-pass   { background: var(--success); }
+.tssg-mail-health-part.is-warn   { background: var(--warning); }
+.tssg-mail-health-part.is-fail   { background: var(--error); }
+.tssg-mail-health-part.is-unread { background: var(--text-faint); }
+
+.tssg-mail-health-passed {
+    margin: 10px 0 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.tssg-mail-health-others {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 14px;
+    margin: 2px 0 0;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.tssg-mail-health-others .is-fail   { color: var(--error-text); }
+.tssg-mail-health-others .is-warn   { color: var(--warning-text); }
+.tssg-mail-health-others .is-unread { color: var(--text-secondary); }
+
+.tssg-mail-health-at {
+    margin: 6px 0 0;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+/* Folded, the section is its header alone. */
+.tssg-mail-checkup-section.is-collapsed > .section-header {
+    margin-bottom: 0;
+}
+
+/* -- Settings > Mail (Part 20). What follows the default mailbox is
+   hidden by the hidden attribute: the other mailboxes while there are
+   none, and the line under the hourly limit. */
+
+.section.tssg-mail-mailboxes[hidden],
+.tssg-mail-cap[hidden] {
+    display: none;
+}
+
+/* The top of the tab, where emails leave from (MAIL.md, decision 53):
+   a section edged in navy, as a chosen row is, its title a heading
+   rather than a section's label. The default mailbox, or the way into
+   Mail setup while there is none. */
+
+.section.tssg-mail-default {
+    border: 2px solid var(--navy);
+}
+
+.tssg-mail-default .section-title {
+    font-size: 17px;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--text-primary);
+}
+
+.tssg-mail-default .section-hint {
+    font-size: 14px;
+    color: var(--text-secondary);
+}
+
+/* The default's address, drawn as a value, not a field, with its
+   state under it, over Change and Disconnect. */
+
+.tssg-mail-sends {
+    max-width: 32em;
+    margin: 0 auto 16px;
+    padding: 10px 12px;
+    border: var(--border-card);
+    border-radius: var(--radius);
+    background: var(--fog);
+}
+
+.tssg-mail-sends-address {
+    margin: 0 0 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+}
+
+.tssg-mail-sends .tssg-badge.tssg-mailbox-made {
+    margin-left: 4px;
+}
+
+/* The line that says whose name a person's own email carries, set
+   apart under the fields. */
+
+.tssg-mail-sender-note {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--smoke);
+}
+
+/* The mailbox list at a desk. */
+
+.tssg-mailbox-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.tssg-mailbox-table th,
+.tssg-mailbox-table td {
+    padding: 8px;
+    border-bottom: 1px solid var(--smoke);
+    text-align: left;
+    vertical-align: middle;
+}
+
+.tssg-mailbox-table th {
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.tssg-mailbox-address {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.tssg-badge.tssg-mailbox-made {
+    margin-left: 6px;
+    background: var(--navy-pale);
+    color: var(--navy-mid);
+}
+
+.tssg-mailbox-actions {
+    white-space: nowrap;
+    text-align: right;
+}
+
+.tssg-mailbox-actions .tssg-link {
+    margin-left: 10px;
+    font-size: 12px;
+}
+
+@media (max-width: 782px) {
+    .tssg-mailbox-actions .tssg-link:first-child {
+        margin-left: 0;
+    }
+}

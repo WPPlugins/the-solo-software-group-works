@@ -30,6 +30,8 @@ use TSSG\Works\Utils\Log;
  *   dispatch()      Slug-driven send for triggered notifications.
  *                   Resolves active channels from trigger_active,
  *                   renders the template, sends per channel.
+ *                   dispatchEach() is the same send with each
+ *                   channel's answer in full, for the queue worker.
  *
  *   sendAdHoc()     Manual send by message id (sidebar dropdown).
  *                   Channel derived from the message type. Refuses
@@ -83,6 +85,27 @@ final class NotificationService
      * @return array{email?: bool, mms?: bool}
      */
     public static function dispatch(
+        string $slug,
+        object $recipient,
+        array  $objects = [],
+        array  $extraCtx = [],
+        ?array $forceChannels = null
+    ): array {
+        return array_map(
+            static fn (array $result): bool => $result['success'],
+            self::dispatchEach($slug, $recipient, $objects, $extraCtx, $forceChannels)
+        );
+    }
+
+    /**
+     * dispatch(), with each channel's own answer: whether it sent,
+     * and whether a failure is final, which says trying that channel
+     * again cannot help (MAIL.md, Part 8). The queue worker asks
+     * here, since it is the one caller that tries a send again.
+     *
+     * @return array<string, array{success: bool, final: bool, error: ?string}> by channel
+     */
+    public static function dispatchEach(
         string $slug,
         object $recipient,
         array  $objects = [],
@@ -146,7 +169,7 @@ final class NotificationService
                     '[NotificationService] No template for '
                     . $slug . '/' . $type
                 );
-                $results[$type] = false;
+                $results[$type] = ['success' => false, 'final' => false, 'error' => 'No template.'];
                 $attempts++;
                 continue;
             }
@@ -185,19 +208,21 @@ final class NotificationService
                     : null
             );
 
-            $results[$type] = (bool) $result['success'];
+            $results[$type] = $result;
             $attempts++;
         }
 
         // Channels skipped at eligibility don't count as attempts;
         // failure fires only when every channel that actually tried
         // came back false.
-        if ($attempts > 0 && !in_array(true, $results, true)) {
+        $sent = array_map(static fn (array $result): bool => $result['success'], $results);
+
+        if ($attempts > 0 && !in_array(true, $sent, true)) {
             do_action('tssg_notifier_failed', [
                 'row'       => null,
                 'slug'      => $slug,
                 'recipient' => $recipient,
-                'results'   => $results,
+                'results'   => $sent,
                 'objects'   => $objects,
                 'extra'     => $extraCtx,
             ]);
@@ -557,7 +582,9 @@ final class NotificationService
      * has no image attachment of its own (MergeTags::mmsMediaUrl).
      * Ignored for email, which renders its images inline.
      *
-     * @return array{success: bool, error: ?string}
+     * @return array{success: bool, error: ?string, final: bool} final
+     *         says the send was refused for good, so trying it again
+     *         cannot help. Only an email is ever answered so.
      */
     public static function sendRendered(
         string  $type,
@@ -572,19 +599,19 @@ final class NotificationService
         ?string $mediaUrl = null
     ): array {
         if ($type !== 'email' && $type !== 'mms') {
-            return self::failure('Invalid channel type.');
+            return self::failure('Invalid channel type.', ['final' => false]);
         }
         if ($to === '') {
-            return self::failure('Missing recipient address.');
+            return self::failure('Missing recipient address.', ['final' => false]);
         }
         if ($type === 'mms' && !Access::carries(Access::FEATURE_SMS)) {
-            return self::failure('Text messaging is not part of this edition.');
+            return self::failure('Text messaging is not part of this edition.', ['final' => false]);
         }
         if ($type === 'mms' && !Access::allows(Access::FEATURE_SMS)) {
-            return self::failure('Text messaging requires a Premium license.');
+            return self::failure('Text messaging requires a Premium license.', ['final' => false]);
         }
         if ($type === 'mms' && !self::smsAvailable()) {
-            return self::failure('Text messaging is not set up on this site.');
+            return self::failure('Text messaging is not set up on this site.', ['final' => false]);
         }
 
         // Slug on the notifier path, source type on the queue's
@@ -632,6 +659,7 @@ final class NotificationService
         return [
             'success' => !empty($result['success']),
             'error'   => $result['error'] ?? null,
+            'final'   => !empty($result['final']),
         ];
     }
 
@@ -956,10 +984,22 @@ final class NotificationService
         $log->subject_rendered = $type === 'email' ? $subject : null;
         $log->body_rendered    = $body;
 
+        // bounced is a server refusing the address itself. Anything
+        // else that did not send is failed (MAIL.md, Part 8, Bounces).
         $success = !empty($result['success']);
-        $log->status        = $success ? 'sent' : 'failed';
+        $log->status        = match (true) {
+            $success                   => 'sent',
+            !empty($result['bounced']) => 'bounced',
+            default                    => 'failed',
+        };
         $log->error_message = $result['error'] ?? null;
         $log->sent_at       = $success ? current_time('mysql') : null;
+
+        // The mailbox an email left through and the Message-ID it
+        // left under. Both stay null for a text, and for an email
+        // the site's own mailer carried.
+        $log->mailbox_id    = $result['mailbox_id'] ?? null;
+        $log->internet_id   = $result['internet_id'] ?? null;
 
         $log->save();
     }

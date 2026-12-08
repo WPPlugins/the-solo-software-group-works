@@ -300,12 +300,6 @@ button.tssg-wizard-progress-chip:focus-visible {
     margin: 10px 0 16px;
 }
 
-.tssg-wizard-deliverability {
-    margin-top: 12px;
-    padding-top: 12px;
-    border-top: 1px solid var(--smoke);
-}
-
 /* -- Collapsible disclosures (Stripe, Twilio, AI, business
    details). Chevron matches the section-collapse pattern:
    points right while closed, rotates down when open. Server

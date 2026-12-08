@@ -25,8 +25,9 @@
              admin page. None today; the dashboard's own go through
              the section below. --}}
 
-        {{-- Page notices: cron status on the dashboard, spam guide
-             on the email editor, pushed via @section('notices'). --}}
+        {{-- Page notices: cron status on the dashboard, the mail
+             checkup's line on the email editor, pushed via
+             @section('notices'). --}}
         @yield('notices')
 
         {{-- One-shot result notice after a redirect. Rendered here so

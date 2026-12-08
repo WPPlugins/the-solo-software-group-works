@@ -6,7 +6,6 @@ namespace TSSG\Works\Controllers\Admin\Messaging;
 
 defined('ABSPATH') || exit;
 
-use TSSG\Works\Bootstrap\DismissibleRegistry;
 use TSSG\Works\Model\AbstractModel;
 use TSSG\Works\Model\EmailMessage;
 use TSSG\Works\Service\MarketingScope;
@@ -52,9 +51,8 @@ class EmailEditController extends AbstractNotifierEditController
         $locked = MarketingScope::isMarketing($slug !== '' ? $slug : null);
 
         return [
-            'showSpamGuide' => !DismissibleRegistry::isDismissed('spam_guide'),
-            'footerLocked'  => $locked,
-            'footerHint'    => self::footerHint($locked, $model),
+            'footerLocked' => $locked,
+            'footerHint'   => self::footerHint($locked, $model),
         ];
     }
 

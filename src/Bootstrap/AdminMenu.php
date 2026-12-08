@@ -231,6 +231,7 @@ final class AdminMenu
     {
         self::page(Admin\SettingsController::class);
         self::page(Admin\InstallWizardController::class);
+        self::page(Admin\MailSetupController::class);
         self::page(Admin\LegalGateController::class);
     }
 

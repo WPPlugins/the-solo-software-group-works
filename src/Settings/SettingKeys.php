@@ -221,6 +221,19 @@ final class SettingKeys
     // boolean.
     const DELETE_DATA_ON_UNINSTALL   = 'enable_delete_on_uninstall';
 
+    // -- Mail (MAIL.md)
+
+    // The mailbox automatic mail leaves through, by its row's id.
+    // Mail\Mailboxes writes it, never the settings save.
+    const MAIL_AUTOMATIC_MAILBOX = 'mail_automatic_mailbox';
+    // What one mailbox may send in an hour (MAIL.md, Pacing).
+    const MAIL_HOURLY_LIMIT      = 'mail_hourly_limit';
+    // When Mail setup's Finish was pressed, and the wizard's own
+    // state until then, one JSON value. Mail\MailSetup writes both,
+    // never the settings save.
+    const MAIL_SETUP_COMPLETED   = 'mail_setup_completed';
+    const MAIL_SETUP_PROGRESS    = 'mail_setup_progress';
+
     // -- AI assistant
 
     const AI_ENABLED                  = 'ai_enabled';

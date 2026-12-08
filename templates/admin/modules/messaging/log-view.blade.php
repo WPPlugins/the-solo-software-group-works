@@ -43,10 +43,10 @@
                         </span>
                     </div>
 
-                    @if($model->status === 'failed' && $model->error_message)
+                    @if($model->shownError() !== '')
                         <div class="tssg-notice tssg-notice-warning">
                             <strong>Error:</strong>
-                            {{ $model->error_message }}
+                            {{ $model->shownError() }}
                         </div>
                     @endif
 

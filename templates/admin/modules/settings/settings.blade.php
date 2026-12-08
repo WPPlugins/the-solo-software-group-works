@@ -68,6 +68,10 @@
                 @include($tabPath . '.settings-integrations')
             </x-slot:integrations>
 
+            <x-slot:mail>
+                @include($tabPath . '.settings-mail')
+            </x-slot:mail>
+
             <x-slot:system>
                 @include($tabPath . '.settings-system')
             </x-slot:system>

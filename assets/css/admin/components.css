@@ -2457,7 +2457,7 @@ body.tssg-body-locked {
 /* ============================================================================
    SHARED NOTICE SHELL
    Card chrome for global, dismissible notices rendered in the layout's
-   notice region (cron setup nudge, email spam guide). Module-specific
+   notice region (cron setup nudge, the mail checkup's line). Module-specific
    inner content keeps its own classes.
 
    Scoped to the region on purpose. These reuse the .tssg-notice class name

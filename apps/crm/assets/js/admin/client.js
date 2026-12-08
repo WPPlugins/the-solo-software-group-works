@@ -253,7 +253,7 @@ jQuery(function ($) {
             // typed (stored), else what was typed.
             if (field && ($.inArray(field, nameFields) !== -1 || $.inArray(field, CONTACT_FIELDS) !== -1)) {
                 var kept = typeof res.stored === 'string' ? res.stored : String(data.value == null ? '' : data.value);
-                held[field] = $.trim(kept) !== '';
+                held[field] = kept.trim() !== '';
             }
 
             if (res.client_draft) {
@@ -319,7 +319,7 @@ jQuery(function ($) {
     $(document).on('blur', '[data-field="email"], [data-field="phone"]', function () {
         var $el   = $(this);
         var field = $el.data('field');
-        var value = $.trim($el.val());
+        var value = String($el.val() || '').trim();
 
         if (value !== '') return;
 
@@ -337,7 +337,7 @@ jQuery(function ($) {
     });
 
     $(document).on('blur', '[data-contact-field="email"], [data-contact-field="phone"]', function () {
-        var value = $.trim($(this).val());
+        var value = String($(this).val() || '').trim();
         if (value !== '') return;
         $(this).closest('.field-with-status').find('.contact-status').remove();
     });
@@ -382,7 +382,7 @@ jQuery(function ($) {
     function updateSendFlags(field, contactField, value) {
         if (contactField || !$sendWrap.length) return;
 
-        var hasValue = $.trim(value) !== '' ? '1' : '0';
+        var hasValue = String(value == null ? '' : value).trim() !== '' ? '1' : '0';
 
         if (field === 'email') {
             $sendWrap.attr('data-has-email', hasValue)
@@ -515,7 +515,7 @@ jQuery(function ($) {
         $cancelBtn.on('click', resetForm);
 
         $searchInput.on('input', function () {
-            var term = $.trim($(this).val());
+            var term = String($(this).val() || '').trim();
             clearTimeout(searchTimer);
 
             if (term.length < 2) {

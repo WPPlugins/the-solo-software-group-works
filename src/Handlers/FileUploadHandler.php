@@ -124,7 +124,6 @@ final class FileUploadHandler extends AbstractAjaxHandler
         // attachments accept the full document set.
         $finfo    = finfo_open(FILEINFO_MIME_TYPE);
         $mimeType = finfo_file($finfo, $file['tmp_name']);
-        finfo_close($finfo);
 
         $hasModelContext = self::optionalString('model_class') !== '';
         $allowed = $hasModelContext ? self::ALLOWED_TYPES : self::BRANDING_TYPES;

@@ -35,7 +35,7 @@ jQuery(function ($) {
     if (isDraft) document.title = document.title.replace('Edit Item', 'New Item');
 
     function nameEmpty() {
-        return $.trim($name.val() || '') === '';
+        return String($name.val() || '').trim() === '';
     }
 
     function warn() {
