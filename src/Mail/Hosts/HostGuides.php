@@ -28,6 +28,16 @@ use TSSG\Works\Mail\ServerPresets;
  *             is with this host
  *   server    the one server its mailboxes send through, or '' where
  *             a mailbox is on the same machine as its site
+ *   outgoing  the SPF record that lists where its machines' mail
+ *             leaves from, where the host passes it through a filter
+ *             of its own on the way out, or ''
+ *   zone_ns   what the names of its name servers end in, where they
+ *             serve the zones its panel keeps though the panel says
+ *             it serves no domain's DNS, or [] (HostFixes::holdsDns())
+ *   hourly    the most emails its help pages say a domain may send
+ *             in an hour, or 0 where Works does not know it
+ *             (HostCaps::published())
+ *   hourly_raised  the most it raises that to when asked, or 0
  *   steps     making a mailbox in its panel, each ['text' =>, 'note' =>]
  *   link      the host's own page for those steps, ['label' =>, 'url' =>]
  *
@@ -66,6 +76,10 @@ final class HostGuides
             'machines' => [],
             'mail'     => [],
             'server'   => '',
+            'outgoing' => '',
+            'zone_ns'  => [],
+            'hourly'        => 0,
+            'hourly_raised' => 0,
             'steps'    => [
                 [
                     'text' => 'Sign in to your web host\'s control panel and open its email section.',
@@ -82,6 +96,17 @@ final class HostGuides
     public static function ofMachine(string $name): ?string
     {
         return self::recognised('machines', $name);
+    }
+
+    /**
+     * The guide of the host this website is on, where Works knows it
+     * by the machine's name, or null.
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function here(): ?array
+    {
+        return self::get((string) self::ofMachine((string) gethostname()));
     }
 
     /** The host a domain's mail is with, by the name of its mail server, or null. */
@@ -125,6 +150,24 @@ final class HostGuides
                 'machines' => ['bluehost.com'],
                 'mail'     => [],
                 'server'   => '',
+                // Every email a Bluehost machine sends is handed to
+                // its filter, which delivers it from addresses of its
+                // own. bluehost.com's SPF record names them by this
+                // record, and reaches it only after more lookups than
+                // a receiving server allows, so a domain names it
+                // directly (read on 11 December 2026, MAIL.md Part 6).
+                'outgoing' => 'eig.spf.a.cloudfilter.net',
+                // Its panel answers that it serves no domain's DNS,
+                // and its name servers serve the zone the panel keeps:
+                // a record set there reached them within a minute
+                // (14 December 2026, MAIL.md decision 120)
+                'zone_ns'  => ['bluehost.com'],
+                // Each domain on its shared servers may send 200 emails
+                // an hour, raised to as many as 1,000 when asked (its
+                // help page on the speed limit error, read on 14
+                // December 2026, MAIL.md decision 125)
+                'hourly'        => 200,
+                'hourly_raised' => 1000,
                 'steps'    => [
                     [
                         'text' => 'Sign in to Bluehost and open Hosting, then Server Email.',
@@ -146,6 +189,10 @@ final class HostGuides
                 // Its hosting plans take mail in through a filter of its own
                 'mail'     => ['jellyfish.systems'],
                 'server'   => '',
+                'outgoing' => '',
+                'zone_ns'  => [],
+                'hourly'        => 0,
+                'hourly_raised' => 0,
                 'steps'    => [
                     [
                         'text' => 'Sign in to Namecheap and open cPanel for the hosting plan.',
@@ -158,7 +205,7 @@ final class HostGuides
                 ],
                 'link'     => [
                     'label' => 'Namecheap\'s own steps',
-                    'url'   => 'https://www.namecheap.com/support/knowledgebase/article.aspx/110/31/how-to-create-email-account-in-cpanel',
+                    'url'   => 'https://www.namecheap.com/support/knowledgebase/article.aspx/110/31/how-to-create-an-email-account-in-cpanel/',
                 ],
             ],
             self::HOSTINGER => [
@@ -166,6 +213,10 @@ final class HostGuides
                 'machines' => [],
                 'mail'     => ['hostinger.com'],
                 'server'   => 'smtp.hostinger.com',
+                'outgoing' => '',
+                'zone_ns'  => [],
+                'hourly'        => 0,
+                'hourly_raised' => 0,
                 'steps'    => [
                     [
                         'text' => 'Sign in to hPanel and open Emails.',
@@ -178,7 +229,7 @@ final class HostGuides
                 ],
                 'link'     => [
                     'label' => 'Hostinger\'s own steps',
-                    'url'   => 'https://www.hostinger.com/tutorials/how-to-use-hostinger-email',
+                    'url'   => 'https://www.hostinger.com/support/1583217-how-to-create-and-manage-mailboxes-for-hostinger-email/',
                 ],
             ],
             self::SITEGROUND => [
@@ -187,6 +238,10 @@ final class HostGuides
                 // Its sites take mail in through a filter of its own
                 'mail'     => ['mailspamprotection.com'],
                 'server'   => '',
+                'outgoing' => '',
+                'zone_ns'  => [],
+                'hourly'        => 0,
+                'hourly_raised' => 0,
                 'steps'    => [
                     [
                         'text' => 'Sign in to SiteGround, open Websites, then Site Tools for the site.',

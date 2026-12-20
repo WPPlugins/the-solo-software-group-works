@@ -7,9 +7,12 @@ namespace TSSG\Works\Crm\Controllers\Admin\Sidebar;
 defined('ABSPATH') || exit;
 
 use TSSG\Works\Bootstrap\Access;
+use TSSG\Works\Components\MailCompose;
 use TSSG\Works\Controllers\Admin\Abstract\AbstractEditController;
 use TSSG\Works\Controllers\Admin\ProOverviewController;
 use TSSG\Works\Data\Currencies;
+use TSSG\Works\Handlers\SendHandler;
+use TSSG\Works\Service\MmsService;
 use TSSG\Works\Service\NotificationService;
 use TSSG\Works\Service\RelatedRecordsService;
 use TSSG\Works\Settings\Settings;
@@ -22,15 +25,21 @@ use TSSG\Works\Controllers\Admin\Sidebar\AbstractSidebarController;
 /**
  * Sidebar data for client edit pages.
  *
- * The Send Notifier dropdown offers custom notifiers only.
- * System templates are trigger-driven (welcome, meetings) or
- * token flows (verification, opt-ins) that mint their links
- * through their own services -- the generic ad-hoc send cannot
- * mint tokens, so those live on the field pills instead.
+ * The Actions lead with Send Email and Send Text (core's MAIL.md,
+ * decision 209): Send Email opens on Write a new email, for a person
+ * who has a mailbox to send as, and lists the email notifiers; Send
+ * Text lists the text notifiers, and stands only where the license
+ * covers texting. Each offers custom notifiers only. System templates
+ * are trigger-driven (welcome, meetings) or token flows
+ * (verification, opt-ins) that mint their links through their own
+ * services -- the generic ad-hoc send cannot mint tokens, so those
+ * live on the field pills instead.
  *
  * Custom notifiers are further filtered by a render check so
- * the dropdown only offers templates whose tags resolve for
- * this client.
+ * each menu only offers templates whose tags resolve for this
+ * client. What the client's address, phone and consent allow is
+ * the page's to say (client.js), since a save on the page changes
+ * it.
  *
  * Also pre-resolves shared edit-page data (currency picker
  * options, Create Proposal links, billing panel visibility,
@@ -56,11 +65,13 @@ class ClientSidebarController extends AbstractSidebarController
             ? CreditNote::countForClient((int) $this->model->id)
             : 0;
 
-        $notifiers = $this->loadNotifiers('system');
+        $notifiers = $this->notifiersByChannel('system');
 
         return [
-            'notifiers'              => $notifiers,
-            'notifierTiers'          => $this->notifierTiers($notifiers),
+            'emailNotifiers'         => $notifiers['email'],
+            'textNotifiers'          => $notifiers['text'],
+            'notifierTiers'          => $this->notifierTiers($notifiers['text']),
+            'sendMenus'              => $this->sendMenus(),
             'activity'               => $this->loadActivity(),
             'multiCurrencyEnabled'   => $multiCurrencyEnabled,
             'taxEnabled'             => $taxEnabled,
@@ -81,6 +92,36 @@ class ClientSidebarController extends AbstractSidebarController
                     (string) $this->model->title
                 )
                 : [],
+        ];
+    }
+
+    /**
+     * What the two send menus may hold for the person viewing.
+     *
+     * write    the record Write a new email names, where the person
+     *          has a mailbox to send as and the client is kept
+     * notifiers whether the person may send a notifier at all
+     * texting  whether Send Text stands: the license covers texting
+     * connected whether Twilio is connected, which a closed Send Text
+     *          says where it is not (the free build carries no
+     *          MmsService, and no Send Text)
+     * twilio   the Settings section that connects Twilio, for a Works
+     *          Admin; '' for anyone else, who is sent to one instead
+     *
+     * @return array{write: ?array{model: string, id: int}, notifiers: bool, texting: bool, connected: bool, twilio: string}
+     */
+    private function sendMenus(): array
+    {
+        $kept = (int) ($this->model->id ?? 0) > 0 && !$this->model->isDraft();
+
+        return [
+            'write'     => $kept && MailCompose::offered()
+                ? ['model' => get_class($this->model), 'id' => (int) $this->model->id]
+                : null,
+            'notifiers' => current_user_can(Access::capabilityForHandler(SendHandler::class)),
+            'texting'   => Access::available(Access::FEATURE_SMS),
+            'connected' => class_exists(MmsService::class) && MmsService::isConfigured(),
+            'twilio'    => current_user_can(Access::CAP_ADMIN) ? Settings::sectionUrl('integrations', 'tssg-twilio-section') : '',
         ];
     }
 

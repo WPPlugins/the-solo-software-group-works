@@ -166,8 +166,9 @@ final class ExpenseService
     /**
      * The expense an inbox item becomes, once: the one it already
      * stands behind while that stands, else a new row from the
-     * reading. The sender's vendor by alias or name, else the name as
-     * typed; the date read, else the day it arrived, never before the
+     * reading. The vendor the reading names, by alias or name, else the
+     * vendor whose own address sent it, else the name as typed; the
+     * date read, else the day it arrived, never before the
      * first open day; a team member's receipt paid by them, anyone
      * else's by the business from the actor's last account or the one
      * paying account the chart has; the lines

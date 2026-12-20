@@ -19,8 +19,8 @@
 
     <p class="tssg-page-description">
         Configure the content sent when this notifier
-        triggers. Use <code>{fields}</code> to insert
-        dynamic data that gets replaced at send time.
+        triggers. Insert field puts in a detail such as a name or
+        a total, filled in when the email is sent.
     </p>
 
     {{-- The writing half of the spam guide it replaced; the sending
@@ -62,87 +62,31 @@
         placeholder="e.g. Your invoice {invoice_number} is ready"
     />
 
-    {{-- Body HTML with tabbed editor --}}
-    <div class="tssg-message-editor-wrap"
-         data-category="{{ $model->category ?? '' }}">
-        <div class="tssg-editor-header">
-            <label class="field-label">
-                <strong>Body</strong>
-            </label>
-
-            <div class="tssg-editor-tabs">
-                <button type="button"
-                        class="tssg-editor-tab is-active"
-                        data-tab="raw">
-                    Raw HTML
-                </button>
-                <button type="button"
-                        class="tssg-editor-tab"
-                        data-tab="preview">
-                    Preview
-                </button>
-            </div>
-        </div>
-
-        {{-- Raw tab --}}
-        <div class="tssg-editor-pane is-active"
-             data-pane="raw">
-
-            <div class="tssg-editor-toolbar">
-                <x-tssg.merge-tag-picker
-                    :tags="$mergeTags"
-                    target="body_html"
-                />
-            </div>
-
-            <x-tssg.textarea
-                :model="$model"
-                name="body_html"
-                label=""
-                placeholder="Write your email body here.
-Use {tags} for dynamic content."
-                :rows="12"
-            >
-                <x-slot:after>
-                    <div class="tssg-footer-toggle">
-                        @if($footerLocked)
-                            <div class="field">
-                                <label><strong>Include email footer</strong></label>
-                                <span class="field-value-display">Always on</span>
-                                <span class="field-hint">{{ $footerHint }}</span>
-                            </div>
-                        @else
-                            <x-tssg.checkbox
-                                :model="$model"
-                                name="include_footer"
-                                label="Include email footer"
-                                :hint="$footerHint"
-                            />
-                        @endif
+    {{-- Body: the email editor (Write, HTML, Preview) --}}
+    <x-tssg.email-editor
+        :model="$model"
+        :tags="$mergeTags"
+        :category="(string) ($model->category ?? '')"
+    >
+        <x-slot:after>
+            <div class="tssg-footer-toggle">
+                @if($footerLocked)
+                    <div class="field">
+                        <label><strong>Include email footer</strong></label>
+                        <span class="field-value-display">Always on</span>
+                        <span class="field-hint">{{ $footerHint }}</span>
                     </div>
-                </x-slot:after>
-            </x-tssg.textarea>
-
-            {{-- Tag context warning (populated by merge-tag-insert.js) --}}
-            <div class="tssg-tag-context-warn"
-                 id="tssg-tag-context-warn"
-                 hidden>
+                @else
+                    <x-tssg.checkbox
+                        :model="$model"
+                        name="include_footer"
+                        label="Include email footer"
+                        :hint="$footerHint"
+                    />
+                @endif
             </div>
-        </div>
-
-        {{-- Preview tab --}}
-        <div class="tssg-editor-pane"
-             data-pane="preview"
-             hidden>
-
-            <div class="tssg-email-preview"
-                 id="tssg-email-preview">
-                <p class="tssg-preview-empty">
-                    No content to preview yet.
-                </p>
-            </div>
-        </div>
-    </div>
+        </x-slot:after>
+    </x-tssg.email-editor>
 
     @include('admin.modules.messaging.partials.merge-tag-overlays')
 

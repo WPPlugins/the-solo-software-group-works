@@ -42,6 +42,14 @@ class Icon extends Component
         'report', 'report-trend', 'report-balance', 'report-flow',
         'report-aging', 'report-list', 'report-tag', 'report-pie',
         'report-package', 'report-target', 'report-form',
+        // Mail's own (MAIL.md, Part 10): its action bar, the sender
+        // card, its toolbar and its files
+        'reply', 'reply-all', 'forward', 'done', 'clock', 'assign',
+        'spam', 'more', 'mail', 'inbox', 'trash', 'unread', 'folder',
+        'clip', 'warning', 'phone', 'mobile', 'team', 'address-book', 'chevron',
+        'search', 'close', 'edit', 'link',
+        // The picker's Filters (MAIL.md, decision 185)
+        'filter',
     ];
 
     public string $name;

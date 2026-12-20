@@ -68,6 +68,7 @@ final class ContactTable extends AbstractTable
             PRIMARY KEY (id),
             INDEX idx_client_id          (client_id),
             INDEX idx_primary            (client_id, is_primary),
+            INDEX idx_email              (email),
             INDEX idx_email_verify_token (email_verify_token),
             INDEX idx_sms_optin_token    (sms_optin_token),
             INDEX idx_sms_consent_tier   (sms_consent_tier),

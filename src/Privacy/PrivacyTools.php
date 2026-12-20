@@ -10,6 +10,7 @@ use TSSG\Works\AI\AIService;
 use TSSG\Works\Apps\Apps;
 use TSSG\Works\Bootstrap\Edition;
 use TSSG\Works\Privacy\Sources\ConsentRecords;
+use TSSG\Works\Privacy\Sources\MailRecords;
 use TSSG\Works\Privacy\Sources\MessageRecords;
 
 /**
@@ -31,6 +32,7 @@ final class PrivacyTools
     private const SOURCES = [
         ConsentRecords::class,
         MessageRecords::class,
+        MailRecords::class,
     ];
 
     public static function register(): void

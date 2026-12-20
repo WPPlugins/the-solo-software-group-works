@@ -170,7 +170,7 @@ final class MeetingViewController extends AbstractPublicController
      * publicUrl() so the link carries the permalinks' trailing slash
      * and answers without a canonical redirect.
      */
-    private static function icsUrl(Meeting $meeting): string
+    public static function icsUrl(Meeting $meeting): string
     {
         return add_query_arg('ics', '1', self::publicUrl((string) $meeting->public_token));
     }
@@ -241,7 +241,7 @@ final class MeetingViewController extends AbstractPublicController
             NotificationService::dispatch(
                 slug:      'meeting-booked',
                 recipient: $client,
-                objects:   ['client' => $client],
+                objects:   ['client' => $client, 'meeting' => $meeting],
                 extraCtx:  [
                     'meeting_title'    => $meeting->title ?? 'Meeting',
                     'meeting_date'     => $meeting->formattedDate(),

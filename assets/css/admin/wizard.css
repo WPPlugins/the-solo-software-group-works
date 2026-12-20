@@ -188,6 +188,13 @@
         mask-image: none;
     }
 
+    /* A count four columns would leave one step alone on a row (five,
+       nine) takes five: Mail setup's five steps stand on one line, and
+       the install wizard's nine as five and four. */
+    .tssg-wizard-progress:has(> .tssg-wizard-progress-item:nth-child(4n+1):last-child) {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+
     .tssg-wizard-progress-chip {
         width: 100%;
     }

@@ -41,10 +41,10 @@
             </div>
         </div>
 
-        <div class="tssg-modal-footer">
-            <button type="button" class="tssg-modal-btn tssg-modal-btn-ghost" id="tssg-vendor-archive-cancel">Cancel</button>
-            <button type="button" class="tssg-modal-btn tssg-modal-btn-danger" id="tssg-vendor-archive-submit">Archive</button>
-        </div>
+        <x-tssg.modal-footer>
+            <x-tssg.modal-button id="tssg-vendor-archive-cancel">Cancel</x-tssg.modal-button>
+            <x-tssg.modal-button tone="danger" id="tssg-vendor-archive-submit">Archive</x-tssg.modal-button>
+        </x-tssg.modal-footer>
 
     </div>
 </div>

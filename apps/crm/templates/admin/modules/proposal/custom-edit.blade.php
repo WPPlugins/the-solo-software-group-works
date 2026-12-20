@@ -28,6 +28,7 @@
         @include('admin.modules.proposal.sections.sidebar.proposal-info')
     </div>
     @include('admin.modules.proposal.sections.sidebar.proposal-actions')
+    <x-tssg.record-conversation :record="$model" />
     <div class="tssg-refresh-region" id="tssg-region-invoices">
         @include('admin.modules.proposal.sections.sidebar.proposal-invoices')
     </div>

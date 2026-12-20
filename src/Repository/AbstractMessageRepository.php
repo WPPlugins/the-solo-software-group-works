@@ -81,6 +81,27 @@ abstract class AbstractMessageRepository extends AbstractRepository
         return $rows[0] ?? null;
     }
 
+    /**
+     * The active, non-draft notifiers of one category and channel, by
+     * title: the saved replies the email modal's Insert lists
+     * (Mail\SavedReplies).
+     *
+     * @return AbstractMessage[]
+     */
+    public function activeOfCategory(string $category, string $type, int $limit): array
+    {
+        return $this->execute(
+            $this->query()
+                ->excludeDeleted()
+                ->excludeDrafts()
+                ->filter('category', $category)
+                ->filter('type', $type)
+                ->filter('active', 1)
+                ->sortBy('title', 'ASC')
+                ->limit($limit)
+        );
+    }
+
     // -- System template queries
 
     /**

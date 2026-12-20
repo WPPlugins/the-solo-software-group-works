@@ -5,8 +5,13 @@
     Shared meeting modal. Two modes, switched by meeting.js.
 
     SCHEDULE (new request, or counter after Reschedule):
-      Editable Subject/Date/Time/Duration/Location/Details.
+      Editable Subject/Date/Time/Duration/Location/Details, then the
+      one switch, The client already agreed.
       Footer: one wide Send Request (or Send New Time on a counter).
+      With the switch on it reads Confirm Meeting: the meeting is
+      saved as accepted and the client is sent the confirmation with
+      its calendar link, in place of a request (core's MAIL.md,
+      Part 26).
 
     RESPOND (client proposed an alternative, status = rescheduled):
       Opens on a read-only card of the client's proposed time, mirroring
@@ -68,6 +73,11 @@
             <input type="hidden" id="tssg-meeting-client-id" value="">
             <input type="hidden" id="tssg-meeting-job-id" value="">
             <input type="hidden" id="tssg-meeting-id" value="">
+
+            {{-- What the assistant read, where its Book the meeting
+                 opened the box (core's MAIL.md, decisions 164 and 170):
+                 the line to check the time against before sending. --}}
+            <p class="tssg-meeting-note" id="tssg-meeting-note" role="note" style="display:none;"></p>
 
             {{-- Client's proposed time: read-only card + actions.
                  Respond mode only. Starts hidden via JS initial state. --}}
@@ -174,6 +184,19 @@
                               placeholder="Additional details for the client"></textarea>
                 </div>
 
+                {{-- The client already agreed. Kept out of
+                     .tssg-meeting-field, whose input rule would draw
+                     the switch as a text box. Its hidden 0 is unused:
+                     meeting.js posts the checkbox itself. --}}
+                <div class="tssg-meeting-agreed">
+                    <x-tssg.toggle-switch
+                        name="agreed"
+                        label="The client already agreed"
+                        hint="The meeting is confirmed at once. The client gets the confirmation with its calendar link, not a request."
+                        input-attr="meeting-option"
+                        input-id="tssg-meeting-agreed" />
+                </div>
+
             </div>
 
             {{-- Feedback --}}
@@ -186,13 +209,9 @@
         {{-- Footer: one action, centered. The header X dismisses the
              modal, so no Cancel button here. Hidden in the respond
              review sub-mode (Accept/Reschedule live in the card). --}}
-        <div class="tssg-modal-footer" id="tssg-meeting-footer">
-            <button type="button"
-                    class="tssg-modal-btn tssg-modal-btn-primary"
-                    id="tssg-meeting-send">
-                Send Request
-            </button>
-        </div>
+        <x-tssg.modal-footer id="tssg-meeting-footer">
+            <x-tssg.modal-button tone="primary" id="tssg-meeting-send">Send Request</x-tssg.modal-button>
+        </x-tssg.modal-footer>
 
     </div>
 </div>

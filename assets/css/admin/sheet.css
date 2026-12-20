@@ -1,0 +1,381 @@
+/* assets/css/admin/sheet.css */
+/* Copyright (c) 2026 The Solo Software Group */
+
+/*
+ * The sheet (x-tssg.sheet, sheet.js, COMPONENTS.md): a panel that
+ * slides up over a phone's page and stands as a card at a desk, with
+ * its scrim, its bar (the grip, the title, Close) and its body.
+ * TSSGModalSwipe shows and hides the root and adds .swipe-closing to
+ * the panel on a swipe. The tokens are admin.css's. What a page puts
+ * in a sheet is styled by that page.
+ */
+
+/* -- Root -- */
+
+.tssg-sheet {
+    position: fixed;
+    inset: 0;
+    z-index: 99991;
+}
+
+.tssg-sheet,
+.tssg-sheet__scrim,
+.tssg-sheet__panel,
+.tssg-sheet__bar,
+.tssg-sheet__grip,
+.tssg-sheet__title,
+.tssg-sheet__close,
+.tssg-sheet__close::before,
+.tssg-sheet__close::after,
+.tssg-sheet__body {
+    box-sizing: border-box;
+}
+
+.tssg-sheet__scrim {
+    position: absolute;
+    inset: 0;
+    background: var(--scrim);
+    animation: tssgSheetFade 0.2s ease-out;
+}
+
+/* -- Panel -- */
+
+.tssg-sheet__panel {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    max-height: 85vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding: 10px 18px calc(20px + env(safe-area-inset-bottom, 0px));
+    border-radius: 16px 16px 0 0;
+    background: var(--white);
+    box-shadow: var(--shadow-modal);
+    color: var(--text-primary);
+    animation: tssgSheetUp 0.25s ease-out;
+
+    /* What the panel scrolls into view stops clear of the sticky bar
+       and its close button. */
+    scroll-padding-top: 56px;
+}
+
+.tssg-sheet__panel.swipe-closing {
+    animation: tssgSheetDown 0.3s ease-in forwards;
+}
+
+/* The script moves focus onto the panel or the title when a sheet
+   opens with nothing of its own to focus: a place to read from, not
+   a control, so it draws no ring. */
+.tssg-sheet__panel:focus,
+.tssg-sheet__title:focus {
+    outline: none;
+}
+
+/* -- Bar -- */
+
+/* The grip and the close button stay at the top while the panel
+   scrolls. The bar spans the panel's padding, so it covers what
+   scrolls under it edge to edge, and sticks past that padding to the
+   panel's very top (sticky offsets count from inside the padding).
+   With no title the bar is a strip and the button hangs from it into
+   the body's first row, which a page that wants one opaque band makes
+   sticky right under the bar, as the calendar's kind row is. */
+.tssg-sheet__bar {
+    position: sticky;
+    top: -10px;
+    z-index: 2;
+    height: 20px;
+    margin: -10px -18px 0;
+    padding-top: 10px;
+    background: var(--white);
+}
+
+.tssg-sheet__grip {
+    display: block;
+    width: 38px;
+    height: 4px;
+    margin: 0 auto 6px;
+    border-radius: var(--radius-pill);
+    background: var(--smoke);
+}
+
+.tssg-sheet__close {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--white);
+    font-size: 0;
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+
+/* A drawn cross, so the button needs no icon font. */
+.tssg-sheet__close::before,
+.tssg-sheet__close::after {
+    content: "";
+    position: absolute;
+    width: 16px;
+    height: 1.5px;
+    background: currentColor;
+    transform: rotate(45deg);
+}
+
+.tssg-sheet__close::after {
+    transform: rotate(-45deg);
+}
+
+.tssg-sheet__close:hover {
+    background: var(--fog);
+    color: var(--navy);
+}
+
+.tssg-sheet__close:focus-visible {
+    outline: 2px solid var(--navy-mid);
+    outline-offset: -2px;
+}
+
+/* -- Title -- */
+
+/* A titled bar is as tall as its title: the grip, then the title
+   beside the close button, whose corner the title keeps clear, and a
+   rule under both where the body scrolls away. */
+.tssg-sheet--titled .tssg-sheet__bar {
+    height: auto;
+    min-height: 56px;
+    padding: 10px 18px 6px;
+    border-bottom: 1px solid var(--smoke);
+}
+
+.tssg-sheet__title {
+    margin: 0;
+    padding: 6px 44px 6px 0;
+    font-family: var(--font-ui);
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+}
+
+.tssg-sheet--titled .tssg-sheet__body {
+    padding-top: 14px;
+}
+
+/* -- Body -- */
+
+/* The two lines a body fetched on demand shows in its place: while
+   it is on its way, and when it did not come. */
+.tssg-sheet__loading,
+.tssg-sheet__error {
+    margin: 28px 0;
+    font-size: 14px;
+    text-align: center;
+    color: var(--text-muted);
+}
+
+.tssg-sheet__error {
+    color: var(--error-text);
+}
+
+/* -- Keeper -- */
+
+/* The input that holds a phone's keyboard while a sheet's first field
+   is on its way (sheet.js): in the bar, too small to see, and at the
+   size iOS does not zoom in on. */
+.tssg-sheet .tssg-sheet__bar input.tssg-sheet__keeper {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    font-size: 16px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* -- Foot -- */
+
+/* An overlay's presses (x-tssg.modal-footer, COMPONENTS.md, The modal
+   footer) are the sheet's foot: the modal's band and buttons, held at
+   the bottom of the panel while the body scrolls and run across its
+   width, the panel's padding under them given to the band, so the
+   presses stand where a thumb is and clear of a phone's home bar. A
+   footer is the last thing in a sheet's body. */
+.tssg-sheet .tssg-modal-footer {
+    position: sticky;
+    bottom: calc(-20px - env(safe-area-inset-bottom, 0px));
+    z-index: 2;
+    margin: 18px -18px calc(-20px - env(safe-area-inset-bottom, 0px));
+    padding: 14px 18px calc(14px + env(safe-area-inset-bottom, 0px));
+}
+
+/* -- Motion -- */
+
+@keyframes tssgSheetFade {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+@keyframes tssgSheetUp {
+    from { transform: translateY(100%); }
+    to   { transform: translateY(0); }
+}
+
+@keyframes tssgSheetDown {
+    to { transform: translateY(100%); }
+}
+
+@keyframes tssgSheetPop {
+    from { opacity: 0; transform: translateY(-6px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes tssgSheetRise {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes tssgSheetFadeOut {
+    to { opacity: 0; }
+}
+
+/* -- Phone (782px and down) -- */
+
+/* A sheet's foot rests on a phone's keyboard (sheet.js, What a phone
+   shows; MAIL.md, decision 216). Where the keyboard resizes the layout
+   the layer ends at the keys and the panel stands at its foot as it
+   always did, filling a view too short for its 85vh. Where it does
+   not, sheet.js keeps how much of the layer is out of view, above and
+   under, in two properties, and the panel stands between them. The
+   scrim runs past the layer, and the sheet's own colour is painted
+   under the panel, the foot's band where it has one: a phone that
+   shows more than it says it does shows more of the sheet, never the
+   page behind it. */
+@media (max-width: 782px) {
+    .tssg-sheet__scrim {
+        inset: -200px 0;
+    }
+
+    .tssg-sheet__panel {
+        bottom: var(--tssg-sheet-under, 0px);
+        max-height: min(calc(100% - var(--tssg-sheet-over, 0px) - var(--tssg-sheet-under, 0px)), max(85vh, 420px));
+    }
+
+    .tssg-sheet::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: calc(100% - var(--tssg-sheet-under, 0px));
+        height: calc(var(--tssg-sheet-under, 0px) + 200px);
+        background: var(--white);
+    }
+
+    .tssg-sheet:has(.tssg-modal-footer)::after {
+        background: var(--fog);
+    }
+}
+
+/* -- Desk (783px and up) -- */
+
+@media (min-width: 783px) {
+
+    /* A popover card at the right, under the page's header. */
+
+    .tssg-sheet__scrim {
+        background: rgba(8, 14, 28, 0.18);
+    }
+
+    .tssg-sheet__panel {
+        top: 128px;
+        right: 24px;
+        bottom: auto;
+        left: auto;
+        width: 400px;
+        max-height: calc(100vh - 152px);
+        padding: 18px 22px 22px;
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-lg);
+        animation: tssgSheetPop 0.18s ease-out;
+    }
+
+    .tssg-sheet__panel.swipe-closing {
+        animation: tssgSheetFadeOut 0.2s ease-in forwards;
+    }
+
+    .tssg-sheet__bar {
+        top: -18px;
+        height: 18px;
+        margin: -18px -22px 0;
+        padding-top: 0;
+    }
+
+    .tssg-sheet__grip {
+        display: none;
+    }
+
+    .tssg-sheet__close {
+        top: 10px;
+        right: 10px;
+    }
+
+    .tssg-sheet--titled .tssg-sheet__bar {
+        height: auto;
+        min-height: 64px;
+        padding: 14px 22px 8px;
+    }
+
+    .tssg-sheet .tssg-modal-footer {
+        bottom: -22px;
+        margin: 18px -22px -22px;
+        padding: 14px 22px;
+    }
+
+    /* Docked: the same card at the foot of the page on the right,
+       where the assistant's sheet stands on the left. The root
+       shrinks to the card and the scrim is gone, so the page behind
+       is in reach around it. */
+
+    .tssg-sheet--dock {
+        inset: auto 16px 16px auto;
+        width: min(560px, calc(100vw - 32px));
+    }
+
+    .tssg-sheet--dock .tssg-sheet__scrim {
+        display: none;
+    }
+
+    .tssg-sheet--dock .tssg-sheet__panel {
+        position: relative;
+        top: auto;
+        right: auto;
+        width: auto;
+        max-height: 78vh;
+        box-shadow: var(--shadow-modal);
+        animation: tssgSheetRise 0.2s ease-out;
+    }
+}
+
+/* -- Reduced motion -- */
+
+@media (prefers-reduced-motion: reduce) {
+    .tssg-sheet__scrim,
+    .tssg-sheet__panel {
+        animation: none !important;
+    }
+}

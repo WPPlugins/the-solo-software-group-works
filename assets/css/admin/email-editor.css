@@ -1,0 +1,491 @@
+/* assets/css/admin/email-editor.css */
+/* Copyright (c) 2026 The Solo Software Group */
+
+/*
+ * The email editor (x-tssg.email-editor, email-editor.js).
+ *
+ * The Write view draws an email's blocks close to how they are
+ * sent, with this file's rules and never the email's own: nothing
+ * stored reaches the page as markup or as style. The sizes and
+ * spacing follow NotifierHtml and EmailService::wrapHtml(), so a
+ * paragraph, a button and a table sit as they will in the inbox.
+ *
+ * Written for a phone first. A block's tools and Insert are controls
+ * beside what they change, so they are tools, pills and a menu, not a
+ * row of buttons (COMPONENTS.md, A row of buttons).
+ */
+
+/* -- Frame -- */
+
+.tssg-email-editor [hidden] {
+    display: none;
+}
+
+.tssg-ee-toolbar {
+    flex-wrap: wrap;
+}
+
+.tssg-ee-tools {
+    display:     flex;
+    gap:         4px;
+    flex-shrink: 0;
+}
+
+.tssg-ee-toolbar .tssg-merge-tag-picker {
+    flex:      1 1 220px;
+    width:     auto;
+    min-width: 0;
+}
+
+/* -- Tools and pills -- */
+
+.tssg-ee-tool {
+    display:         inline-flex;
+    align-items:     center;
+    justify-content: center;
+    width:           36px;
+    height:          36px;
+    padding:         0;
+    border:          1.5px solid var(--smoke);
+    border-radius:   var(--radius);
+    background:      var(--white);
+    color:           var(--text-secondary);
+    cursor:          pointer;
+    transition:      background-color var(--t-base), color var(--t-base), border-color var(--t-base);
+}
+
+.tssg-ee-tool:hover,
+.tssg-ee-tool:focus-visible {
+    border-color: var(--control-border);
+    background:   var(--fog);
+    color:        var(--text-primary);
+}
+
+.tssg-ee-tool .dashicons {
+    width:     18px;
+    height:    18px;
+    font-size: 18px;
+}
+
+.tssg-ee-tool-danger:hover,
+.tssg-ee-tool-danger:focus-visible {
+    border-color: var(--error);
+    background:   var(--error-pale);
+    color:        var(--error-text);
+}
+
+.tssg-ee-pill {
+    padding:       7px 14px;
+    border:        1.5px solid var(--smoke);
+    border-radius: var(--radius-pill);
+    background:    var(--white);
+    font-size:     13px;
+    font-weight:   500;
+    line-height:   1.2;
+    color:         var(--text-primary);
+    cursor:        pointer;
+    transition:    background-color var(--t-base), border-color var(--t-base);
+}
+
+.tssg-ee-pill:hover,
+.tssg-ee-pill:focus-visible {
+    border-color: var(--control-border);
+    background:   var(--fog);
+}
+
+/* -- Insert: the toolbar's +, and the blocks it adds (MAIL.md,
+      decision 172). The menu is the mail page's menu list in the
+      editor's own sheet, which every page with an editor loads. -- */
+
+.tssg-ee-insert {
+    position: relative;
+    display:  flex;
+}
+
+.tssg-ee-tool[aria-expanded="true"] {
+    border-color: var(--navy-mid);
+    background:   var(--fog);
+    color:        var(--navy);
+}
+
+.tssg-ee-insert-menu {
+    position:      absolute;
+    top:           calc(100% + 4px);
+    left:          0;
+    z-index:       30;
+    box-sizing:    border-box;
+    min-width:     200px;
+    max-width:     calc(100vw - 32px);
+    max-height:    min(60vh, 420px);
+    overflow-y:    auto;
+    padding:       6px;
+    border:        var(--border-card);
+    border-radius: var(--radius-lg);
+    background:    var(--white);
+    box-shadow:    var(--shadow-lg);
+}
+
+.tssg-ee-insert-item {
+    display:       flex;
+    align-items:   center;
+    gap:           10px;
+    width:         100%;
+    min-height:    42px;
+    padding:       8px 12px;
+    border:        0;
+    border-radius: var(--radius);
+    background:    none;
+    color:         var(--text-primary);
+    font:          inherit;
+    font-size:     14px;
+    text-align:    left;
+    cursor:        pointer;
+}
+
+.tssg-ee-insert-item .dashicons {
+    flex:      0 0 auto;
+    width:     18px;
+    height:    18px;
+    font-size: 18px;
+    color:     var(--text-muted);
+}
+
+.tssg-ee-insert-item:hover,
+.tssg-ee-insert-item:focus-visible {
+    background: var(--fog);
+    outline:    none;
+}
+
+/* -- The link bar and a block's own fields -- */
+
+.tssg-ee-linkbar,
+.tssg-ee-fields {
+    margin-top:    8px;
+    padding:       12px;
+    border:        1.5px solid var(--smoke);
+    border-radius: var(--radius);
+    background:    var(--fog);
+}
+
+.tssg-ee-linkbar {
+    margin: 0 0 8px;
+}
+
+.tssg-ee-field {
+    display:        flex;
+    flex-direction: column;
+    gap:            4px;
+    margin:         0 0 10px;
+}
+
+.tssg-ee-field:last-child {
+    margin-bottom: 0;
+}
+
+.tssg-ee-field-label {
+    font-size:   12px;
+    font-weight: 600;
+    color:       var(--text-secondary);
+}
+
+.tssg-ee-field-note {
+    font-size: 12px;
+    color:     var(--text-muted);
+}
+
+.tssg-ee-input {
+    width:         100%;
+    max-width:     100%;
+    min-height:    40px;
+    padding:       8px 10px;
+    border:        var(--border-input);
+    border-radius: var(--radius);
+    background:    var(--white);
+    font-size:     14px;
+    color:         var(--text-primary);
+    box-sizing:    border-box;
+}
+
+.tssg-ee-input:focus {
+    border-color: var(--navy-mid);
+    box-shadow:   var(--shadow-focus);
+    outline:      none;
+}
+
+.tssg-ee-linkbar-actions {
+    display:   flex;
+    flex-wrap: wrap;
+    gap:       8px;
+}
+
+.tssg-ee-fields .tssg-ee-pill {
+    align-self: flex-start;
+}
+
+/* -- The canvas: the email as it is written -- */
+
+.tssg-ee-canvas {
+    padding:       12px;
+    border:        1.5px solid var(--smoke);
+    border-radius: var(--radius);
+    background:    var(--white);
+    font-family:   var(--font-ui);
+    font-size:     15px;
+    line-height:   1.6;
+    color:         var(--text-primary);
+}
+
+.tssg-ee-block {
+    position:      relative;
+    margin:        0 0 4px;
+    padding:       4px 6px;
+    border:        1.5px solid transparent;
+    border-radius: var(--radius);
+}
+
+.tssg-ee-block:hover {
+    border-color: var(--smoke);
+}
+
+.tssg-ee-block.is-active {
+    border-color: var(--navy-tint-2);
+    background:   var(--white);
+}
+
+/* A block's tools show once the block is the one being changed */
+.tssg-ee-block-tools {
+    display:         none;
+    flex-wrap:       wrap;
+    justify-content: flex-end;
+    gap:             4px;
+    margin-top:      6px;
+}
+
+.tssg-ee-block.is-active .tssg-ee-block-tools {
+    display: flex;
+}
+
+.tssg-ee-fields {
+    display: none;
+}
+
+.tssg-ee-block.is-active .tssg-ee-fields {
+    display: block;
+}
+
+.tssg-ee-slot {
+    min-height:    1.6em;
+    outline:       none;
+    overflow-wrap: anywhere;
+}
+
+.tssg-ee-slot:empty::before {
+    content:        attr(data-placeholder);
+    color:          var(--text-faint);
+    pointer-events: none;
+}
+
+.tssg-ee-slot a {
+    color:           var(--navy-mid);
+    text-decoration: underline;
+    cursor:          text;
+}
+
+.tssg-ee-words {
+    margin: 6px 0;
+}
+
+.tssg-ee-words.is-note {
+    font-size: 13px;
+    color:     var(--text-secondary);
+}
+
+.tssg-ee-heading {
+    margin:      10px 0 4px;
+    font-size:   20px;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.tssg-ee-panel {
+    margin:        8px 0;
+    padding:       14px 18px;
+    border-left:   4px solid var(--smoke);
+    border-radius: var(--radius-sm);
+    background:    var(--fog);
+    font-size:     14px;
+}
+
+.tssg-ee-panel.is-quote {
+    border-left-color: var(--teal-light);
+    background:        var(--teal-pale);
+    font-size:         15px;
+    font-style:        italic;
+}
+
+.tssg-ee-button-row {
+    margin:     12px 0 4px;
+    text-align: center;
+}
+
+.tssg-ee-button {
+    display:       inline-block;
+    min-width:     60px;
+    max-width:     100%;
+    padding:       12px 24px;
+    border:        1.5px solid var(--control-border);
+    border-radius: var(--radius);
+    background:    var(--white);
+    font-family:   Arial, sans-serif;
+    font-size:     15px;
+    font-weight:   600;
+    color:         var(--text-primary);
+    box-sizing:    border-box;
+}
+
+.tssg-ee-meta {
+    margin:        4px 0;
+    font-size:     12px;
+    line-height:   1.4;
+    color:         var(--text-muted);
+    text-align:    center;
+    overflow-wrap: anywhere;
+}
+
+.tssg-ee-block.is-html .tssg-ee-meta {
+    text-align: left;
+}
+
+.tssg-ee-picture {
+    margin:     8px 0;
+    text-align: center;
+}
+
+.tssg-ee-picture img {
+    max-width: 100%;
+    height:    auto;
+}
+
+.tssg-ee-picture.is-empty {
+    padding:       28px 12px;
+    border:        1.5px dashed var(--control-border);
+    border-radius: var(--radius);
+    font-size:     13px;
+    color:         var(--text-muted);
+    overflow-wrap: anywhere;
+}
+
+.tssg-ee-table {
+    width:           100%;
+    max-width:       420px;
+    margin:          8px 0;
+    border-collapse: collapse;
+    font-size:       14px;
+}
+
+.tssg-ee-table tr:nth-child(odd) {
+    background: var(--fog);
+}
+
+.tssg-ee-table td {
+    padding:        10px;
+    vertical-align: top;
+}
+
+.tssg-ee-table td:first-child {
+    font-weight: 600;
+    color:       var(--text-secondary);
+}
+
+.tssg-ee-table td:last-child:not(:first-child) {
+    text-align: right;
+}
+
+.tssg-ee-table td:focus {
+    box-shadow: inset 0 0 0 1.5px var(--navy-tint-2);
+}
+
+.tssg-ee-list {
+    margin:  8px 0;
+    padding: 0 0 0 24px;
+}
+
+.tssg-ee-list li {
+    margin: 0 0 2px;
+}
+
+.tssg-ee-rule {
+    margin:     16px 0;
+    border:     0;
+    border-top: 1px solid var(--smoke);
+}
+
+.tssg-ee-frame {
+    display:        block;
+    width:          100%;
+    min-height:     60px;
+    border:         0;
+    pointer-events: none;
+}
+
+.tssg-ee-block.is-html .tssg-ee-frame {
+    border:        1px dashed var(--smoke);
+    border-radius: var(--radius-sm);
+}
+
+/* -- The Write view's corner: a press of the page's own over the
+      canvas's bottom right (the email modal's AI Fix), with room kept
+      under the last line so the two never meet. -- */
+
+.tssg-ee-write {
+    position: relative;
+}
+
+.tssg-ee-write:has(> .tssg-ee-corner) .tssg-ee-canvas {
+    padding-bottom: 48px;
+}
+
+.tssg-ee-corner {
+    position: absolute;
+    right:    8px;
+    bottom:   8px;
+    display:  flex;
+    gap:      6px;
+}
+
+.tssg-ee-status {
+    margin:    8px 0 0;
+    font-size: 13px;
+    color:     var(--text-secondary);
+}
+
+/* -- Preview -- */
+
+.tssg-ee-preview-subject {
+    margin:        0 0 8px;
+    font-size:     14px;
+    color:         var(--text-primary);
+    overflow-wrap: anywhere;
+}
+
+.tssg-ee-preview-hint {
+    margin:    8px 0 0;
+    font-size: 12px;
+    color:     var(--text-muted);
+}
+
+/* -- Wider than a phone -- */
+
+@media (min-width: 783px) {
+    .tssg-ee-canvas {
+        padding: 20px;
+    }
+
+    .tssg-ee-block {
+        padding: 4px 10px;
+    }
+
+    .tssg-ee-field {
+        max-width: 460px;
+    }
+}

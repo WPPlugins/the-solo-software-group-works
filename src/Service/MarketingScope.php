@@ -100,6 +100,19 @@ final class MarketingScope
             : !empty($recipient->marketing_optin);
     }
 
+    /**
+     * Whether one record consented, by its own flag: for a record
+     * already chosen as the one an email lands with, as a promotional
+     * email written in Mail chooses it (Mail\Promotional). consented()
+     * asks a client for the record its marketing goes to, which for a
+     * company is its primary contact, where an email to the company's
+     * own address lands with the company.
+     */
+    public static function ownConsent(object $record): bool
+    {
+        return !empty($record->marketing_optin);
+    }
+
     public static function isMarketing(
         ?string $slug = null,
         ?string $sourceType = null

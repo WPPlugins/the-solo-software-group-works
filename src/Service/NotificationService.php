@@ -11,6 +11,9 @@ use TSSG\Works\Data\MergeTags;
 use TSSG\Works\Data\SampleContextProvider;
 use TSSG\Works\Data\SmsConsentTier;
 use TSSG\Works\Data\StockMessages;
+use TSSG\Works\Mail\Bounces;
+use TSSG\Works\Mail\Filing;
+use TSSG\Works\Model\AbstractModel;
 use TSSG\Works\Model\MessageLog;
 use TSSG\Works\Model\MessageQueue;
 use TSSG\Works\Repository\EmailMessageRepository;
@@ -66,6 +69,19 @@ use TSSG\Works\Utils\Log;
  *   forceChannels overrides trigger_active. Empty array means
  *   caller wants nothing sent.
  *
+ * A bounced address (MAIL.md, Part 8, Bounces):
+ *   An email to a record whose address is marked bounced is not
+ *   sent. An automatic one is logged as skipped; one a person
+ *   pressed (sendAdHoc, replay) is refused with the sentence that
+ *   says how the mark is cleared. Only a record is held: an owner
+ *   or team notice has no screen that shows the mark or clears it,
+ *   so it is always sent. A refusal at the moment of sending is
+ *   handed to Mail\Bounces, which marks the address where the
+ *   server said it is dead. The sentence of each email a request
+ *   held is kept until takeHeld() is asked for it, so whoever set
+ *   the send off, by a press, a save or a confirmed action of the
+ *   assistant's, is told beside the answer they get.
+ *
  * Failure signal:
  *   When dispatch() finds active channels and every send fails,
  *   tssg_notifier_failed is emitted so admins can be alerted to
@@ -75,6 +91,17 @@ use TSSG\Works\Utils\Log;
  */
 final class NotificationService
 {
+    /** How many held emails one answer names before it counts the rest. */
+    private const MOST_HELD = 3;
+
+    /**
+     * The sentence of each email this request held back from a
+     * bounced address, once each, until takeHeld() hands them over.
+     *
+     * @var array<string, true>
+     */
+    private static array $held = [];
+
     // ----------------------------------------------------------
     // Public dispatch surfaces
     // ----------------------------------------------------------
@@ -100,10 +127,12 @@ final class NotificationService
     /**
      * dispatch(), with each channel's own answer: whether it sent,
      * and whether a failure is final, which says trying that channel
-     * again cannot help (MAIL.md, Part 8). The queue worker asks
-     * here, since it is the one caller that tries a send again.
+     * again cannot help (MAIL.md, Part 8), or over_limit, which says
+     * the host turned the email away for the hour and nothing went
+     * (MAIL.md, Pacing). The queue worker asks here, since it is the
+     * one caller that tries a send again.
      *
-     * @return array<string, array{success: bool, final: bool, error: ?string}> by channel
+     * @return array<string, array{success: bool, final: bool, error: ?string, over_limit?: bool}> by channel
      */
     public static function dispatchEach(
         string $slug,
@@ -131,6 +160,11 @@ final class NotificationService
 
         $results  = [];
         $attempts = 0;
+
+        // A queued row a person changed the words of carries them
+        // (BulkMessageScheduler::withWords()); they are not a merge tag.
+        $words = is_array($extraCtx['words'] ?? null) ? $extraCtx['words'] : [];
+        unset($extraCtx['words']);
 
         foreach ($channels as $type) {
             if ($type === 'email' && !self::resolveEmail($recipient)) {
@@ -163,7 +197,7 @@ final class NotificationService
             // message lands as a failed MessageLog row instead
             // of a silent skip.
 
-            $template = self::resolveTemplate($slug, $type);
+            $template = self::wordsOver(self::resolveTemplate($slug, $type), $type, $words);
             if (!$template) {
                 Log::debug(
                     '[NotificationService] No template for '
@@ -201,7 +235,7 @@ final class NotificationService
                 logFields:     [
                     'message_id'   => $template['message_id'] ?? null,
                     'message_slug' => $slug,
-                ],
+                ] + self::aboutOf($objects),
                 smsTier:       self::tierForTemplate($template, $slug),
                 mediaUrl:      $type === 'mms'
                     ? MergeTags::mmsMediaUrl($objects)
@@ -209,7 +243,13 @@ final class NotificationService
             );
 
             $results[$type] = $result;
-            $attempts++;
+
+            // An email held back from a bounced address was never
+            // tried, and one the host's hour turned away goes again,
+            // so neither is a failed attempt to raise an alert on.
+            if (empty($result['skipped']) && empty($result['over_limit'])) {
+                $attempts++;
+            }
         }
 
         // Channels skipped at eligibility don't count as attempts;
@@ -236,9 +276,11 @@ final class NotificationService
      *
      * Loads the specific message variant by primary key, renders
      * against the supplied objects, runs a strict unresolved-tag
-     * pre-check, and sends. Used by the edit-page sidebar Send
-     * Notifier dropdown. Channel is whatever the message's own
-     * type column says.
+     * pre-check, and sends. Used by Send Notifier on a record (the
+     * send core.notifier, MAIL.md Part 25) and the assistant's
+     * send_notifier. Channel is whatever the message's own type
+     * column says. $edits carries the words a person changed for
+     * this one send (subject, body_html, body_text, files).
      *
      * @return array{
      *     success: bool,
@@ -250,7 +292,8 @@ final class NotificationService
         int    $messageId,
         object $recipient,
         array  $objects = [],
-        array  $extraCtx = []
+        array  $extraCtx = [],
+        array  $edits = []
     ): array {
         $model = self::loadMessageById($messageId);
         if (!$model) {
@@ -280,11 +323,33 @@ final class NotificationService
                 ['unresolved' => []]
             );
         }
+
+        $held = $type === 'email'
+            ? self::heldFor($recipient, (string) self::resolveEmail($recipient))
+            : null;
+        if ($held !== null) {
+            return self::failure($held, ['unresolved' => []]);
+        }
         // MMS opt-in pre-flight runs inside MmsService::send via
         // the $client param so the canonical refusal message
         // applies before any Twilio call.
 
-        $template = self::descriptorFromModel($model);
+        // A promotional notifier's email is held to the marketing
+        // opt-out, as a campaign is (MAIL.md, Part 25).
+        if ($type === 'email' && !empty($model->is_promotional) && !MarketingScope::consented($recipient)) {
+            return self::failure(
+                'This client opted out of marketing email.',
+                ['unresolved' => []]
+            );
+        }
+
+        // A send's edits (subject, body_html, body_text, files) stand
+        // in for the notifier's own words for this one send. The
+        // notifier itself is not changed.
+        $template = array_replace(
+            self::descriptorFromModel($model),
+            array_intersect_key($edits, array_flip(['subject', 'body_html', 'body_text', 'files']))
+        );
 
         $context  = array_merge(
             MergeTags::buildContext($objects, $type),
@@ -327,7 +392,7 @@ final class NotificationService
             recipient:     $recipient,
             logFields:     [
                 'message_id' => $model->id,
-            ],
+            ] + self::aboutOf($objects),
             smsTier:       self::tierForTemplate(
                 $template,
                 (string) ($model->slug ?? '')
@@ -387,6 +452,40 @@ final class NotificationService
             (bool) ($rendered['include_footer'] ?? true),
             ['message_id' => $model->id]
         );
+    }
+
+    /**
+     * An email notifier as it will arrive, for the email editor's
+     * Preview: rendered over the sample values a test send uses,
+     * with the footer and the wrapper a send gives it. Null for a
+     * template that is not there or is not an email.
+     *
+     * @return array{subject: string, html: string}|null
+     */
+    public static function preview(int $messageId): ?array
+    {
+        $model = self::loadMessageById($messageId);
+
+        if (!$model || (string) ($model->type ?? 'email') !== 'email') {
+            return null;
+        }
+
+        $rendered = self::renderTemplate(
+            self::descriptorFromModel($model),
+            'email',
+            SampleContextProvider::sampleContext('email')
+        );
+        $subject  = (string) ($rendered['subject'] ?? '');
+
+        return [
+            'subject' => $subject,
+            'html'    => EmailService::preview(
+                $subject,
+                (string) ($rendered['body'] ?? ''),
+                (bool) ($rendered['include_footer'] ?? true),
+                MarketingScope::isMarketing((string) ($model->slug ?? ''))
+            ),
+        ];
     }
 
     /**
@@ -489,6 +588,13 @@ final class NotificationService
             return self::failure('Log entry not found.');
         }
 
+        // An email written in Mail keeps its words on its own row and
+        // leaves by its mailbox (MAIL.md, Part 16), so its log row
+        // holds nothing to send: replayed, it went out empty
+        if ((string) ($log->source_type ?? '') === MessageLog::SOURCE_MAIL) {
+            return self::failure('An email written in Mail is sent again from Mail: open its conversation and forward it.');
+        }
+
         $type = (string) ($log->type ?? '');
         if ($type !== 'email' && $type !== 'mms') {
             return self::failure('Log entry has an unknown type.');
@@ -514,6 +620,11 @@ final class NotificationService
             );
         }
 
+        $held = $type === 'email' ? self::heldFor($resolved, $to) : null;
+        if ($held !== null) {
+            return self::failure($held);
+        }
+
         $result = self::sendRendered(
             type:          $type,
             to:            $to,
@@ -528,6 +639,8 @@ final class NotificationService
                 'recipient_phone' => $log->recipient_phone,
                 'recipient_model' => $log->recipient_model,
                 'recipient_id'    => $log->recipient_id,
+                'subject_model'   => $log->subject_model,
+                'subject_id'      => $log->subject_id,
             ],
             smsTier:       self::tierForSlug(
                 (string) ($log->message_slug ?? ''),
@@ -564,6 +677,9 @@ final class NotificationService
      *   sender_user_id   int     Override. Cron-fired sends use
      *                            this to fall back to a stored
      *                            owner id.
+     *   subject_model    string  The record the send is about, by
+     *   subject_id       int     class and id (MAIL.md, Part 11):
+     *                            what a reply to it is filed on.
      *
      * Defaults when a key is absent:
      *   recipient_email   resolved from $recipient or $to.
@@ -582,9 +698,10 @@ final class NotificationService
      * has no image attachment of its own (MergeTags::mmsMediaUrl).
      * Ignored for email, which renders its images inline.
      *
-     * @return array{success: bool, error: ?string, final: bool} final
+     * @return array{success: bool, error: ?string, final: bool, skipped?: bool} final
      *         says the send was refused for good, so trying it again
-     *         cannot help. Only an email is ever answered so.
+     *         cannot help. Only an email is ever answered so. skipped
+     *         says nothing was tried: the address is marked bounced.
      */
     public static function sendRendered(
         string  $type,
@@ -596,7 +713,8 @@ final class NotificationService
         ?object $recipient = null,
         array   $logFields = [],
         ?string $smsTier = null,
-        ?string $mediaUrl = null
+        ?string $mediaUrl = null,
+        bool    $marketing = false
     ): array {
         if ($type !== 'email' && $type !== 'mms') {
             return self::failure('Invalid channel type.', ['final' => false]);
@@ -614,11 +732,27 @@ final class NotificationService
             return self::failure('Text messaging is not set up on this site.', ['final' => false]);
         }
 
+        // A bounced address is not written to again until its mark
+        // is cleared. The row holds the email as it was rendered, so
+        // a resend after Try again sends what this one would have.
+        $held = $type === 'email' ? self::heldFor($recipient, $to) : null;
+        if ($held !== null) {
+            $skipped = 'Skipped. ' . $held;
+
+            self::$held[$held] = true;
+
+            self::writeLog($type, $to, $subject, $body, $recipient, ['success' => false, 'error' => $skipped], $logFields);
+
+            return ['success' => false, 'error' => $skipped, 'final' => true, 'skipped' => true];
+        }
+
         // Slug on the notifier path, source type on the queue's
         // literal rows. Both arrive in the log fields already, so
         // the classification happens here once rather than at
         // every caller.
-        $marketing = MarketingScope::isMarketing(
+        // A literal row says so itself where its source type cannot
+        // (Mail's bulk send, held to the opt-out as a campaign is).
+        $marketing = $marketing || MarketingScope::isMarketing(
             isset($logFields['message_slug'])
                 ? (string) $logFields['message_slug']
                 : null,
@@ -646,6 +780,19 @@ final class NotificationService
                 mediaUrl:     $mediaUrl
             );
 
+        // The host turned the email away for what the domain sent
+        // this hour, or has and its hour is not over (MAIL.md,
+        // Pacing). Nothing went, so the Messages log keeps nothing,
+        // and the queue puts its row back in line.
+        if (!empty($result['over_limit'])) {
+            return [
+                'success'    => false,
+                'error'      => $result['error'] ?? null,
+                'final'      => false,
+                'over_limit' => true,
+            ];
+        }
+
         self::writeLog(
             $type,
             $to,
@@ -655,6 +802,12 @@ final class NotificationService
             $result,
             $logFields
         );
+
+        // The server refused the address itself. Bounces says
+        // whether its answer means the address is dead.
+        if ($type === 'email' && !empty($result['bounced'])) {
+            Bounces::note($to, '', (string) ($result['error'] ?? ''));
+        }
 
         return [
             'success' => !empty($result['success']),
@@ -893,6 +1046,25 @@ final class NotificationService
     }
 
     /**
+     * A notifier's template with the words a person changed for one
+     * send laid over it, the channel's own keys only. Null stays null:
+     * changed words do not make a notifier that has no template.
+     *
+     * @param array<string, mixed> $words keyed by channel
+     */
+    private static function wordsOver(?array $template, string $type, array $words): ?array
+    {
+        $over = is_array($words[$type] ?? null) ? $words[$type] : [];
+        $keys = $type === 'email' ? ['subject', 'body_html'] : ['body_text'];
+
+        if ($template === null || $over === []) {
+            return $template;
+        }
+
+        return array_replace($template, array_map('strval', array_intersect_key($over, array_flip($keys))));
+    }
+
+    /**
      * Build a descriptor from a message model. Shared by the
      * slug-based and id-based template paths.
      */
@@ -1001,7 +1173,25 @@ final class NotificationService
         $log->mailbox_id    = $result['mailbox_id'] ?? null;
         $log->internet_id   = $result['internet_id'] ?? null;
 
+        // The record the send was about, which a reply is filed on
+        $log->subject_model = isset($logFields['subject_model']) && $logFields['subject_model'] !== '' ? (string) $logFields['subject_model'] : null;
+        $log->subject_id    = isset($logFields['subject_id']) && (int) $logFields['subject_id'] > 0 ? (int) $logFields['subject_id'] : null;
+
         $log->save();
+    }
+
+    /**
+     * The record a send is about, among the objects it is written
+     * with (Mail\Filing::recordAmong()), as the log's two columns.
+     *
+     * @param array<array-key, mixed> $objects
+     * @return array{subject_model?: string, subject_id?: int}
+     */
+    private static function aboutOf(array $objects): array
+    {
+        $record = Filing::recordAmong($objects);
+
+        return $record === null ? [] : ['subject_model' => get_class($record), 'subject_id' => (int) $record->id];
     }
 
     /**
@@ -1031,6 +1221,61 @@ final class NotificationService
     // Recipient helpers
     // ----------------------------------------------------------
 
+    /**
+     * The sentence that holds an email back from a record whose
+     * address is marked bounced, or null where it may go. A
+     * recipient that is no record, a team member or the owner, is
+     * never held.
+     */
+    private static function heldFor(?object $recipient, string $to): ?string
+    {
+        return $recipient instanceof AbstractModel ? Bounces::holding($to) : null;
+    }
+
+    /**
+     * The same sentence, for a send a person presses that does more
+     * than send: a document's Send stamps the document first, so it
+     * asks here before it changes anything and a refused send leaves
+     * the document as it was. Null where the email may go.
+     */
+    public static function bounceRefusal(?object $recipient): ?string
+    {
+        return $recipient !== null
+            ? self::heldFor($recipient, (string) self::resolveEmail($recipient))
+            : null;
+    }
+
+    /**
+     * The sentences of the emails this request held back from a
+     * bounced address and logged as skipped, each once, and the list
+     * starts again. The admin AJAX envelope and a confirmed action of
+     * the assistant's ask it after their work, so a send that was a
+     * side effect of something else, a welcome on a client's first
+     * save or a receipt on a payment, is not held without a word to
+     * the person who caused it. A send refused before it began
+     * (sendAdHoc, replay, bounceRefusal) is not in it: its caller
+     * has the sentence already. Past MOST_HELD addresses the rest are
+     * counted in one last sentence, since what is said has to fit a
+     * toast and the Messages log lists every one.
+     *
+     * @return list<string>
+     */
+    public static function takeHeld(): array
+    {
+        $held       = array_keys(self::$held);
+        self::$held = [];
+        $more       = count($held) - self::MOST_HELD;
+
+        if ($more > 0) {
+            $held   = array_slice($held, 0, self::MOST_HELD);
+            $held[] = $more === 1
+                ? 'One more email was held the same way.'
+                : $more . ' more emails were held the same way.';
+        }
+
+        return $held;
+    }
+
     public static function resolveEmail(object $recipient): ?string
     {
         if (method_exists($recipient, 'recipientEmail')) {
@@ -1048,7 +1293,7 @@ final class NotificationService
         return null;
     }
 
-    private static function resolvePhone(object $recipient): ?string
+    public static function resolvePhone(object $recipient): ?string
     {
         if (method_exists($recipient, 'recipientPhone')) {
             return $recipient->recipientPhone();
@@ -1107,26 +1352,56 @@ final class NotificationService
     // ----------------------------------------------------------
 
     /**
+     * The business's owner as a WordPress user id: the designated
+     * OWNER_USER_ID while that account may own, else 0. Only an
+     * admin is the owner (Access::mayOwn(), SECURITY.md SEC-144),
+     * so an owner since moved below the admin tier, or one saved
+     * before the rule, owns nothing until a Works Admin names
+     * another.
+     */
+    public static function ownerId(): int
+    {
+        $ownerId = Settings::int(SettingKeys::OWNER_USER_ID, 0);
+
+        return Access::mayOwn($ownerId) ? $ownerId : 0;
+    }
+
+    /**
      * The business's primary human as a WordPress user id.
      *
-     * Single cascade for every "notify the admin" surface:
-     * the designated OWNER_USER_ID when that user still
-     * exists, then the account matching the site admin_email,
-     * then user 1, then 0 when none of those resolve.
+     * Single cascade for every "notify the admin" surface, each
+     * step held to the admin tier (Access::mayOwn()): the owner,
+     * then the account matching the site admin_email, then user 1,
+     * then the first Works Admin or WordPress administrator, then
+     * 0 when none of those resolve. A notice meant for the
+     * business never reaches an account below that tier, a shop's
+     * customer among them.
      */
     public static function adminRecipientId(): int
     {
-        $ownerId = Settings::int(SettingKeys::OWNER_USER_ID, 0);
-        if ($ownerId > 0 && get_userdata($ownerId)) {
+        $ownerId = self::ownerId();
+        if ($ownerId > 0) {
             return $ownerId;
         }
 
         $adminUser = get_user_by('email', (string) get_option('admin_email'));
-        if ($adminUser instanceof \WP_User) {
+        if ($adminUser instanceof \WP_User && Access::mayOwn((int) $adminUser->ID)) {
             return (int) $adminUser->ID;
         }
 
-        return get_userdata(1) ? 1 : 0;
+        if (Access::mayOwn(1)) {
+            return 1;
+        }
+
+        $first = get_users([
+            'role__in' => ['administrator', Access::ROLE_ADMIN],
+            'fields'   => 'ID',
+            'orderby'  => 'ID',
+            'order'    => 'ASC',
+            'number'   => 1,
+        ]);
+
+        return $first ? (int) $first[0] : 0;
     }
 
     /**

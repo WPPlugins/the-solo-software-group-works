@@ -9,11 +9,13 @@ defined('ABSPATH') || exit;
 use TSSG\Works\Apps\Apps;
 use TSSG\Works\Bootstrap\Access;
 use TSSG\Works\Controllers\Admin\Abstract\AbstractListController;
+use TSSG\Works\Mail\HostCaps;
 use TSSG\Works\Mail\Mailboxes;
 use TSSG\Works\Model\ActivityLog;
 use TSSG\Works\Model\AIUsageLogEntry;
 use TSSG\Works\Model\ConsentRecord;
 use TSSG\Works\Model\InboundSmsLog;
+use TSSG\Works\Model\MailActivityLog;
 use TSSG\Works\Model\MessageLog;
 use TSSG\Works\Model\MessageQueue;
 use TSSG\Works\Controllers\Admin\AI\AIUsageLogViewController;
@@ -23,11 +25,11 @@ use TSSG\Works\Utils\Pagination\PaginatedResult;
 /**
  * Logs hub with tabbed navigation.
  *
- * Core's six tabs: Messages (outbound), Activity (omni-log),
- * Inbound (SMS), Consent (the ledger), Queue (upcoming sends), AI
- * (assistant turns); each installed app's logTabs() follow them.
- * Each tab switches to a different model with its own columns,
- * filters, and row template.
+ * Core's seven tabs: Messages (outbound), Activity (omni-log),
+ * Inbound texts (SMS), Consent (the ledger), Queue (upcoming sends),
+ * AI (assistant turns) and Mail (Mail's own activity); each installed
+ * app's logTabs() follow them. Each tab switches to a different model
+ * with its own columns, filters, and row template.
  *
  * The Consent tab is the evidence trail. Unlike every other tab
  * it is never aged out by a retention task, because a consent
@@ -54,6 +56,15 @@ use TSSG\Works\Utils\Pagination\PaginatedResult;
  *
  * Inbound and AI go with their licenses: a tab for a channel the
  * plan does not include would only ever be empty.
+ *
+ * The Mail tab is MailActivityLog, the scoped log of what was done to
+ * a mailbox, as Books' Ledger tab is its own scoped log (MAIL.md,
+ * Part 16). Its entries are in the Activity tab too, since that tab is
+ * every entry: the Mail tab is the narrowed view, not a second record.
+ * It is the paid edition's, which carries the team's mailboxes, so it
+ * goes where the build does not carry Mail's paid feature. Inbound is
+ * called Inbound texts, so nobody looks for email there: email that
+ * arrives is read in Mail, not in a log.
  */
 class LogsController extends AbstractListController
 {
@@ -92,20 +103,37 @@ class LogsController extends AbstractListController
     }
 
     /**
-     * The Queue tab's line while the hourly limit holds emails back,
-     * '' on every other tab and whenever nothing is held.
+     * The Queue tab's line while the hour holds emails back, and how to
+     * send more an hour (MAIL.md, Pacing); '' on every other tab and
+     * whenever nothing is held.
      */
     protected function afterDataLoaded(
         PaginatedResult $result,
         array $viewData
     ): array {
-        $held = $this->activeTabKey() === 'queue' ? Mailboxes::heldThisHour() : 0;
+        return ['queueHold' => $this->activeTabKey() === 'queue' ? self::holdLine(Mailboxes::heldThisHour()) : ''];
+    }
 
-        return ['queueHold' => match ($held) {
-            0       => '',
-            1       => 'The hourly limit is reached. 1 email is waiting and goes out as the hour allows.',
-            default => 'The hourly limit is reached. ' . number_format_i18n($held) . ' emails are waiting and go out as the hour allows.',
-        }];
+    /** @param array{emails: int, why: string} $held */
+    private static function holdLine(array $held): string
+    {
+        $emails = (int) $held['emails'];
+
+        if ($emails < 1) {
+            return '';
+        }
+
+        $waiting = $emails === 1
+            ? '1 email is waiting and goes out'
+            : number_format_i18n($emails) . ' emails are waiting and go out';
+
+        $line = match ($held['why']) {
+            'waiting' => 'Your host turned email away for sending too many this hour. ' . $waiting . ' once the hour has passed.',
+            'lists'   => 'A send to a list leaves a fifth of each hour to every other email. ' . $waiting . ' as the hour allows.',
+            default   => 'The hourly limit is reached. ' . $waiting . ' as the hour allows.',
+        };
+
+        return trim($line . ' ' . HostCaps::hint(Mailboxes::automatic(), true));
     }
 
     protected function tabs(): array
@@ -117,6 +145,9 @@ class LogsController extends AbstractListController
         }
         if (!Access::available(Access::FEATURE_AI) || !class_exists(AIUsageLogViewController::class)) {
             unset($tabs['ai']);
+        }
+        if (!Access::carries(Access::FEATURE_MAIL)) {
+            unset($tabs['mail']);
         }
 
         return $tabs;
@@ -175,13 +206,13 @@ class LogsController extends AbstractListController
             ],
 
             'inbound' => [
-                'label'             => 'Inbound',
+                'label'             => 'Inbound texts',
                 'modelClass'        => InboundSmsLog::class,
                 'editSlugPrefix'    => 'tssg-inbound-log-view',
                 'showDrafts'        => false,
                 'showTrash'         => false,
-                'emptyMessage'      => 'No inbound messages yet.',
-                'searchPlaceholder' => 'Search inbound...',
+                'emptyMessage'      => 'No texts received yet.',
+                'searchPlaceholder' => 'Search texts...',
                 'rowTemplate'       => 'admin.modules.messaging.inbound-log-rows',
                 'filters' => [
                     'search'       => 'search',
@@ -264,6 +295,33 @@ class LogsController extends AbstractListController
                     ['key' => 'status',       'label' => 'Status'],
                     ['key' => 'input_tokens', 'label' => 'Tokens'],
                     ['key' => 'error_code',   'label' => 'Error', 'sortable' => false],
+                ],
+            ],
+
+            'mail' => [
+                'label'             => 'Mail',
+                'modelClass'        => MailActivityLog::class,
+                'editSlugPrefix'    => 'tssg-activity-log-view',
+                'showDrafts'        => false,
+                'showTrash'         => false,
+                'emptyMessage'      => 'Nothing has been done to a mailbox yet.',
+                'searchPlaceholder' => 'Search mail activity...',
+                'rowTemplate'       => 'admin.partials.activity-log-rows',
+                'filters' => [
+                    'search' => 'search',
+                    'action' => 'log_action',
+                ],
+                'filterLabels'      => ['action' => 'Action'],
+                'columns' => [
+                    ['key' => 'description', 'label' => 'Event'],
+                    [
+                        'key'          => 'action',
+                        'label'        => 'Action',
+                        'render'       => 'badge',
+                        'badge_prefix' => 'action',
+                    ],
+                    ['key' => 'actor_type',  'label' => 'Actor'],
+                    ['key' => 'created_at',  'label' => 'Date', 'format' => 'datetime'],
                 ],
             ],
         ]);

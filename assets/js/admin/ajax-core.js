@@ -22,13 +22,29 @@
  *   ajaxUrl()                          resolved admin-ajax URL
  *   nonce(action)                      nonce from tssgNonces map
  *   message(res, fallback)             pull res.data.message or default
+ *   asksAgain(res)                     true when the answer asks for the
+ *                                      password again (Utils\Reauth)
+ *   underGuard(fn)                     run fn as TSSGReauth.guard()'s request
+ *   hexOf(text)                        the bytes of what was typed, as hex,
+ *                                      the way a secret travels
  *
  * post() opts:
  *   silentFail     bool   skip the auto-alert on failure
  *   errorTitle     string title for backend-error alert
  *   errorFallback  string fallback message when the response has none
  *
- * Requires: jQuery, TSSGModal (optional - falls back to window.alert)
+ * A successful answer that carries held_emails is said as a toast
+ * once the caller's handlers have run and no dialog is up
+ * (sayHeldEmails).
+ *
+ * A refusal that asks for the password again (its data carries
+ * reauth) raises no alert when the request was made under
+ * TSSGReauth.guard(), which answers it with the prompt and sends
+ * the request again. Made without the guard, it is a refusal like
+ * any other.
+ *
+ * Requires: jQuery, TSSGModal (optional - falls back to window.alert),
+ * TSSGToast (optional - a held email is then said by nothing here)
  */
 
 (function (window, $) {
@@ -39,6 +55,12 @@
     var TIMEOUT_TITLE   = 'Request Timed Out';
     var TIMEOUT_MSG     = 'The request took too long. Check your connection and try again.';
     var GENERIC_ERR_MSG = 'The server returned an error. Please try again.';
+
+    // How long the toast for a held email stays, two sentences that
+    // have to be read where a plain toast is a word or two, and how
+    // often it looks again while a dialog is up.
+    var HELD_TOAST_MS   = 12000;
+    var HELD_WAIT_MS    = 400;
 
     function ajaxUrl() {
         return (window.tssgHeaderData && window.tssgHeaderData.ajaxurl)
@@ -63,6 +85,57 @@
             return res.data;
         }
         return fallback || GENERIC_ERR_MSG;
+    }
+
+    /**
+     * True when a refusal is Utils\Reauth's: the request stands, and
+     * is to be sent again once the person has typed their password.
+     */
+    function asksAgain(res) {
+        return !!(res && res.success === false && res.data && res.data.reauth === true);
+    }
+
+    // How many guards are making their request this very moment. A
+    // post() made under one leaves Reauth's refusal to the guard.
+    var guards = 0;
+
+    /**
+     * Run fn, which makes TSSGReauth.guard()'s request, and answer
+     * what it returns.
+     */
+    function underGuard(fn) {
+        guards++;
+
+        try {
+            return fn();
+        } finally {
+            guards--;
+        }
+    }
+
+    /**
+     * The bytes of what was typed, as hex. Every read of a request
+     * is a sanitized one, and a secret has to arrive exactly as it
+     * was typed (Utils\TypedSecret turns it back).
+     */
+    function hexOf(text) {
+        var bytes = [];
+        var hex   = '';
+        var i;
+
+        if (window.TextEncoder) {
+            bytes = new window.TextEncoder().encode(String(text));
+        } else {
+            // The same bytes, where the browser has no encoder.
+            var escaped = window.unescape(window.encodeURIComponent(String(text)));
+            for (i = 0; i < escaped.length; i++) bytes.push(escaped.charCodeAt(i));
+        }
+
+        for (i = 0; i < bytes.length; i++) {
+            hex += (bytes[i] < 16 ? '0' : '') + bytes[i].toString(16);
+        }
+
+        return hex;
     }
 
     /**
@@ -123,10 +196,48 @@
         return window.navigator.sendBeacon(ajaxUrl(), form);
     }
 
+    /**
+     * An email the request's work would have sent to a bounced
+     * address was held back (held_emails, HandlesAjaxDispatch). The
+     * sentence says which address and how the mark is cleared, and
+     * it is said after the caller's own handlers so that it stands
+     * over whatever toast they raised: "Saved" is the lesser news.
+     *
+     * A toast sits under a dialog and its scrim, so while one is up
+     * this one waits: the payment dialog closes a moment after it
+     * answers, and an alert stays until it is read.
+     */
+    function sayHeldEmails(data) {
+        var held = data && data.held_emails;
+
+        if (!held || !held.length || !window.TSSGToast) return;
+
+        (function say() {
+            if (dialogUp()) {
+                window.setTimeout(say, HELD_WAIT_MS);
+                return;
+            }
+
+            window.TSSGToast.show({ message: held.join(' '), wrap: true, duration: HELD_TOAST_MS });
+        }());
+    }
+
+    // Every dialog is a .tssg-modal-overlay, hidden while it is
+    // closed, and a sheet marks the body (TSSGDom.lockBodyScroll).
+    function dialogUp() {
+        return $('.tssg-modal-overlay:visible').length > 0 || $('body').hasClass('tssg-body-locked');
+    }
+
     function post(action, payload, opts) {
         opts = opts || {};
 
-        var body = bodyFor(action, payload);
+        var body    = bodyFor(action, payload);
+        var guarded = guards > 0;
+
+        // Reauth's refusal is the guard's to answer, when there is one.
+        function quiet(res) {
+            return opts.silentFail || (guarded && asksAgain(res));
+        }
 
         var doneFns   = [];
         var failFns   = [];
@@ -143,19 +254,22 @@
                 if (res && res.success) {
                     run(doneFns, [res.data || {}, res]);
                 } else {
-                    if (!opts.silentFail) {
+                    if (!quiet(res)) {
                         backendErrorAlert(res, opts.errorFallback, opts.errorTitle);
                     }
                     run(failFns, [res, 'error']);
                 }
                 run(alwaysFns, [res]);
+
+                // Last, so a dialog any handler opened is already up.
+                if (res && res.success) sayHeldEmails(res.data);
             })
             .fail(function (jqXHR, textStatus) {
                 // A backend error (AjaxException) returns a non-200 status
                 // with the JSON envelope in responseJSON. A genuine network
                 // failure has no parsed body.
                 var res = jqXHR && jqXHR.responseJSON ? jqXHR.responseJSON : null;
-                if (!opts.silentFail) {
+                if (!quiet(res)) {
                     if (res) {
                         backendErrorAlert(res, opts.errorFallback, opts.errorTitle);
                     } else {
@@ -337,6 +451,9 @@
         ajaxUrl:           ajaxUrl,
         nonce:             nonce,
         message:           message,
+        asksAgain:         asksAgain,
+        underGuard:        underGuard,
+        hexOf:             hexOf,
     };
 
 }(window, jQuery));

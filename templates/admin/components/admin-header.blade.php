@@ -55,6 +55,11 @@
         {{-- Right Utility Icons --}}
         <div class="tssg-nav-utils">
 
+            {{-- The envelope (x-tssg.mail-indicator), first: unread mail
+                 and the way to the Mail page. The paid edition's, so
+                 the free build has no partial and draws nothing. --}}
+            @includeIf('admin.partials.mail-indicator-slot')
+
             {{-- Mobile nav menu. Holds every module link; shown only on phones,
                  where the inline nav and the More overflow are hidden. --}}
             <details class="tssg-nav-menu-wrap" id="tssg-nav-menu-wrap">

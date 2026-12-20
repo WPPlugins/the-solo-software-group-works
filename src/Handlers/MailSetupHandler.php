@@ -60,14 +60,16 @@ final class MailSetupHandler extends AbstractAjaxHandler
      * POST: domain, what a person typed for setup to read instead,
      * or nothing to read the same domain again. Answers what the
      * first step says now, and the guide, Create and the host's
-     * addresses for replies the second shows for it.
+     * addresses for replies the second shows for it. What was typed
+     * may be an address or start with @: the domain is what follows
+     * the last @ (MailSetup::nameDomain()).
      */
     public static function locate(): array
     {
         $typed = trim(self::optionalString('domain'));
 
         if ($typed !== '' && !MailSetup::nameDomain($typed)) {
-            throw new AjaxException('That does not read as a domain. Type what your email addresses end in, such as yourbusiness.com.');
+            throw new AjaxException('That does not read as a domain. Type what your email addresses end in after the @, such as yourbusiness.com.');
         }
 
         $located = MailSetupController::located();
@@ -109,7 +111,7 @@ final class MailSetupHandler extends AbstractAjaxHandler
             throw new AjaxException($refusal, 400, ['step' => 'addresses']);
         }
 
-        return ['message' => 'Mail is set up.'] + self::standing();
+        return ['message' => 'Automatic email is set up.'] + self::standing();
     }
 
     /** @return array{connected: bool, done: bool, html: array<string, string>} */

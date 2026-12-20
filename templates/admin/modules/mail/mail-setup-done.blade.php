@@ -11,13 +11,15 @@
     with the step to open, while no mailbox is connected.
 
     Both ways out of the footer are drawn and one is hidden, so
-    Finish turns into the way back without a reload: to Settings >
-    Mail, or to the install wizard where setup was opened from it.
+    Finish turns into the way back without a reload: to the page
+    setup was opened from, the install wizard or the dashboard, else
+    Settings > Mail (MailSetupController::wayBack(); MAIL.md,
+    decision 64).
 
     Variables:
       $isDone    (bool)   setup is finished
       $mailbox   (?array) the connected mailbox, or null
-      $backLabel (string) Back to Settings, or Back to setup
+      $backLabel (string) Back to Settings, Back to setup or Back to dashboard
       $backUrl   (string) where it leads
       and those of partials.mail-setup-done-body
 --}}

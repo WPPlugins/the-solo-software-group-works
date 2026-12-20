@@ -12,6 +12,7 @@ use TSSG\Works\Crm\Model\CustomProposal;
 use TSSG\Works\Crm\Model\Estimate;
 use TSSG\Works\Crm\Model\Invoice;
 use TSSG\Works\Crm\Model\JobTask;
+use TSSG\Works\Model\File;
 use TSSG\Works\Model\MessageQueue;
 use TSSG\Works\Crm\Model\Project;
 use TSSG\Works\Crm\Model\Quote;
@@ -26,10 +27,10 @@ use TSSG\Works\Utils\Log;
 
 /**
  * Resolves the records a queued message renders against: its
- * subject, its recipient, and the merge objects keyed for
- * MergeTags. ProcessMessageQueue uses this to dispatch; the
- * queue detail view uses it to preview, so a preview renders
- * from the same data the send would.
+ * subject, its recipient, the merge objects keyed for MergeTags,
+ * and the files it carries. ProcessMessageQueue uses this to
+ * dispatch; the queue detail view uses it to preview, so a preview
+ * renders from the same data the send would.
  */
 final class QueueMessageContext
 {
@@ -90,6 +91,30 @@ final class QueueMessageContext
         } catch (\Throwable $e) {
             return null;
         }
+    }
+
+    /**
+     * The files a literal row carries, read back from the ids it
+     * keeps, since the senders take a File: a text given a time keeps
+     * its pictures as ids (NotifierSend), and handed on as ids they
+     * failed the text on every try, so no text with a picture went at
+     * its time (SECURITY.md, SEC-146). A file deleted since is left out.
+     *
+     * @return list<File>
+     */
+    public static function files(MessageQueue $row): array
+    {
+        $files = [];
+
+        foreach ((array) ($row->context()['files'] ?? []) as $id) {
+            $file = is_int($id) ? File::find($id) : null;
+
+            if ($file instanceof File && !$file->isDeleted()) {
+                $files[] = $file;
+            }
+        }
+
+        return $files;
     }
 
     /**

@@ -7,7 +7,7 @@
  * Sends the current template to the admin's own email (or
  * phone for MMS) with sample merge tag values.
  *
- * Requires: jQuery, TSSGAjax
+ * Requires: jQuery, TSSGAjax; TSSGSave where the page has one
  */
 
 (function (window, $) {
@@ -32,24 +32,38 @@
         window.TSSGAjax.busyLabel($label, 'Sending...');
         $msg.hide();
 
-        TSSGAjax.post('tssg_test_send_template', {
-            model_class: modelClass,
-            model_id:    modelId,
-        }, { silentFail: true })
-            .done(function (d) {
-                flashMsg($msg, d.message || 'Test sent!', 'is-success');
-            })
-            .fail(function (res, textStatus) {
-                var m = textStatus === 'error'
-                    ? TSSGAjax.message(res, 'Send failed.')
-                    : 'Network error.';
-                flashMsg($msg, m, 'is-error');
-            })
-            .always(function () {
-                $btn.prop('disabled', false);
-                $label.text('Send Test');
-            });
+        // The test is of the record as stored, so what was typed a
+        // moment ago is saved first: the press that leaves a field
+        // starts its save, and the test waits for it.
+        whenSaved(function () {
+            TSSGAjax.post('tssg_test_send_template', {
+                model_class: modelClass,
+                model_id:    modelId,
+            }, { silentFail: true })
+                .done(function (d) {
+                    flashMsg($msg, d.message || 'Test sent!', 'is-success');
+                })
+                .fail(function (res, textStatus) {
+                    var m = textStatus === 'error'
+                        ? TSSGAjax.message(res, 'Send failed.')
+                        : 'Network error.';
+                    flashMsg($msg, m, 'is-error');
+                })
+                .always(function () {
+                    $btn.prop('disabled', false);
+                    $label.text('Send Test');
+                });
+        });
     });
+
+    function whenSaved(then) {
+        if (window.TSSGSave && window.TSSGSave.whenIdle) {
+            window.TSSGSave.whenIdle().always(then);
+            return;
+        }
+
+        then();
+    }
 
     function flashMsg($msg, text, cls) {
         $msg.text(text).removeClass('is-success is-error').addClass(cls).show();

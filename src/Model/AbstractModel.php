@@ -15,6 +15,7 @@ use TSSG\Works\Service\HasScheduledMessages;
 use TSSG\Works\Service\HasSmsConsent;
 use TSSG\Works\Service\ScheduleReconciler;
 use TSSG\Works\Settings\UserSettings;
+use TSSG\Works\Utils\EmailBody;
 use TSSG\Works\Utils\FormatUtils;
 use TSSG\Works\Utils\ValidationError;
 use TSSG\Works\Utils\Crypt;
@@ -414,7 +415,9 @@ abstract class AbstractModel
 
         $types = $this->fieldTypes();
         if (isset($types[$key])) {
-            return $this->sanitizeByType($types[$key], $value);
+            return $types[$key] === 'email_body'
+                ? $this->sanitizeAsEmailBody($key, $value)
+                : $this->sanitizeByType($types[$key], $value);
         }
 
         // Undeclared foreign keys resolve as fk so a cleared picker
@@ -439,6 +442,24 @@ abstract class AbstractModel
     public function isHtmlField(string $key): bool
     {
         return ($this->fieldTypes()[$key] ?? '') === 'html';
+    }
+
+    /**
+     * Whether fieldTypes() declares $key as an email's body, which
+     * is cleaned against the body the record already holds
+     * (EmailBody::clean()) wherever it is read or assigned.
+     */
+    public function isEmailBodyField(string $key): bool
+    {
+        return ($this->fieldTypes()[$key] ?? '') === 'email_body';
+    }
+
+    /** The field as the record was loaded or last saved, '' for none. */
+    public function storedText(string $key): string
+    {
+        $stored = $this->original[$key] ?? '';
+
+        return is_scalar($stored) ? (string) $stored : '';
     }
 
     /** Whether fieldTypes() declares $key as plaintext (multi-line, tags stripped). */
@@ -469,7 +490,8 @@ abstract class AbstractModel
      *
      * Supported types: money, bool, nullable_bool, date,
      * text, plaintext, html, currency_code, fk, positive_int,
-     * count, email.
+     * count, email. And email_body, which sanitizeField() answers
+     * itself, since cleaning one needs the field's stored value.
      */
     protected function fieldTypes(): array
     {
@@ -544,6 +566,18 @@ abstract class AbstractModel
     {
         $v = trim((string) ($value ?? ''));
         return $v === '' ? null : wp_kses_post($v);
+    }
+
+    /**
+     * An email's body: markup, cleaned block by block against the
+     * body stored now, so a save changes no more than the person
+     * changed (EmailBody::clean()).
+     */
+    protected function sanitizeAsEmailBody(string $key, mixed $value): ?string
+    {
+        $v = EmailBody::clean((string) ($value ?? ''), $this->storedText($key));
+
+        return $v === '' ? null : $v;
     }
 
     protected function sanitizeAsCurrencyCode(mixed $value): ?string

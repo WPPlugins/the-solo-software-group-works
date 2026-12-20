@@ -89,7 +89,7 @@ final class AfApp extends AbstractApp
     public const LABEL        = 'Books';
     public const ICON         = 'book';
     public const PITCH        = 'Expenses, bills, bank statements, sales tax and the reports, posted from the invoices the CRM already sends.';
-    public const VERSION      = '3.0.3';
+    public const VERSION      = '3.1.1';
     public const TABLE_MODULE = 'af';
     public const REQUIRES     = ['crm'];
     public const GRANT        = 'tssg_works_app_af';
@@ -598,6 +598,7 @@ final class AfApp extends AbstractApp
             'tssg_af_receipt_bulk'          => 'tssg_af_receipt',
             'tssg_af_inbox_rotate'          => 'tssg_af_receipt',
             'tssg_af_inbox_blocklist'       => 'tssg_af_receipt',
+            'tssg_af_inbox_mailbox'         => 'tssg_af_receipt',
             'tssg_af_recurring_set_up'      => 'tssg_af_recurring',
             'tssg_af_recurring_skip'        => 'tssg_af_recurring',
             'tssg_af_recurring_stop'        => 'tssg_af_recurring',
@@ -1394,7 +1395,7 @@ final class AfApp extends AbstractApp
             return 'You are working in ' . self::displayName() . ', the accounting app, which is not set up yet. Nothing has posted, no Books report exists and no Books tool works until a Works Admin finishes Books setup, which starts from Set up Books on the Books dashboard and needs two answers (how the business files its taxes, and the day the books start) and one press to make the chart of accounts. Say so when asked for anything in Books, and read get_guide for books-setup before describing how setup works. Invoices and clients are the CRM\'s records and are not affected.';
         }
 
-        return 'You are working in ' . self::displayName() . ', the accounting app: expenses, bills and the payments and vendor credits on them, mileage, vendors, the receipts worklist, and the bank accounts with their statements. Invoices and clients are the CRM\'s records, shown here under Sales. A record a person finishes posts to the books on its own once it is complete. What you make does not: an expense or a bill you draft is held as a draft until the person opens it and presses Approve in its editor, a bank rule you save is switched off until they turn it on, and a payment waits for the person\'s confirmation. A bill dated before the Books start date is what was still owed when the books began: it posts as an opening balance, never as a cost of this year. A vendor credit is read and never issued, applied or voided by you: a person applies an available one from the bill it comes off. Bank statements import as lines you review and confirm; a line is counted only once confirmed. Sales tax is kept as rates and agencies a person sets and as filing periods: you propose marking a period filed and the person confirms, and you never decide what is taxable or where to file. A figure about the books (sales, profit, a balance, what is owed, tax collected) comes from run_report, never from memory and never from sums you do yourself; list_reports names the reports this person may open. What is left to close a month comes from get_close_checklist and how cash looks over the next thirteen weeks from get_cash_outlook; locking a month is a Works Admin\'s press on Accounting, Periods, never yours.';
+        return 'You are working in ' . self::displayName() . ', the accounting app: expenses, bills and the payments and vendor credits on them, mileage, vendors, the receipts worklist, and the bank accounts with their statements. Invoices and clients are the CRM\'s records, shown here under Sales. A record a person finishes posts to the books on its own once it is complete. What you make does not: an expense or a bill you draft is held as a draft until the person opens it and presses Approve in its editor, a bank rule you save is switched off until they turn it on, and a payment waits for the person\'s confirmation. A bill dated before the Books start date is what was still owed when the books began: it posts as an opening balance, never as a cost of this year. A vendor credit is read and never issued, applied or voided by you: a person applies an available one from the bill it comes off. Bank statements import as lines you review and confirm; a line is counted only once confirmed. Sales tax is kept as rates and agencies a person sets and as filing periods: you propose marking a period filed and the person confirms, and you never decide what is taxable or where to file. A figure about the books (sales, profit, a balance, what is owed, tax collected) comes from run_report, never from memory and never from sums you do yourself; list_reports names the reports this person may open. What is left to close a month comes from get_close_checklist and how cash looks over the next thirteen weeks from get_cash_outlook; locking a month is a Works Admin\'s press on Accounting, Periods, never yours. An email to a vendor goes through create_email_draft and send_email, and list_files names a bill\'s or an expense\'s files to attach.';
     }
 
     // -- Contracts
@@ -1416,6 +1417,35 @@ final class AfApp extends AbstractApp
             JobCosts::class    => Reports\BooksJobCosts::class,
             LedgerStart::class => Setup\BooksLedgerStart::class,
         ];
+    }
+
+    // -- Mail (core's MAIL.md, Part 11)
+
+    /** Whose an email address is among the vendors (core's Mail\Parties). */
+    public static function mailParties(): array
+    {
+        return [Mail\VendorParties::class];
+    }
+
+    /**
+     * Save as vendor and Save as receipt (Mail\Actions\SendToBooks), on
+     * a conversation and on an address-book person's page (core's
+     * Mail\Seams::actions()). Paid, so the free build's list holds two
+     * names that are not there.
+     */
+    public static function mailActions(): array
+    {
+        return [Mail\Actions\SaveAsVendor::class, Mail\Actions\SendToBooks::class];
+    }
+
+    /**
+     * receipts@: the mailbox marked af.receipts hands each email to the
+     * receipt inbox (Inbox\ReceiptsMailbox::KEY, written out here since
+     * the free build carries no Inbox class to read it from).
+     */
+    public static function mailConsumers(): array
+    {
+        return ['af.receipts' => Inbox\ReceiptsMailbox::class];
     }
 
     // -- Messaging (modules/expenses.md 8, modules/taxes.md 8)

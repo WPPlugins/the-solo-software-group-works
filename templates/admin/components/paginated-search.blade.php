@@ -7,9 +7,10 @@
         <!-- Search input -->
         <input 
             type="text" 
-            id="paginated-search-input"
+            id="{{ $inputId }}"
             class="tssg-search-input"
             placeholder="{{ $placeholder }}" 
+            aria-label="{{ $placeholder }}"
             value="{{ $currentSearch }}"
             autocomplete="off"
         />

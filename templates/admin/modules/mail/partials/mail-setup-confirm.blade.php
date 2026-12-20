@@ -4,7 +4,7 @@
 
 {{--
     The question a server whose certificate is in another name asks a
-    Works Admin (MAIL.md, Part 17, The server's name), on the Addresses
+    Works Admin (MAIL.md, Part 17, The server's name), on the Mailbox
     step: under the form that connects a mailbox, and under Create's
     card. The card's own script fills the sentence that names the
     server and the name, shows the notice and answers Yes, each within

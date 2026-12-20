@@ -6,6 +6,9 @@ namespace TSSG\Works\Mail;
 
 defined('ABSPATH') || exit;
 
+use Closure;
+use TSSG\Works\Bootstrap\Access;
+use TSSG\Works\Mail\Hosts\DnsHosts;
 use TSSG\Works\Mail\Hosts\HostGuides;
 use TSSG\Works\Model\Mailbox;
 use TSSG\Works\Service\EmailService;
@@ -18,17 +21,31 @@ use TSSG\Works\Utils\FormatUtils;
  * its fix (MAIL.md, Part 8, The checkup): the rows that DNS and the
  * site's own settings answer, which both editions draw. Each row is
  * read from where the mail leaves: the automatic mailbox's server, or
- * this website's own mailer where there is none.
+ * this website's own mailer where there is none. The rows that ask
+ * the web host or read mail back are the paid edition's, and
+ * CheckupPremium adds them to a run where the build carries it and
+ * the license allows.
  *
  * A row is:
  *   key    what it checks
  *   label  as the list names it
  *   state  pass, warn (worth a look), fail (needs fixing) or unread
  *          (Works could not tell from here)
+ *   what   what the row checks, for a person who has not met the word
+ *          (What is this?, MAIL.md, decision 67)
  *   says   what Works found
+ *   found  records the row shows, each whole, or []: the records as
+ *          they are where there are too many, under found_label, the
+ *          line that says what they are
  *   fix    what to do, '' on a pass
- *   paste  a DNS record to set, ['name', 'type', 'value'], or null
- *   link   where it is changed, ['label', 'url'], or null
+ *   paste  a DNS record to set, ['name', 'type', 'value', 'where'],
+ *          where naming the company that manages the domain's DNS
+ *          where Works knows it by its name servers (DnsHosts), or null
+ *   link   where it is changed, ['label', 'url'], or null: for a
+ *          record to set, that company's own page on setting one
+ *   press  a fix Works makes itself in one press, ['action', 'label',
+ *          'busy', 'hint'], or null: the paid edition's, on a host
+ *          whose panel answers
  *
  * A run is kept a week with what it was read against, so a page
  * draws the last one without asking DNS again, and a change of
@@ -53,6 +70,17 @@ final class Checkup
         'cron'        => 'Sending on time (cron)',
     ];
 
+    /** What each row checks, said once a press asks (What is this?). */
+    private const WHAT = [
+        'from'        => 'The address your emails say they come from. Gmail, Yahoo and Outlook turn away mail that claims one of their addresses but leaves another server, so it should be an address on your own domain.',
+        'spf'         => 'A line in your domain\'s settings (its DNS) that names the servers allowed to send its email. A receiving server checks it, and mail from a server it does not name looks forged.',
+        'dmarc'       => 'A line in your DNS that tells a receiving server what to do with mail that fails the checks above. Gmail and Yahoo expect one from every domain that sends to them.',
+        'mx'          => 'Where email sent to your domain is delivered. Replies and bounced emails go there, so it should be where your mailbox is.',
+        'plugin'      => 'A plugin such as WP Mail SMTP or FluentSMTP takes over the email this website sends, and can put its own From address on every one of them, Works\' included.',
+        'certificate' => 'Proof the mail server is the one it says it is. Works checks it before every send, so nobody in between can read your emails or the mailbox password.',
+        'cron'        => 'Works sends queued emails on a timer. A cron job at your web host keeps the timer on time; without one, emails wait for someone to visit the website.',
+    ];
+
     /** What a row's state is called beside its label. */
     private const VERDICTS = [
         self::PASS   => 'Passed',
@@ -62,12 +90,23 @@ final class Checkup
     ];
 
     /** Where to look when a row cannot be read here: a receiving server's own verdict, with no third party. */
-    private const GMAIL_VERDICT = 'To see a receiving server\'s own verdict, open an email Works sent to a Gmail address and choose Show original.';
+    public const GMAIL_VERDICT = 'To see a receiving server\'s own verdict, open an email Works sent to a Gmail address and choose Show original.';
 
-    private const AGAIN = 'Check again in a moment.';
+    public const AGAIN = 'Check again in a moment.';
+
+    /** What a row's found records are, where the row does not say otherwise. */
+    private const FOUND_AS_NOW = 'As they are now:';
 
     private const KEPT      = 'tssg_works_mail_checkup';
     private const KEPT_DAYS = 7;
+
+    /**
+     * Where each domain's DNS is managed (DnsHosts::of()), asked once a
+     * request and only by a row with a record to set.
+     *
+     * @var array<string, array{name: string, url: string}|null>
+     */
+    private static array $dnsHosts = [];
 
     // -- Running it
 
@@ -82,16 +121,22 @@ final class Checkup
         $road = self::road();
         $at   = current_time('mysql');
 
+        $rows = array_values(array_filter([
+            self::from($road),
+            self::spf($road),
+            self::dmarc($road),
+            self::mx($road),
+            self::plugin($road),
+            self::certificate($road),
+            self::cron(),
+        ]));
+
+        if (class_exists(CheckupPremium::class) && Access::available(Access::FEATURE_MAIL)) {
+            $rows = CheckupPremium::rows($rows, $road);
+        }
+
         $run = [
-            'rows'    => array_values(array_filter([
-                self::from($road),
-                self::spf($road),
-                self::dmarc($road),
-                self::mx($road),
-                self::plugin($road),
-                self::certificate($road),
-                self::cron(),
-            ])),
+            'rows'    => $rows,
             'at'      => $at,
             'checked' => 'Checked ' . FormatUtils::date($at) . ' at ' . FormatUtils::time($at) . '.',
             'on'      => self::fingerprint($road),
@@ -116,7 +161,43 @@ final class Checkup
             return null;
         }
 
-        return $run['on'] === self::fingerprint(self::road()) ? $run : null;
+        if ($run['on'] !== self::fingerprint(self::road())) {
+            return null;
+        }
+
+        // A run kept before the rows said what they check says it now
+        $run['rows'] = array_map(static fn (array $row): array => self::filled($row), $run['rows']);
+
+        return $run;
+    }
+
+    /**
+     * A kept row with what a row has carried since 3.0.4, what it
+     * checks, the records found and where a record is set, and since
+     * 3.0.5, what the records found are and a fix Works makes itself.
+     *
+     * A run is kept for days, so a line that held until a time is
+     * not said once the time is past: a row that names one in
+     * fix_until, as the paid edition's passing SPF row does while a
+     * record Works set is new (CheckupPremium::settling()), is drawn
+     * without its fix from then on.
+     *
+     * @param  array<string, mixed> $row
+     * @return array<string, mixed>
+     */
+    private static function filled(array $row): array
+    {
+        $row += ['what' => self::WHAT[$row['key'] ?? ''] ?? '', 'found' => [], 'found_label' => self::FOUND_AS_NOW, 'press' => null];
+
+        if (is_array($row['paste'] ?? null)) {
+            $row['paste'] += ['where' => self::whereUnknown((string) ($row['paste']['type'] ?? 'TXT'))];
+        }
+
+        if (is_int($row['fix_until'] ?? null) && time() >= $row['fix_until']) {
+            $row['fix'] = '';
+        }
+
+        return $row;
     }
 
     /**
@@ -131,6 +212,21 @@ final class Checkup
         return $run === null
             ? 0
             : count(array_filter($run['rows'], static fn (array $row): bool => $row['state'] === self::FAIL));
+    }
+
+    /**
+     * One of the rows a fix acts on, read afresh and as both editions
+     * read it, so a press never acts on a kept answer.
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function read(string $key): ?array
+    {
+        return match ($key) {
+            'spf'   => self::spf(self::road()),
+            'cron'  => self::cron(),
+            default => null,
+        };
     }
 
     // -- Said in a few words
@@ -196,7 +292,7 @@ final class Checkup
      *
      * @return array{mailbox: ?Mailbox, address: string, fallback: string, domain: string}
      */
-    private static function road(): array
+    public static function road(): array
     {
         $mailbox  = Mailboxes::automatic();
         $fallback = strtolower(trim(EmailService::mailerFrom()));
@@ -208,6 +304,27 @@ final class Checkup
             'fallback' => $fallback,
             'domain'   => (string) substr((string) strrchr($address, '@'), 1),
         ];
+    }
+
+    /**
+     * Whether the mail leaves from the machine the site is on: by
+     * this website's own mailer, with no plugin that sends it
+     * elsewhere, or by a mailbox on this machine. Its web host then
+     * signs it, and where the host has a filter, passes it on.
+     *
+     * @param array{mailbox: ?Mailbox} $road
+     */
+    public static function leavesHere(array $road): bool
+    {
+        $mailbox = $road['mailbox'];
+
+        if ($mailbox !== null) {
+            return $mailbox->isHosted() || Discovery::isHere(strtolower((string) $mailbox->smtp_host));
+        }
+
+        $plugin = self::mailPlugin();
+
+        return $plugin === null || !$plugin['elsewhere'];
     }
 
     /** @param array{mailbox: ?Mailbox, fallback: string} $road */
@@ -299,55 +416,95 @@ final class Checkup
                 self::FAIL,
                 $domain . ' has no SPF record, so it names no server as allowed to send its mail.',
                 'Add this record, which lets ' . $sender['who'] . ' send for ' . $domain . '.',
-                self::txt($domain, 'v=spf1 ' . $sender['mechanism'] . ' ~all')
+                self::txt($domain, $domain, 'v=spf1 ' . $sender['mechanism'] . ' ~all'),
+                self::dnsLink($domain)
             );
         }
 
+        // The records as they are, and one that says what they say
+        // together, where one record can
         if (count($records) > 1) {
+            $joined = self::joined($records);
+            $mended = $joined !== null ? self::mended($domain, $joined, $sender) : null;
+
             return self::row(
                 'spf',
                 self::FAIL,
                 $domain . ' has ' . count($records) . ' SPF records, and a server that finds more than one obeys none of them.',
-                'Join them into one record.'
+                match (true) {
+                    $mended !== null => 'Replace them with this one record, which says what they say together and lets ' . $sender['who'] . ' send for ' . $domain . '.',
+                    $joined !== null => 'Join them into one record that names ' . $sender['who'] . '. Works could not write one a receiving server would read.',
+                    default          => 'Join them into one record. One of them hands the check to another domain (redirect=), so Works cannot join them for you.',
+                },
+                $mended !== null ? self::txt($domain, $domain, $mended) : null,
+                self::dnsLink($domain),
+                $records
             );
         }
 
         $answer = self::spfAnswer($domain, $sender);
 
+        if ($answer['result'] === Spf::PASS) {
+            return self::row('spf', self::PASS, $domain . '\'s SPF record lets ' . $sender['who'] . ' send its mail.');
+        }
+
+        if ($answer['result'] === Spf::TEMPERROR) {
+            return self::row('spf', self::UNREAD, 'DNS did not answer for a name ' . $domain . '\'s SPF record asks after.', self::AGAIN);
+        }
+
+        // The record a row offers is one Works itself reads as
+        // letting the sender send, or the row offers none
+        $mended = self::mended($domain, $records[0], $sender);
+        $paste  = $mended !== null ? self::txt($domain, $domain, $mended) : null;
+        $link   = $mended !== null ? self::dnsLink($domain) : null;
+        $who    = $sender['who'];
+
         return match ($answer['result']) {
-            Spf::PASS      => self::row('spf', self::PASS, $domain . '\'s SPF record lets ' . $sender['who'] . ' send its mail.'),
             Spf::PERMERROR => self::row(
                 'spf',
                 self::FAIL,
                 'A receiving server cannot read ' . $domain . '\'s SPF record: ' . $answer['why'] . '.',
-                'Mend the record. Until then a receiving server counts your emails as failing ' . $domain . '\'s check.'
+                $mended !== null
+                    ? 'Change the record to this one, which names ' . $who . ' ahead of the part a receiving server cannot read.'
+                    : 'Mend the record. Until then a receiving server counts your emails as failing ' . $domain . '\'s check.',
+                $paste,
+                $link
             ),
-            Spf::TEMPERROR => self::row('spf', self::UNREAD, 'DNS did not answer for a name ' . $domain . '\'s SPF record asks after.', self::AGAIN),
             Spf::UNREAD    => self::row(
                 'spf',
                 self::UNREAD,
-                'Works could not confirm ' . $domain . '\'s SPF record from here: it asks something Works does not read (a macro, exists or ptr).',
-                self::GMAIL_VERDICT
+                'Works could not confirm ' . $domain . '\'s SPF record from here: it asks something Works does not read (a macro, exists or ptr).'
+                    . ($sender['note'] !== '' ? ' ' . $sender['note'] : ''),
+                $mended !== null
+                    ? 'To be sure of it, change the record to this one, which names ' . $who . ' ahead of the part Works cannot read.'
+                    : self::GMAIL_VERDICT,
+                $paste,
+                $link
             ),
             default        => self::row(
                 'spf',
                 self::FAIL,
-                $domain . '\'s SPF record does not let ' . $sender['who'] . ' send its mail, so a receiving server may mark your emails as spam or turn them away.',
-                'Change the record to this one, which adds ' . $sender['who'] . '.',
-                self::txt($domain, self::withMechanism($records[0], $sender['mechanism']))
+                $domain . '\'s SPF record does not let ' . $who . ' send its mail, so a receiving server may mark your emails as spam or turn them away.'
+                    . ($sender['note'] !== '' ? ' ' . $sender['note'] : ''),
+                $mended !== null
+                    ? 'Change the record to this one, which adds ' . $who . '.'
+                    : 'Change the record so that it names ' . $who . '.',
+                $paste,
+                $link
             ),
         };
     }
 
     /**
      * Who sends the mail, as an SPF record names it: a provider by the
-     * record of its own the business's record includes, or a server by
-     * its addresses. who is how a sentence names it and mechanism what
-     * a record adds for it. why says why Works cannot tell, and look
-     * where to, '' where it can.
+     * record of its own the business's record includes, a web host's
+     * outgoing filter the same way, or a server by its addresses. who
+     * is how a sentence names it, mechanism what a record adds for it
+     * and note what a row that does not pass says of it besides. why
+     * says why Works cannot tell, and look where to, '' where it can.
      *
      * @param  array<string, mixed> $road
-     * @return array{who: string, includes: list<string>, addresses: list<string>, mechanism: string, why: string, look: string}
+     * @return array{who: string, includes: list<string>, addresses: list<string>, mechanism: string, note: string, why: string, look: string}
      */
     private static function sender(array $road): array
     {
@@ -358,7 +515,7 @@ final class Checkup
             $provider = ServerPresets::keyOfServer($server);
 
             if ($provider === null) {
-                return self::server($server, $server);
+                return self::filter(self::hostOf($server)) ?? self::server($server, $server);
             }
 
             $label    = (string) (ServerPresets::get($provider)['label'] ?? $server);
@@ -369,6 +526,7 @@ final class Checkup
                 'includes'  => $includes,
                 'addresses' => [],
                 'mechanism' => $includes !== [] ? 'include:' . $includes[0] : '',
+                'note'      => '',
                 'why'       => $includes !== [] ? '' : 'Works does not know which record ' . $label . ' asks a domain to name for ' . $server . '.',
                 'look'      => $includes !== [] ? '' : $label . '\'s own setup pages give it. ' . self::GMAIL_VERDICT,
             ];
@@ -382,6 +540,7 @@ final class Checkup
                 'includes'  => [],
                 'addresses' => [],
                 'mechanism' => '',
+                'note'      => '',
                 'why'       => 'Your emails leave through ' . $plugin['name'] . ', by the service it is set to, so the record has to name that service.',
                 'look'      => $plugin['name'] . '\'s settings say which record it asks for.',
             ];
@@ -389,10 +548,60 @@ final class Checkup
 
         $name = strtolower((string) gethostname());
 
-        return self::server($name, 'this website\'s server (' . $name . ')');
+        return self::filter(HostGuides::here()) ?? self::server($name, 'this website\'s server (' . $name . ')');
     }
 
-    /** @return array{who: string, includes: list<string>, addresses: list<string>, mechanism: string, why: string, look: string} */
+    /**
+     * The web host a mailbox's server is a machine of, where Works
+     * knows the host: by the server's own name, or by its being the
+     * machine the site is on.
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function hostOf(string $server): ?array
+    {
+        $key = HostGuides::ofMachine($server);
+
+        if ($key !== null) {
+            return HostGuides::get($key);
+        }
+
+        return Discovery::isHere($server) ? HostGuides::here() : null;
+    }
+
+    /**
+     * The sender where a web host passes its machines' mail through
+     * a filter of its own on the way out (HostGuides' outgoing): a
+     * receiving server sees the filter's addresses and never the
+     * machine's, and the host lists them in a record of its own, so
+     * the filter is asked after as a provider is. Null for a host
+     * whose machines send for themselves, and for none.
+     *
+     * @param  array<string, mixed>|null $host
+     * @return array{who: string, includes: list<string>, addresses: list<string>, mechanism: string, note: string, why: string, look: string}|null
+     */
+    private static function filter(?array $host): ?array
+    {
+        $record = (string) ($host['outgoing'] ?? '');
+
+        if ($record === '') {
+            return null;
+        }
+
+        $name = (string) $host['name'];
+
+        return [
+            'who'       => $name . '\'s outgoing mail servers',
+            'includes'  => [$record],
+            'addresses' => [],
+            'mechanism' => 'include:' . $record,
+            'note'      => $name . ' sends its customers\' mail out through servers of its own, and those are the ones a receiving server sees.',
+            'why'       => '',
+            'look'      => '',
+        ];
+    }
+
+    /** @return array{who: string, includes: list<string>, addresses: list<string>, mechanism: string, note: string, why: string, look: string} */
     private static function server(string $name, string $who): array
     {
         $addresses = Discovery::publicAddresses($name);
@@ -402,29 +611,32 @@ final class Checkup
             'includes'  => [],
             'addresses' => $addresses,
             'mechanism' => 'a:' . $name,
+            'note'      => '',
             'why'       => $addresses === [] ? 'Works could not tell which address ' . $name . ' sends from.' : '',
             'look'      => $addresses === [] ? self::GMAIL_VERDICT : '',
         ];
     }
 
     /**
-     * What the record says of the sender: of a provider, by its own
-     * record; of a server, the first answer that is not a pass among
-     * its addresses, since mail may leave from any of them.
+     * What the record says of the sender: of a provider or a host's
+     * filter, by its own record; of a server, the first answer that
+     * is not a pass among its addresses, since mail may leave from
+     * any of them. $read stands in for DNS where a record that is not
+     * published yet is the one asked about.
      *
      * @param  array{includes: list<string>, addresses: list<string>} $sender
      * @return array{result: string, why: string}
      */
-    private static function spfAnswer(string $domain, array $sender): array
+    private static function spfAnswer(string $domain, array $sender, ?Closure $read = null): array
     {
         if ($sender['includes'] !== []) {
-            return Spf::forProvider($domain, $sender['includes']);
+            return Spf::forProvider($domain, $sender['includes'], $read);
         }
 
         $answer = ['result' => Spf::NONE, 'why' => ''];
 
         foreach ($sender['addresses'] as $address) {
-            $answer = Spf::forAddress($domain, $address);
+            $answer = Spf::forAddress($domain, $address, $read);
 
             if ($answer['result'] !== Spf::PASS) {
                 return $answer;
@@ -434,22 +646,110 @@ final class Checkup
         return $answer;
     }
 
-    /** The record with a mechanism added before the term that ends it, all or redirect=. */
-    private static function withMechanism(string $record, string $mechanism): string
+    /**
+     * The record with the sender's mechanism in it, as Works would
+     * have it set: before the term that ends the record, which leaves
+     * every other sender as it was, and where that is not enough,
+     * first, ahead of whatever stops a reading before it reaches the
+     * sender. Each is read as a receiving server would read it, and
+     * null is the answer where neither lets the sender send.
+     *
+     * @param array{includes: list<string>, addresses: list<string>, mechanism: string} $sender
+     */
+    private static function mended(string $domain, string $record, array $sender): ?string
     {
-        $terms = preg_split('/\s+/', trim($record)) ?: [];
+        if ($sender['mechanism'] === '') {
+            return null;
+        }
 
-        foreach ($terms as $i => $term) {
-            if ($i > 0 && preg_match('/^([+\-~?]?all|redirect=.*)$/i', $term) === 1) {
-                array_splice($terms, $i, 0, [$mechanism]);
+        foreach ([false, true] as $first) {
+            $candidate = self::placed($record, $sender['mechanism'], $first);
 
-                return implode(' ', $terms);
+            if (self::lets($domain, $candidate, $sender)) {
+                return $candidate;
             }
         }
 
-        $terms[] = $mechanism;
+        return null;
+    }
 
-        return implode(' ', $terms);
+    /**
+     * Whether Works reads a record, standing as the domain's own, as
+     * letting the sender send. Every other name is read from DNS.
+     *
+     * @param array{includes: list<string>, addresses: list<string>} $sender
+     */
+    private static function lets(string $domain, string $record, array $sender): bool
+    {
+        $read = static fn (string $name, int $kind): ?array => $kind === DNS_TXT && strcasecmp(rtrim($name, '.'), $domain) === 0
+            ? [['txt' => $record]]
+            : Discovery::records($name, $kind);
+
+        return self::spfAnswer($domain, $sender, $read)['result'] === Spf::PASS;
+    }
+
+    /**
+     * The record with a mechanism in it once: first, right after
+     * v=spf1, or before the term that ends the record, all or
+     * redirect=, where the record does not hold it already.
+     */
+    private static function placed(string $record, string $mechanism, bool $first): string
+    {
+        $terms = preg_split('/\s+/', trim($record)) ?: [];
+        $head  = (string) array_shift($terms);
+        $held  = static fn (string $term): bool => strcasecmp(ltrim($term, '+'), $mechanism) === 0;
+
+        if ($first) {
+            $terms = array_values(array_filter($terms, static fn (string $term): bool => !$held($term)));
+
+            return implode(' ', array_merge([$head, $mechanism], $terms));
+        }
+
+        if (array_filter($terms, $held) !== []) {
+            return implode(' ', array_merge([$head], $terms));
+        }
+
+        foreach ($terms as $i => $term) {
+            if (preg_match('/^([+\-~?]?all|redirect=.*)$/i', $term) === 1) {
+                array_splice($terms, $i, 0, [$mechanism]);
+
+                return implode(' ', array_merge([$head], $terms));
+            }
+        }
+
+        return implode(' ', array_merge([$head], $terms, [$mechanism]));
+    }
+
+    /**
+     * Several SPF records as one: each term of each, once, in the order
+     * they come, and the first record's all. Null where one hands the
+     * check to another domain (redirect=), which one record cannot do
+     * for two.
+     *
+     * @param list<string> $records
+     */
+    private static function joined(array $records): ?string
+    {
+        $terms = [];
+        $all   = '';
+
+        foreach ($records as $record) {
+            // The first term of each is its v=spf1
+            foreach (array_slice(preg_split('/\s+/', trim($record)) ?: [], 1) as $term) {
+                if (stripos($term, 'redirect=') === 0) {
+                    return null;
+                }
+
+                if (preg_match('/^[+\-~?]?all$/i', $term) === 1) {
+                    $all = $all !== '' ? $all : $term;
+                    continue;
+                }
+
+                $terms[strtolower($term)] ??= $term;
+            }
+        }
+
+        return 'v=spf1 ' . implode(' ', $terms) . ' ' . ($all !== '' ? $all : '~all');
     }
 
     /**
@@ -485,29 +785,39 @@ final class Checkup
                 self::FAIL,
                 $domain . ' has no DMARC record, the policy Gmail and Yahoo ask a domain that sends to them to publish.',
                 'Add this record. p=none turns nothing away: it publishes the policy, which can be made stricter once your emails pass.',
-                self::txt('_dmarc.' . $domain, 'v=DMARC1; p=none')
+                self::txt($domain, '_dmarc.' . $domain, 'v=DMARC1; p=none'),
+                self::dnsLink($domain)
             );
         }
 
+        // The records as they are, and the one to keep: the first that
+        // names a policy, else the first with p=none put in
         if (count($records) > 1) {
+            $named = array_values(array_filter($records, static fn (string $record): bool => self::policyOf($record) !== ''));
+
             return self::row(
                 'dmarc',
                 self::FAIL,
                 '_dmarc.' . $name . ' has ' . count($records) . ' DMARC records, and a server that finds more than one obeys none of them.',
-                'Keep one.'
+                $named !== []
+                    ? 'Keep only this one, the first that names a policy, and delete the others.'
+                    : 'Replace them with this one record. p=none turns nothing away: it publishes the policy, which can be made stricter once your emails pass.',
+                self::txt($domain, '_dmarc.' . $name, $named[0] ?? self::withPolicy($records[0])),
+                self::dnsLink($domain),
+                $records
             );
         }
 
-        $policy = preg_match('/;\s*p\s*=\s*(none|quarantine|reject)\s*(;|$)/i', $records[0], $found) === 1
-            ? strtolower($found[1])
-            : '';
+        $policy = self::policyOf($records[0]);
 
         if ($policy === '') {
             return self::row(
                 'dmarc',
                 self::FAIL,
                 '_dmarc.' . $name . ' names no policy, so a receiving server sets it aside.',
-                'Put p=none after v=DMARC1 in it.'
+                'Change it to this one, with p=none after v=DMARC1. p=none turns nothing away.',
+                self::txt($domain, '_dmarc.' . $name, self::withPolicy($records[0])),
+                self::dnsLink($domain)
             );
         }
 
@@ -551,6 +861,23 @@ final class Checkup
         return $records;
     }
 
+    /** The policy a DMARC record names, none, quarantine or reject, or '' for none. */
+    private static function policyOf(string $record): string
+    {
+        return preg_match('/;\s*p\s*=\s*(none|quarantine|reject)\s*(;|$)/i', $record, $found) === 1
+            ? strtolower($found[1])
+            : '';
+    }
+
+    /** A DMARC record with p=none after its version, and any p= that named no policy left out. */
+    private static function withPolicy(string $record): string
+    {
+        $tags = array_values(array_filter(array_map('trim', explode(';', $record)), static fn (string $tag): bool => $tag !== ''));
+        $rest = array_filter(array_slice($tags, 1), static fn (string $tag): bool => preg_match('/^p\s*=/i', $tag) !== 1);
+
+        return implode('; ', array_merge(['v=DMARC1', 'p=none'], $rest));
+    }
+
     /**
      * Where mail for the domain is delivered, and, with a mailbox,
      * whether that is where the mailbox is: mail sent back to its
@@ -573,12 +900,20 @@ final class Checkup
             return self::row('mx', self::UNREAD, 'DNS did not answer for ' . $domain . '\'s mail servers.', self::AGAIN);
         }
 
+        // The way to email at this website's own host, where Works
+        // knows the host and its steps
         if ($at['where'] === Discovery::NOWHERE) {
+            $host = HostGuides::get((string) HostGuides::ofMachine((string) gethostname()));
+
             return self::row(
                 'mx',
                 self::FAIL,
                 $domain . ' names no mail server, so mail sent back to ' . $road['address'] . ' has nowhere to go.',
-                'Set up email for ' . $domain . ' with your web host or an email provider.'
+                'Set up email for ' . $domain . ' with your web host or an email provider.',
+                null,
+                $host !== null && $host['link'] !== null
+                    ? ['label' => 'How to make a mailbox at ' . $host['name'], 'url' => $host['link']['url']]
+                    : null
             );
         }
 
@@ -787,28 +1122,97 @@ final class Checkup
     // -- Shapes
 
     /**
-     * @param  array{name: string, type: string, value: string}|null $paste
-     * @param  array{label: string, url: string}|null                $link
-     * @return array{key: string, label: string, state: string, verdict: string, says: string, fix: string, paste: ?array, link: ?array}
+     * @param  array{name: string, type: string, value: string, where: string}|null $paste
+     * @param  array{label: string, url: string}|null                               $link
+     * @param  list<string>                                                         $found
+     * @return array<string, mixed>
      */
-    private static function row(string $key, string $state, string $says, string $fix = '', ?array $paste = null, ?array $link = null): array
+    private static function row(string $key, string $state, string $says, string $fix = '', ?array $paste = null, ?array $link = null, array $found = []): array
     {
+        return self::rowOf($key, self::LABELS[$key], self::WHAT[$key], $state, $says, $fix, $paste, $link, $found);
+    }
+
+    /**
+     * A row in the one shape every row has, for a row that brings its
+     * own label and paragraph: the rows the paid edition adds.
+     *
+     * @param  array{name: string, type: string, value: string, where: string}|null $paste
+     * @param  array{label: string, url: string}|null                               $link
+     * @param  list<string>                                                         $found
+     * @param  array{action: string, label: string, busy: string, hint: string}|null $press
+     * @return array{key: string, label: string, state: string, verdict: string, what: string, says: string, found: list<string>, found_label: string, fix: string, paste: ?array, link: ?array, press: ?array}
+     */
+    public static function rowOf(
+        string $key,
+        string $label,
+        string $what,
+        string $state,
+        string $says,
+        string $fix = '',
+        ?array $paste = null,
+        ?array $link = null,
+        array $found = [],
+        ?array $press = null
+    ): array {
         return [
-            'key'     => $key,
-            'label'   => self::LABELS[$key],
-            'state'   => $state,
-            'verdict' => self::VERDICTS[$state],
-            'says'    => $says,
-            'fix'     => $fix,
-            'paste'   => $paste,
-            'link'    => $link,
+            'key'         => $key,
+            'label'       => $label,
+            'state'       => $state,
+            'verdict'     => self::VERDICTS[$state],
+            'what'        => $what,
+            'says'        => $says,
+            'found'       => $found,
+            'found_label' => self::FOUND_AS_NOW,
+            'fix'         => $fix,
+            'paste'       => $paste,
+            'link'        => $link,
+            'press'       => $press,
         ];
     }
 
-    /** @return array{name: string, type: string, value: string} */
-    private static function txt(string $name, string $value): array
+    /**
+     * A TXT record to set on $name, in $domain's DNS, with where it is
+     * set: at the company that manages that DNS where Works knows it by
+     * its name servers, else where DNS is usually managed.
+     *
+     * @return array{name: string, type: string, value: string, where: string}
+     */
+    public static function txt(string $domain, string $name, string $value): array
     {
-        return ['name' => $name, 'type' => 'TXT', 'value' => $value];
+        $host = self::dnsHost($domain);
+
+        return [
+            'name'  => $name,
+            'type'  => 'TXT',
+            'value' => $value,
+            'where' => $host !== null
+                ? 'A TXT record, set at ' . $host['name'] . ', where ' . $domain . '\'s DNS is managed.'
+                : self::whereUnknown('TXT'),
+        ];
+    }
+
+    /** Where a record is set, for a domain whose DNS host Works does not know. */
+    private static function whereUnknown(string $type): string
+    {
+        return 'A ' . $type . ' record, set where your domain\'s DNS is managed: often your web host, or the company the domain was bought from.';
+    }
+
+    /** The DNS host's own page on setting a record, or null where Works does not know the host. */
+    public static function dnsLink(string $domain): ?array
+    {
+        $host = self::dnsHost($domain);
+
+        return $host !== null ? ['label' => 'How to add a DNS record at ' . $host['name'], 'url' => $host['url']] : null;
+    }
+
+    /** @return array{name: string, url: string}|null */
+    private static function dnsHost(string $domain): ?array
+    {
+        if (!array_key_exists($domain, self::$dnsHosts)) {
+            self::$dnsHosts[$domain] = DnsHosts::of($domain);
+        }
+
+        return self::$dnsHosts[$domain];
     }
 
     /** @return array{label: string, url: string} */

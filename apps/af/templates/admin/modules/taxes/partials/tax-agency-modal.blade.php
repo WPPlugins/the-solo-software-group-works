@@ -63,10 +63,10 @@
             </div>
         </div>
 
-        <div class="tssg-modal-footer">
-            <button type="button" class="tssg-modal-btn tssg-modal-btn-ghost" id="tssg-tax-agency-cancel">Cancel</button>
-            <button type="button" class="tssg-modal-btn tssg-modal-btn-primary" id="tssg-tax-agency-submit">Add agency</button>
-        </div>
+        <x-tssg.modal-footer>
+            <x-tssg.modal-button id="tssg-tax-agency-cancel">Cancel</x-tssg.modal-button>
+            <x-tssg.modal-button tone="primary" id="tssg-tax-agency-submit">Add agency</x-tssg.modal-button>
+        </x-tssg.modal-footer>
 
     </div>
 </div>

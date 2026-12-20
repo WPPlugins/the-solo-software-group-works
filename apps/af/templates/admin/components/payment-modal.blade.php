@@ -114,10 +114,10 @@
             </div>
         </div>
 
-        <div class="tssg-modal-footer">
-            <button type="button" class="tssg-modal-btn tssg-modal-btn-ghost" id="tssg-books-payment-cancel">Cancel</button>
-            <button type="button" class="tssg-modal-btn tssg-modal-btn-primary" id="tssg-books-payment-submit">Record payment</button>
-        </div>
+        <x-tssg.modal-footer>
+            <x-tssg.modal-button id="tssg-books-payment-cancel">Cancel</x-tssg.modal-button>
+            <x-tssg.modal-button tone="primary" id="tssg-books-payment-submit">Record payment</x-tssg.modal-button>
+        </x-tssg.modal-footer>
 
     </div>
 </div>

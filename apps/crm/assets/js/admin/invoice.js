@@ -430,7 +430,14 @@
         }, function () {
             $btn.prop('disabled', true);
             TSSGAjax.post('tssg_bulk_resend_receipt', { ids: [receiptId] })
-                .done(function () {
+                .done(function (d) {
+                    // One receipt, so the answer is sent or it is not,
+                    // and the server's reason says why not.
+                    if (!d.sent) {
+                        TSSGModal.alert({ title: 'Not sent', message: (d.reasons && d.reasons[0]) || d.message });
+                        return;
+                    }
+
                     TSSGModal.alert({ title: 'Sent', message: 'Receipt resent to client.' });
                     $(document).trigger('tssg:activity-refresh');
                 })

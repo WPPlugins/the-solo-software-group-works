@@ -713,9 +713,14 @@
 
                 TSSGAjax.post('tssg_bulk_resend', { ids: [id] }, { silentFail: true })
                     .done(function (d) {
-                        let msg = d.sent + ' sent';
-                        if (d.failed) msg += ', ' + d.failed + ' failed';
-                        TSSGModal.alert({ title: 'Resend Complete', message: msg });
+                        // One message, so it was sent or it was not,
+                        // and the server's reason says why not.
+                        if (!d.sent) {
+                            TSSGModal.alert({ title: 'Not sent', message: (d.reasons && d.reasons[0]) || d.message });
+                            return;
+                        }
+
+                        TSSGModal.alert({ title: 'Resend Complete', message: d.message });
                     })
                     .fail(function () {
                         TSSGModal.alert({

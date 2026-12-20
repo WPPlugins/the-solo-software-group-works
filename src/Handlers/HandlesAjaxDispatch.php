@@ -17,6 +17,9 @@ use TSSG\Works\Contracts\RowScoped;
 use TSSG\Works\Model\AbstractModel;
 use TSSG\Works\Model\CalendarEntry;
 use TSSG\Works\Model\Mailbox;
+use TSSG\Works\Model\MailboxMember;
+use TSSG\Works\Model\MailThread;
+use TSSG\Works\Service\NotificationService;
 use TSSG\Works\Settings\UserSettings;
 use TSSG\Works\Utils\Log;
 
@@ -125,7 +128,7 @@ trait HandlesAjaxDispatch
             $payload = static::$method();
 
             Log::trace("{$tag} dispatch action={$wpAction} ok");
-            wp_send_json_success($payload);
+            wp_send_json_success(self::withHeldEmails($payload));
         } catch (AjaxException $e) {
             Log::debug("{$tag} dispatch action={$wpAction} failed: " . $e->getMessage());
             wp_send_json_error(
@@ -496,9 +499,13 @@ trait HandlesAjaxDispatch
         }
 
         // A mailbox's row holds a password and is written by
-        // Mail\Mailboxes alone, which empties it on a disconnect
-        if (is_a($class, Mailbox::class, true)) {
-            throw new AjaxException('Invalid model class.');
+        // Mail\Mailboxes alone, which empties it on a disconnect.
+        // Who is on it and where a conversation stands are written
+        // by Mail's own services too, each asking the mailbox first.
+        foreach ([Mailbox::class, MailboxMember::class, MailThread::class] as $closed) {
+            if (is_a($class, $closed, true)) {
+                throw new AjaxException('Invalid model class.');
+            }
         }
 
         // The name as the class declares it. PHP takes a class name
@@ -565,6 +572,27 @@ trait HandlesAjaxDispatch
     }
 
     // Internal
+
+    /**
+     * The action's answer, with the sentence of each email its work
+     * would have sent to a bounced address under held_emails
+     * (MESSAGING.md, A bounced address). Such an email is held back
+     * and logged as skipped wherever the send began, so a save that
+     * welcomes a client or a payment that sends a receipt answers as
+     * it always does, and ajax-core.js says the sentence beside it.
+     * An answer that is a list is left as it is: a key would turn it
+     * into an object under the script that reads it.
+     */
+    private static function withHeldEmails(mixed $payload): mixed
+    {
+        $held = NotificationService::takeHeld();
+
+        if ($held === [] || !is_array($payload) || ($payload !== [] && $payload === array_values($payload))) {
+            return $payload;
+        }
+
+        return $payload + ['held_emails' => $held];
+    }
 
     private static function shortClassName(): string
     {

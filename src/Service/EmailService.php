@@ -12,6 +12,7 @@ use TSSG\Works\Settings\UserSettings;
 use TSSG\Works\Crm\Model\AbstractClient;
 use TSSG\Works\Crm\Model\Contact;
 use TSSG\Works\Controllers\Public\UnsubscribeController;
+use TSSG\Works\Mail\HostCaps;
 use TSSG\Works\Mail\Mailboxes;
 use TSSG\Works\Mail\Transports\OutgoingMail;
 use TSSG\Works\Mail\Transports\SendResult;
@@ -77,11 +78,20 @@ final class EmailService
      *                                    Transactional mail gets
      *                                    neither. MarketingScope
      *                                    decides; nothing here does.
-     * @return array{success: bool, error: ?string, final: bool, bounced: bool, internet_id: ?string, mailbox_id: ?int}
+     * @param string|null  $replyTo       Where the answer goes, in
+     *                                    place of replyTo()'s chain:
+     *                                    the address a bug report's
+     *                                    form names (MAIL.md, Part 20).
+     *                                    Ignored unless valid.
+     * @return array{success: bool, error: ?string, final: bool, bounced: bool, over_limit: bool, internet_id: ?string, mailbox_id: ?int}
      *         final says trying again cannot help, and bounced that it
-     *         was the address the server refused. internet_id is the
-     *         Message-ID the email left under and mailbox_id the
-     *         mailbox it left through, each null by the site's mailer.
+     *         was the address the server refused. over_limit says the
+     *         host turned email away for what the domain sent this
+     *         hour, or has and its hour is not over: nothing is wrong
+     *         with the email, which goes once the hour has passed
+     *         (MAIL.md, Pacing). internet_id is the Message-ID the
+     *         email left under and mailbox_id the mailbox it left
+     *         through, each null by the site's mailer.
      */
     public static function send(
         string  $to,
@@ -90,7 +100,8 @@ final class EmailService
         array   $files = [],
         bool    $includeFooter = true,
         ?object $recipient = null,
-        bool    $marketing = false
+        bool    $marketing = false,
+        ?string $replyTo = null
     ): array {
         if (!is_email($to)) {
             return [
@@ -98,18 +109,36 @@ final class EmailService
                 'error'       => 'Invalid email: ' . $to,
                 'final'       => true,
                 'bounced'     => false,
+                'over_limit'  => false,
                 'internet_id' => null,
                 'mailbox_id'  => null,
             ];
         }
 
-        $mail    = self::compose($to, $subject, $body, $files, $includeFooter, $recipient, $marketing);
+        $mail    = self::compose($to, $subject, $body, $files, $includeFooter, $recipient, $marketing, $replyTo);
         $mailbox = Mailboxes::automatic();
 
         // A resting mailbox is passed by: its server could not be
         // reached a moment ago, and a page waits on that once
         if ($mailbox !== null && !$mailbox->isResting()) {
+            // Nothing is tried while the host's hour is called: each
+            // email it turns away counts against the domain too. Nor
+            // does the site's mailer stand in, since the host counts
+            // what it sends from the domain the same.
+            $until = HostCaps::waitingUntil($mailbox);
+
+            if ($until > 0) {
+                return self::answer(SendResult::retry('Your host is turning email from ' . $mailbox->domain() . ' away until ' . wp_date((string) get_option('time_format'), $until) . '.'), $mailbox, true);
+            }
+
             $result = SmtpTransport::for($mailbox)->send($mail);
+
+            if (!$result->isSent() && HostCaps::said($result->words)) {
+                HostCaps::turnedAway($mailbox, $result->words, Mailboxes::sentThisHour($mailbox));
+
+                return self::answer($result, $mailbox, true);
+            }
+
             Mailboxes::note($mailbox, $result);
 
             if (!$result->isUnreachable()) {
@@ -142,9 +171,73 @@ final class EmailService
         Mailbox $mailbox,
         string  $to,
         string  $subject,
-        string  $body
+        string  $body,
+        array   $headers = [],
+        string  $inReplyTo = ''
     ): SendResult {
-        return SmtpTransport::for($mailbox)->send(self::compose($to, $subject, $body));
+        $mail = self::compose($to, $subject, $body);
+
+        // An automatic reply says so in its headers, and answers the
+        // email it replies to (Mail\AfterHours)
+        if ($headers !== [] || $inReplyTo !== '') {
+            $mail = new OutgoingMail(
+                to:          $mail->to,
+                subject:     $mail->subject,
+                html:        $mail->html,
+                fromName:    $mail->fromName,
+                replyTo:     $mail->replyTo,
+                headers:     $headers + $mail->headers,
+                attachments: $mail->attachments,
+                inReplyTo:   $inReplyTo,
+                references:  $inReplyTo !== '' ? [$inReplyTo] : [],
+                text:        $mail->text,
+            );
+        }
+
+        return SmtpTransport::for($mailbox)->send($mail);
+    }
+
+    /**
+     * An email one person wrote in Mail and marked promotional, as it
+     * leaves (MAIL.md, Part 18, Marketing law): the document with the
+     * footer, which carries the postal address and the unsubscribe link
+     * of the record the email lands with, the footer alone for the
+     * email's plain words, and the one-press unsubscribe headers.
+     * $record is that record, a client's own or a contact's
+     * (Mail\Promotional::lands()). Null where no unsubscribe link can
+     * be made: a promotional email never leaves without one.
+     *
+     * @return array{html: string, footer: string, headers: array<string, string>}|null
+     */
+    public static function promotional(string $subject, string $body, object $record): ?array
+    {
+        $unsubscribe = UnsubscribeController::urlForRecipient($record);
+
+        if ($unsubscribe === '') {
+            return null;
+        }
+
+        return [
+            'html'    => self::document($subject, $body, true, $record, true, $unsubscribe),
+            'footer'  => self::appendFooter('', $record, true, $unsubscribe),
+            'headers' => self::unsubscribeHeaders($unsubscribe),
+        ];
+    }
+
+    /**
+     * The document an email arrives as, for the email editor's
+     * Preview: the footer where the send adds one, and the wrapper.
+     * Nothing is sent. A marketing email's unsubscribe link is made
+     * for the person it reaches, and a preview reaches nobody, so
+     * the link is drawn and leads nowhere.
+     */
+    public static function preview(
+        string $subject,
+        string $body,
+        bool   $includeFooter = true,
+        bool   $marketing = false
+    ): string {
+        return self::document($subject, $body, $includeFooter, null, $marketing, $marketing ? '#' : null);
     }
 
     private static function compose(
@@ -154,36 +247,90 @@ final class EmailService
         array   $files = [],
         bool    $includeFooter = true,
         ?object $recipient = null,
-        bool    $marketing = false
+        bool    $marketing = false,
+        ?string $replyTo = null
     ): OutgoingMail {
-        // Marketing mail must carry the postal address and the
-        // opt-out path, so the per-notifier toggle is overridden
-        // here rather than trusted at each call site.
-        $includeFooter = $includeFooter || $marketing;
-
-        if ($includeFooter) {
-            $body = self::appendFooter($body, $recipient, $marketing);
-        }
+        $document = self::document($subject, $body, $includeFooter, $recipient, $marketing);
 
         return new OutgoingMail(
-            $to,
-            $subject,
-            self::wrapHtml($subject, $body),
-            self::fromName(),
-            self::replyTo(),
-            self::listHeaders($recipient, $marketing),
-            self::buildAttachments($files)
+            to:          $to,
+            subject:     $subject,
+            html:        $document,
+            fromName:    self::fromName(),
+            replyTo:     $replyTo !== null && is_email($replyTo) ? $replyTo : self::replyTo(),
+            headers:     self::listHeaders($recipient, $marketing),
+            attachments: self::buildAttachments($files),
+            text:        self::plainText($document),
         );
     }
 
-    /** @return array{success: bool, error: ?string, final: bool, bounced: bool, internet_id: ?string, mailbox_id: ?int} */
-    private static function answer(SendResult $result, ?Mailbox $mailbox): array
+    /**
+     * Markup as plain text, for the part of an email a reader that
+     * draws no markup shows, and a phone's preview reads: a block ends
+     * its line, a table's cells stand apart, and a link keeps where it
+     * leads. The head and its title are left out, so the subject never
+     * runs into the words.
+     *
+     * Every email Works sends carries it: automatic mail since
+     * 3.1.1 (compose()), which left as markup alone before, and
+     * an email written in Mail (Outbox). Grok's receipt of rc.1 found
+     * a table's cells run together and a campaign's subject run into
+     * its body where a reader made its own.
+     */
+    public static function plainText(string $html): string
+    {
+        $text = (string) preg_replace('/<(style|script|head|title)\b[^>]*>.*?<\/\1>/is', '', $html);
+        $text = (string) preg_replace_callback(
+            '/<a\b[^>]*\bhref\s*=\s*"([^"]*)"[^>]*>(.*?)<\/a>/is',
+            static function (array $found): string {
+                $words = trim(wp_strip_all_tags($found[2]));
+                $leads = html_entity_decode($found[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+                return $words === '' || $words === $leads || str_starts_with($leads, 'mailto:') ? ($words !== '' ? $words : $leads) : $words . ' (' . $leads . ')';
+            },
+            $text
+        );
+        $text = (string) preg_replace('/<\/t[dh]>/i', ' ', $text);
+        $text = (string) preg_replace('/<br\s*\/?>|<\/(?:p|div|h[1-6]|li|tr|blockquote|table)>/i', "\n", $text);
+        $text = html_entity_decode(wp_strip_all_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $text = (string) preg_replace('/[ \t\x{00A0}]+/u', ' ', $text);
+        $text = (string) preg_replace('/ ?\n ?/', "\n", $text);
+
+        return trim((string) preg_replace('/\n{3,}/', "\n\n", $text));
+    }
+
+    /**
+     * A rendered body as the whole document that leaves: its footer
+     * and its wrapper. $unsubscribe stands in for the reader's own
+     * unsubscribe link where there is no reader (preview()).
+     */
+    private static function document(
+        string  $subject,
+        string  $body,
+        bool    $includeFooter,
+        ?object $recipient,
+        bool    $marketing,
+        ?string $unsubscribe = null
+    ): string {
+        // Marketing mail must carry the postal address and the
+        // opt-out path, so the per-notifier toggle is overridden
+        // here rather than trusted at each call site.
+        if ($includeFooter || $marketing) {
+            $body = self::appendFooter($body, $recipient, $marketing, $unsubscribe);
+        }
+
+        return self::wrapHtml($subject, $body);
+    }
+
+    /** @return array{success: bool, error: ?string, final: bool, bounced: bool, over_limit: bool, internet_id: ?string, mailbox_id: ?int} */
+    private static function answer(SendResult $result, ?Mailbox $mailbox, bool $overLimit = false): array
     {
         return [
             'success'     => $result->isSent(),
             'error'       => $result->isSent() ? null : $result->words,
-            'final'       => $result->isRefused(),
-            'bounced'     => $result->addressRefused,
+            'final'       => $result->isRefused() && !$overLimit,
+            'bounced'     => $result->addressRefused && !$overLimit,
+            'over_limit'  => $overLimit,
             'internet_id' => $result->internetId !== '' ? $result->internetId : null,
             'mailbox_id'  => $mailbox !== null ? (int) $mailbox->id : null,
         ];
@@ -206,17 +353,29 @@ final class EmailService
      *
      * Each tier passes through headerName() before it is taken, so a
      * name that cleans to nothing falls to the next one.
+     *
+     * $userId names the sending person where it is not the one
+     * signed in: an email a person wrote leaves under their name
+     * whichever request sends it, the scheduler's included
+     * (Mail\Outbox).
      */
-    private static function fromName(): string
+    public static function fromName(?int $userId = null): string
     {
-        return self::headerName(UserSettings::displayNameOverride())
+        return self::headerName(UserSettings::displayNameOverride($userId))
             ?: self::headerName(Settings::string(SettingKeys::EMAIL_FROM_NAME, ''))
             ?: self::headerName(Settings::companyName())
             ?: self::headerName(Settings::siteTitle());
     }
 
     /**
-     * The Reply-To, same shape:
+     * The Reply-To of automatic mail. Where the business has named
+     * its main mailbox (Mailboxes::main(), decision 95), that
+     * mailbox's address and nothing else, whoever pressed Send
+     * (decision 46): a client's reply lands where Works reads it.
+     *
+     * Until one is named, and in the free edition, which has no
+     * inbox to name, the chain that has always stood, same shape as
+     * fromName():
      *   1. The sending user's CRM profile email, the override only,
      *      for the reason fromName() gives.
      *   2. Settings::EMAIL_REPLY_TO
@@ -228,9 +387,43 @@ final class EmailService
      */
     private static function replyTo(): string
     {
+        $main    = method_exists(Mailboxes::class, 'main') ? Mailboxes::main() : null;
+        $address = $main instanceof Mailbox ? (string) $main->address : '';
+
+        if ($address !== '' && is_email($address)) {
+            return $address;
+        }
+
         $replyTo = UserSettings::emailOverride() ?: self::businessReplyTo();
 
         return $replyTo && is_email($replyTo) ? $replyTo : '';
+    }
+
+    /**
+     * Where a reply to automatic mail sent now by the person signed in
+     * goes: replyTo() as it reads, '' for none. The email modal and the
+     * Mailboxes page say this address, so neither says the main
+     * mailbox on a site that has none (Grok's receipt of 3.1.0-rc.1).
+     */
+    public static function replyAddress(): string
+    {
+        return self::replyTo();
+    }
+
+    /**
+     * The address a client is told to write to: in a footer, the
+     * company email merge tag, the SMS consent page and a public
+     * proposal (MAIL.md, Part 20). The main mailbox's once one is
+     * named, so what a client writes lands where Works reads it; until
+     * then, and in the free edition, the From setting as it always
+     * was. '' where neither is set: each place keeps its own fallback.
+     */
+    public static function businessAddress(): string
+    {
+        $main    = method_exists(Mailboxes::class, 'main') ? Mailboxes::main() : null;
+        $address = $main instanceof Mailbox ? (string) $main->address : '';
+
+        return $address !== '' && is_email($address) ? $address : Settings::string(SettingKeys::EMAIL_FROM_ADDRESS, '');
     }
 
     /**
@@ -260,10 +453,12 @@ final class EmailService
     ): array {
         $unsubscribe = self::unsubscribeUrlFor($recipient, $marketing);
 
-        if ($unsubscribe === '') {
-            return [];
-        }
+        return $unsubscribe !== '' ? self::unsubscribeHeaders($unsubscribe) : [];
+    }
 
+    /** @return array<string, string> the List-Unsubscribe headers for one link */
+    private static function unsubscribeHeaders(string $unsubscribe): array
+    {
         return [
             'List-Unsubscribe'      => '<' . $unsubscribe . '>',
             'List-Unsubscribe-Post' => 'List-Unsubscribe=One-Click',
@@ -350,7 +545,8 @@ final class EmailService
     private static function appendFooter(
         string  $body,
         ?object $recipient = null,
-        bool    $marketing = false
+        bool    $marketing = false,
+        ?string $unsubscribe = null
     ): string {
         $template = trim((string) Settings::string(
             SettingKeys::EMAIL_FOOTER_TEMPLATE,
@@ -364,7 +560,8 @@ final class EmailService
         $rendered = self::renderFooterTemplate(
             $template,
             $recipient,
-            $marketing
+            $marketing,
+            $unsubscribe
         );
 
         if ($rendered === '') {
@@ -420,17 +617,18 @@ final class EmailService
     private static function renderFooterTemplate(
         string $template,
         ?object $recipient,
-        bool    $marketing = false
+        bool    $marketing = false,
+        ?string $unsubscribe = null
     ): string {
         $vars = [
             'company_name'    => Settings::string(SettingKeys::COMPANY_NAME, ''),
             'company_phone'   => Settings::string(SettingKeys::COMPANY_PHONE, ''),
-            'company_email'   => Settings::string(SettingKeys::EMAIL_FROM_ADDRESS, ''),
+            'company_email'   => self::businessAddress(),
             'company_address' => Settings::companyAddress(),
             'privacy_link'    => self::resolvePrivacyUrl(),
             'site_url'        => home_url('/'),
             'year'            => current_time('Y'),
-            'unsubscribe_link' => self::unsubscribeUrlFor(
+            'unsubscribe_link' => $unsubscribe ?? self::unsubscribeUrlFor(
                 $recipient,
                 $marketing
             ),

@@ -106,18 +106,10 @@
         </div>
 
         {{-- Footer --}}
-        <div class="tssg-modal-footer">
-            <button type="button"
-                    class="tssg-modal-btn tssg-modal-btn-ghost"
-                    id="tssg-payment-cancel">
-                Cancel
-            </button>
-            <button type="button"
-                    class="tssg-modal-btn tssg-modal-btn-primary"
-                    id="tssg-payment-submit">
-                Record Payment
-            </button>
-        </div>
+        <x-tssg.modal-footer>
+            <x-tssg.modal-button id="tssg-payment-cancel">Cancel</x-tssg.modal-button>
+            <x-tssg.modal-button tone="primary" id="tssg-payment-submit">Record Payment</x-tssg.modal-button>
+        </x-tssg.modal-footer>
 
     </div>
 </div>

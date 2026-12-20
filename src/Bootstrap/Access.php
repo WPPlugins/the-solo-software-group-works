@@ -167,9 +167,40 @@ final class Access
         // The record of a move, written by a card's run alone
         Model\ImportLink::class      => self::CAP_ADMIN,
 
-        // A business mailbox. ListHandler and the dispatch trait
-        // refuse it; Mail\Mailboxes is its only writer.
-        Model\Mailbox::class         => self::CAP_ADMIN,
+        // A business mailbox, its conversations and its emails
+        // (MAIL.md, Part 19). The tier is only the door: which
+        // mailbox is the row's own answer (Mailbox::canActOn()).
+        // ListHandler refuses all three and the dispatch trait the
+        // first two, so the one generic write is a draft's
+        // composing fields (MailItem::editableFields()).
+        Model\Mailbox::class         => self::CAP_FIELD,
+        Model\MailThread::class      => self::CAP_FIELD,
+        Model\MailItem::class        => self::CAP_FIELD,
+
+        // Who is on a shared mailbox, what Works reads of a folder,
+        // what it knows of an address and the records a conversation
+        // is filed on: written by Mail\Mailboxes, Mail\MailSync,
+        // Mail\Bounces and Mail\Filing alone. Each model takes no
+        // field from the autosave, and no list action names one.
+        Model\MailboxMember::class   => self::CAP_ADMIN,
+        Model\MailboxFolder::class   => self::CAP_ADMIN,
+        Model\MailAddress::class     => self::CAP_ADMIN,
+        Model\MailLink::class        => self::CAP_ADMIN,
+
+        // A person in the address book (MAIL.md, Part 19): a Works
+        // User's, listed, added, edited and trashed through core's
+        // ListHandler and ModelSaveHandler with no handler of its own.
+        Model\Correspondent::class   => self::CAP_CORE,
+    ];
+
+    /**
+     * Core's own models a Servicer may write through the generic
+     * save, beside each app's fieldWriteModels(): an email being
+     * written, whose draft saves itself at every role that holds a
+     * mailbox.
+     */
+    private const FIELD_WRITE_MODELS = [
+        Model\MailItem::class,
     ];
 
     /**
@@ -186,8 +217,8 @@ final class Access
      * Specific action handlers to tier, core's handlers; each
      * app's handlerCaps() adds its own. Model-dispatched handlers
      * (ModelSaveHandler, FileActionHandler, FileUploadHandler,
-     * ActivityRefreshHandler, TestSendHandler) resolve their tier
-     * from the posted model instead, through
+     * ActivityRefreshHandler, TestSendHandler, EmailEditorHandler)
+     * resolve their tier from the posted model instead, through
      * capabilityForFieldPath() where a Servicer may write, and are
      * intentionally absent so a removed override fails closed.
      */
@@ -196,6 +227,8 @@ final class Access
         Handlers\UserSettingsSaveHandler::class => self::CAP_FIELD,
         Handlers\DismissHandler::class          => self::CAP_FIELD,
         Handlers\BugReportHandler::class        => self::CAP_FIELD,
+        // Whoever can be asked for their password can answer.
+        Handlers\ReauthHandler::class           => self::CAP_FIELD,
         // Answering the SMS consent box on your own profile. The
         // bulk send in the same class checks admin for itself.
         Handlers\StaffOptinHandler::class       => self::CAP_FIELD,
@@ -205,12 +238,34 @@ final class Access
         // Arranging one's own dashboard; DashboardHandler holds the
         // app to one the person may enter.
         Handlers\DashboardHandler::class        => self::CAP_FIELD,
+        // Writing and sending an email as a mailbox one holds. Each
+        // action asks the email's own row, or the mailbox.
+        Handlers\MailComposeHandler::class      => self::CAP_FIELD,
+        // Opening a file an email carried. The email's own row
+        // answers, and the attachment gate after it.
+        Handlers\MailAttachmentHandler::class   => self::CAP_FIELD,
+        // The Mail page: reading, pressing and assigning a conversation,
+        // and one's own view and notice. Each action asks the
+        // conversation's own row, or the person's own mailboxes.
+        Handlers\MailHandler::class             => self::CAP_FIELD,
+        Handlers\MailPrefsHandler::class        => self::CAP_FIELD,
+        // The actions on a conversation. Each run asks the action's own
+        // capability, its app's grant and the conversation's row.
+        Handlers\MailActionHandler::class       => self::CAP_FIELD,
+        // Export of a mailbox or a client's mail, and the iPhone
+        // profile. Each action asks the row: the client at the core
+        // tier, a mailbox's holder or a Works Admin.
+        Handlers\MailExportHandler::class       => self::CAP_FIELD,
 
         // Core: client work
         Handlers\ZipLookupHandler::class        => self::CAP_CORE,
 
         // Core: user-facing utilities
         Handlers\SendNotifierHandler::class     => self::CAP_CORE,
+        // One way to send. Each action asks its kind's own tier,
+        // feature and app (Sending\Sends::allowed()) and the
+        // subject's row.
+        Handlers\SendHandler::class             => self::CAP_CORE,
         Handlers\AIPromptHandler::class         => self::CAP_CORE,
         // Disconnecting one's own AI app; never license-gated, so a
         // lapsed license can still cut a connection off.
@@ -220,6 +275,9 @@ final class Access
         // Explain on a report: the door. The report's own app grant,
         // tier and license feature are ReportRunner's, inside.
         Handlers\ReportExplainHandler::class    => self::CAP_CORE,
+        // The AI presses on mail: the assistant's own tier. Each press
+        // asks the draft's row or the conversation's, inside.
+        Handlers\MailAssistHandler::class       => self::CAP_CORE,
 
         // Admin: settings, notifiers, logs, team
         Handlers\SettingsSaveHandler::class     => self::CAP_ADMIN,
@@ -236,7 +294,9 @@ final class Access
         Handlers\MailSetupHandler::class        => self::CAP_ADMIN,
         Handlers\MailboxHandler::class          => self::CAP_ADMIN,
         Handlers\MailHostHandler::class         => self::CAP_ADMIN,
+        Handlers\MailReadingHandler::class      => self::CAP_ADMIN,
         Handlers\MailCheckupHandler::class      => self::CAP_ADMIN,
+        Handlers\MailCheckupFixHandler::class   => self::CAP_ADMIN,
         Handlers\AiConnectionTestHandler::class => self::CAP_ADMIN,
         Handlers\AiUsageRefreshHandler::class   => self::CAP_ADMIN,
         Handlers\AiConnectorAdminHandler::class => self::CAP_ADMIN,
@@ -269,6 +329,11 @@ final class Access
         'tssg-calendar'       => self::CAP_FIELD,
         'tssg-settings'       => self::CAP_FIELD,
         'tssg-reports'        => self::CAP_CORE,
+        // The Mail page: anyone who holds a mailbox, a Servicer with a
+        // work email included. The page refuses one who holds none.
+        'tssg-mail'           => self::CAP_FIELD,
+        // The address book, reached from the Mail page.
+        'tssg-address-book'   => self::CAP_CORE,
         // The move from another product is an import, a Works Admin's.
         'tssg-move'           => self::CAP_ADMIN,
         'tssg-messaging-list' => self::CAP_ADMIN,
@@ -370,13 +435,15 @@ final class Access
             'line'  => 'Work your CRM from Claude, ChatGPT, Grok or Meta Muse, on the web or their phone apps, on your own subscription. What each app allows depends on its plan.',
         ],
         // MAIL.md, Part 22. The title and the line say what the
-        // release holds and no more, so they are written again with
-        // the release that brings the inbox.
+        // release holds and no more. 3.1.1 wrote them again for the
+        // release that brings the inbox (decision 219): until then
+        // they were One-Press Mailboxes, and named only the mailbox
+        // made at the host and the bounce.
         self::FEATURE_MAIL => [
             'tier'  => self::TIER_PREMIUM,
             'class' => \TSSG\Works\Mail\Hosts\CpanelHost::class,
-            'title' => 'One-Press Mailboxes',
-            'line'  => 'On a cPanel host, Works makes your business mailbox and connects it in one press, and keeps as many mailboxes connected as you have.',
+            'title' => 'Mail',
+            'line'  => 'Read and answer your business\'s email in Works: every mailbox you connect, shared ones for your team, and each conversation beside its client. On a cPanel host, Works makes a mailbox in one press and fixes what its checkup finds.',
         ],
     ];
 
@@ -586,6 +653,20 @@ final class Access
     }
 
     /**
+     * Whether a WordPress user may be the business's owner: they
+     * hold the admin tier, as a Works Admin or a WordPress
+     * administrator (the owner's rule, 18 December 2026). The owner
+     * receives every notice meant for the business and sends its
+     * automatic emails when nobody is signed in, so the settings
+     * save, the Team tab, the install wizard and the notices all
+     * ask this (SECURITY.md, SEC-144).
+     */
+    public static function mayOwn(int $userId): bool
+    {
+        return $userId > 0 && user_can($userId, self::CAP_ADMIN);
+    }
+
+    /**
      * One grant per installed app, each app's GRANT, in app order.
      *
      * @return list<string>
@@ -765,7 +846,7 @@ final class Access
      */
     public static function capabilityForFieldPath(string $modelClass): string
     {
-        foreach (self::map('fieldWriteModels') as $class) {
+        foreach (self::map('fieldWriteModels', self::FIELD_WRITE_MODELS) as $class) {
             if (is_a($modelClass, $class, true)) {
                 return self::CAP_FIELD;
             }

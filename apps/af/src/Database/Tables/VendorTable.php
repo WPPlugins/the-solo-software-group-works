@@ -15,7 +15,9 @@ use TSSG\Works\Database\Tables\AbstractTable;
  * tax_id holds Crypt::encrypt() output and tax_id_last4 is what a
  * screen shows; user_id marks a staff member who fronts money and is
  * reimbursed through payables. Created with the ledger because
- * journal_lines keys it.
+ * journal_lines keys it. email is indexed because Mail asks whose
+ * every arriving email's address is (core's MAIL.md, Part 9, Changed
+ * tables; Mail\VendorParties), as the CRM's clients are asked.
  */
 final class VendorTable extends AbstractTable
 {
@@ -56,6 +58,7 @@ final class VendorTable extends AbstractTable
 
             PRIMARY KEY (id),
             INDEX idx_name    (name),
+            INDEX idx_email   (email),
             INDEX idx_1099    (is_1099),
             INDEX idx_user    (user_id),
             INDEX idx_draft   (draft),

@@ -2,13 +2,19 @@
 {{-- templates/admin/modules/messaging/sent-log-rows.blade.php --}}
 {{-- Copyright (c) 2026 The Solo Software Group --}}
 
+{{-- A row that is part of a conversation opens it on the Mail page,
+     where the person may open that conversation (MAIL.md, Part 16):
+     the email's words are kept once, there, and the log's view of a
+     composed email holds none of them. Every other row opens the
+     log's own view. --}}
+
 <tbody id="the-list">
     @forelse($items as $log)
         <tr class="iedit level-0
             clickable-row
             tssg-log-row-{{ $log->status }}"
             data-id="{{ $log->id }}"
-            data-edit-url="{!! esc_url(admin_url('admin.php?page=tssg-sent-log-view' . '&id=' . $log->id)) !!}">
+            data-edit-url="{!! esc_url(\TSSG\Works\Mail\Correspondence::conversationOf($log, get_current_user_id()) ?: admin_url('admin.php?page=tssg-sent-log-view' . '&id=' . $log->id)) !!}">
 
             @if($selectable ?? true)
                 <th scope="row"

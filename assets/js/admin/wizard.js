@@ -329,6 +329,18 @@
             .filter('[data-owner-role-for="' + id + '"]').show();
     });
 
+    // Only an admin is the owner (MAIL.md, decision 200), so a pick
+    // the save refused is saved again once its role row makes them a
+    // Works Admin. The autosave skips a select whose value has not
+    // moved, so its kept value is let go first.
+    $(document).on('tssg:team-role-saved', function (e, userId, data) {
+        var $owner = $('#tssg-wizard-owner');
+
+        if (!$owner.length || !data.mayOwn || String($owner.val()) !== String(userId)) return;
+
+        $owner.data('original-value', '').trigger('change');
+    });
+
     // -- Finish: stamp complete and repaint the summary
 
     function finish() {

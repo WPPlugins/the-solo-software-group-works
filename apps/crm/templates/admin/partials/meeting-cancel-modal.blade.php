@@ -62,18 +62,10 @@
         </div>
 
         {{-- Footer --}}
-        <div class="tssg-modal-footer">
-            <button type="button"
-                    class="tssg-modal-btn tssg-modal-btn-primary"
-                    id="tssg-meeting-cancel-reschedule">
-                Reschedule
-            </button>
-            <button type="button"
-                    class="tssg-modal-btn tssg-modal-btn-danger"
-                    id="tssg-meeting-cancel-confirm">
-                Cancel Meeting
-            </button>
-        </div>
+        <x-tssg.modal-footer>
+            <x-tssg.modal-button tone="primary" id="tssg-meeting-cancel-reschedule">Reschedule</x-tssg.modal-button>
+            <x-tssg.modal-button tone="danger" id="tssg-meeting-cancel-confirm">Cancel Meeting</x-tssg.modal-button>
+        </x-tssg.modal-footer>
 
     </div>
 </div>

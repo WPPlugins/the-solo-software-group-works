@@ -4,11 +4,12 @@
 /*
  * Calendar module sheet.
  *
- * Loaded on the Calendar page and the dashboard, after components.css
- * and segmented-toggle.css. Holds the page (nav, scope pill, Show
- * menu, agenda, day grid, week, month), the rows every calendar
- * surface shares, the week strip the widget and the Week view share,
- * and the detail sheet. The widget lives in dashboard.css, the
+ * Loaded on the Calendar page and the dashboard, after components.css,
+ * segmented-toggle.css and sheet.css. Holds the page (nav, scope
+ * pill, Show menu, agenda, day grid, week, month), the rows every
+ * calendar surface shares, the week strip the widget and the Week
+ * view share, and what an item's detail shows. The detail's sheet
+ * itself is sheet.css's, the widget lives in dashboard.css, the
  * switch skin in components.css; this sheet only lays the Show menu
  * out around the switches.
  *
@@ -1784,119 +1785,22 @@ a.tssg-calendar-add-menu__item:visited {
 
 /* ============================================================================
    DETAIL SHEET
-   A bottom sheet on a phone (grip, scrim, slides up, swipes down);
-   a popover card docked right on a desktop. TSSGModalSwipe shows and
-   hides the root and adds .swipe-closing to the panel on a swipe.
-   ============================================================================ */
-
-.tssg-calendar-sheet {
-    position: fixed;
-    inset: 0;
-    z-index: 99991;
-}
-
-.tssg-calendar-sheet__scrim {
-    position: absolute;
-    inset: 0;
-    background: var(--scrim);
-    animation: tssgCalendarFade 0.2s ease-out;
-}
-
-.tssg-calendar-sheet__panel {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    max-height: 85vh;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    -webkit-overflow-scrolling: touch;
-    padding: 10px 18px calc(20px + env(safe-area-inset-bottom, 0px));
-    border-radius: 16px 16px 0 0;
-    background: var(--white);
-    box-shadow: var(--shadow-modal);
-    color: var(--text-primary);
-    animation: tssgCalendarSheetUp 0.25s ease-out;
-
-    /* What the panel scrolls into view, an opened field form or a
-       status line, stops clear of the sticky bar and its close button
-       above and of the actions footer below, at its two-row height
-       (a note over the buttons). */
-    scroll-padding: 56px 0 calc(104px + env(safe-area-inset-bottom, 0px));
-}
-
-.tssg-calendar-sheet__panel.swipe-closing {
-    animation: tssgCalendarSheetDown 0.3s ease-in forwards;
-}
-
-/* The grip and the close button stay at the top while the panel
-   scrolls. The bar spans the panel's padding, so it covers what
-   scrolls under it edge to edge, and sticks past that padding to the
-   panel's very top (sticky offsets count from inside the padding);
-   the button hangs from it into the item's kind row
+   The sheet is x-tssg.sheet (sheet.css): a bottom sheet on a phone, a
+   popover card under the header at a desk. Its bar is a strip the
+   close button hangs from, into the item's kind row
    (.tssg-calendar-detail__top), which sticks right under the bar, so
    the two make one opaque band as tall as the button and nothing
-   scrolls under the button itself. */
-.tssg-calendar-sheet__bar {
-    position: sticky;
-    top: -10px;
-    z-index: 2;
-    height: 20px;
-    margin: -10px -18px 0;
-    padding-top: 10px;
-    background: var(--white);
-}
+   scrolls under the button itself. What is the calendar's own is
+   here: where the panel stops what it scrolls into view, and the two
+   lines the body shows in an item's place.
+   ============================================================================ */
 
-.tssg-calendar-sheet__grip {
-    display: block;
-    width: 38px;
-    height: 4px;
-    margin: 0 auto 6px;
-    border-radius: var(--radius-pill);
-    background: var(--smoke);
-}
-
-.tssg-calendar-sheet__close {
-    position: absolute;
-    top: 8px;
-    right: 8px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 44px;
-    height: 44px;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: var(--white);
-    font-size: 0;
-    color: var(--text-secondary);
-    cursor: pointer;
-}
-
-/* A drawn cross, so the button needs no icon font. */
-.tssg-calendar-sheet__close::before,
-.tssg-calendar-sheet__close::after {
-    content: "";
-    position: absolute;
-    width: 16px;
-    height: 1.5px;
-    background: currentColor;
-    transform: rotate(45deg);
-}
-
-.tssg-calendar-sheet__close::after {
-    transform: rotate(-45deg);
-}
-
-.tssg-calendar-sheet__close:hover {
-    background: var(--fog);
-    color: var(--navy);
-}
-
-.tssg-calendar-sheet__close:focus-visible {
-    outline: 2px solid var(--navy-mid);
-    outline-offset: -2px;
+/* What the panel scrolls into view, an opened field form or a status
+   line, stops clear of the sticky bar and its close button above and
+   of the actions footer below, at its two-row height (a note over
+   the buttons). */
+.tssg-calendar-sheet .tssg-sheet__panel {
+    scroll-padding: 56px 0 calc(104px + env(safe-area-inset-bottom, 0px));
 }
 
 .tssg-calendar-sheet__loading,
@@ -1911,18 +1815,10 @@ a.tssg-calendar-add-menu__item:visited {
     color: var(--error-text);
 }
 
-@keyframes tssgCalendarFade {
-    from { opacity: 0; }
-    to   { opacity: 1; }
-}
-
+/* The phone's add menu slides up as the sheet does. */
 @keyframes tssgCalendarSheetUp {
     from { transform: translateY(100%); }
     to   { transform: translateY(0); }
-}
-
-@keyframes tssgCalendarSheetDown {
-    to { transform: translateY(100%); }
 }
 
 /* ============================================================================
@@ -2846,44 +2742,7 @@ a.tssg-calendar-add-menu__item:visited {
         left: calc(100% + 6px);
     }
 
-    /* -- Detail: a popover card docked right under the header -- */
-
-    .tssg-calendar-sheet__scrim {
-        background: rgba(8, 14, 28, 0.18);
-    }
-
-    .tssg-calendar-sheet__panel {
-        top: 128px;
-        right: 24px;
-        bottom: auto;
-        left: auto;
-        width: 400px;
-        max-height: calc(100vh - 152px);
-        padding: 18px 22px 22px;
-        border-radius: var(--radius-lg);
-        box-shadow: var(--shadow-lg);
-        animation: tssgCalendarPop 0.18s ease-out;
-    }
-
-    .tssg-calendar-sheet__panel.swipe-closing {
-        animation: tssgCalendarFadeOut 0.2s ease-in forwards;
-    }
-
-    .tssg-calendar-sheet__bar {
-        top: -18px;
-        height: 18px;
-        margin: -18px -22px 0;
-        padding-top: 0;
-    }
-
-    .tssg-calendar-sheet__grip {
-        display: none;
-    }
-
-    .tssg-calendar-sheet__close {
-        top: 10px;
-        right: 10px;
-    }
+    /* -- Detail: in the sheet's popover card (sheet.css) -- */
 
     /* Under the 18px bar, to the button's foot at 54px. */
     .tssg-calendar-detail__top {
@@ -2907,10 +2766,6 @@ a.tssg-calendar-add-menu__item:visited {
 @keyframes tssgCalendarPop {
     from { opacity: 0; transform: translateY(-6px); }
     to   { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes tssgCalendarFadeOut {
-    to { opacity: 0; }
 }
 
 /* ============================================================================

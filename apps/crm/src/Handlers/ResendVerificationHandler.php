@@ -6,9 +6,17 @@ namespace TSSG\Works\Crm\Handlers;
 
 defined('ABSPATH') || exit;
 
+// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- exception
+// messages here are caught by the AJAX dispatch envelope and returned as JSON,
+// or logged; none is written into HTML.
+
 use TSSG\Works\Data\SmsConsentTier;
+use TSSG\Works\Crm\Components\ContactStatus;
 use TSSG\Works\Crm\Model\AbstractClient;
+use TSSG\Works\Crm\Model\ClientActivityLog;
 use TSSG\Works\Crm\Model\Contact;
+use TSSG\Works\Mail\Bounces;
+use TSSG\Works\Model\ActivityLog;
 use TSSG\Works\Notifications\SentNotifierLog;
 use TSSG\Works\Crm\Service\EmailVerificationService;
 use TSSG\Works\Service\SmsOptinService;
@@ -17,8 +25,11 @@ use TSSG\Works\Handlers\AbstractAjaxHandler;
 use TSSG\Works\Handlers\AjaxException;
 
 /**
- * Resend email verification, SMS opt-in request, or marketing
- * opt-in. Works for both client-level and contact-level requests.
+ * The actions under a client's or a contact's email and phone
+ * (Components\ContactStatus): resend email verification, the SMS
+ * opt-in request or the marketing opt-in, and Try again beside an
+ * address marked bounced. Works for both client-level and
+ * contact-level requests.
  *
  * The services record what they sent, so sent_message comes from
  * the same collector an automatic send uses and the confirmation
@@ -48,6 +59,7 @@ final class ResendVerificationHandler extends AbstractAjaxHandler
             'sms_optin',
             'sms_marketing_optin',
             'marketing_optin',
+            'bounce_clear',
         ];
         if (!in_array($type, $allowed, true)) {
             throw new AjaxException('Invalid action type.');
@@ -77,6 +89,18 @@ final class ResendVerificationHandler extends AbstractAjaxHandler
             $target = $contact;
         }
 
+        if ($type === 'bounce_clear') {
+            return self::tryAgain($target, $client);
+        }
+
+        // Every other action here is an email to the address, and an
+        // email to a bounced address is held back. Said here, the
+        // refusal is the sentence that names the way out.
+        $held = Bounces::holding((string) ($target->email ?? ''));
+        if ($held !== null) {
+            throw new AjaxException($held);
+        }
+
         return match ($type) {
             'email_verify'        => self::emailVerify($target, $client),
             'sms_optin'           => self::smsOptinSend(
@@ -91,6 +115,41 @@ final class ResendVerificationHandler extends AbstractAjaxHandler
             ),
             'marketing_optin'     => self::marketingOptinSend($target, $client),
         };
+    }
+
+    /**
+     * Try again, beside an address marked bounced (core's MAIL.md,
+     * Part 8, Bounces). The mark is cleared, so the next email to
+     * the address goes out. The press itself sends nothing. The rows
+     * it answers say what the address is now: unverified, since the
+     * bounce took its verified mark. The client's state rides with
+     * them, so Send Email opens again without a reload.
+     */
+    private static function tryAgain(object $target, AbstractClient $client): array
+    {
+        $address = trim((string) ($target->email ?? ''));
+
+        if (Bounces::clear($address)) {
+            ActivityLog::recordAdmin(
+                $client,
+                ClientActivityLog::ACTION_EMAIL_TRIED_AGAIN,
+                'Try again pressed for ' . $address . '. Email goes to the address again.',
+                ['email' => $address]
+            );
+        }
+
+        $isContact = $target instanceof Contact;
+
+        return [
+            'message'         => 'Email goes to this address again.',
+            'status_html'     => ContactStatus::renderFor(
+                $target,
+                'email',
+                !$isContact && $client->isDraft(),
+                $isContact ? (int) $target->id : null
+            ),
+            'recipient_state' => $client->recipientState(),
+        ];
     }
 
     /**

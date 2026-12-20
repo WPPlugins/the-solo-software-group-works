@@ -18,10 +18,13 @@ use TSSG\Works\Mail\MailSetup;
 use TSSG\Works\Service\EmailService;
 use TSSG\Works\Settings\Settings;
 use TSSG\Works\Settings\SettingKeys;
+use TSSG\Works\Utils\FormatUtils;
 
 /**
  * Mail setup (MAIL.md, Part 5): the wizard that connects the mailbox
- * automatic mail leaves through. A hidden page, a Works Admin's,
+ * automatic mail leaves through. On screen it is automatic email's
+ * setup, "Set up automatic email" (MAIL.md, decision 58), since it
+ * sets up that one mailbox and no other. A hidden page, a Works Admin's,
  * drawn on core's wizard shell (wizard-layout.blade.php, wizard.js)
  * as the Books wizard is: one render, one step shown, the open step
  * mirrored in ?step= so a reload returns to it.
@@ -60,7 +63,7 @@ final class MailSetupController extends AbstractController
 
     protected function pageTitle(): string
     {
-        return 'Set up Mail';
+        return 'Set up automatic email';
     }
 
     protected function menuTitle(): string
@@ -82,25 +85,20 @@ final class MailSetupController extends AbstractController
             wp_die('You do not have permission to access this page.', 'Access denied', ['response' => 403]);
         }
 
-        $steps   = MailSetup::STEPS;
+        $steps   = MailSetup::steps();
         $done    = MailSetup::isDone();
         $replyTo = Settings::string(SettingKeys::EMAIL_REPLY_TO, '');
+        $reply   = SettingsController::mailReply();
 
-        // Opened from the install wizard's Connections step, the way
-        // out leads back there, and the step says what is set up now
-        $fromSetup = WizardSteps::from([MailSetup::FROM_SETUP]) === MailSetup::FROM_SETUP;
-        $backLabel = $fromSetup ? 'Back to setup' : 'Back to Settings';
-        $backUrl   = $fromSetup
-            ? admin_url('admin.php?page=' . InstallWizardController::SLUG . '&step=connections')
-            : Settings::sectionUrl('mail');
+        [$backLabel, $backUrl] = self::wayBack();
 
         tssg_works_display_view($this->viewPath(), [
             'brandUrl'        => AssetConfig::brandMark(),
             'productName'     => Edition::name(),
-            'wizardTitle'     => $done ? 'Mail setup' : 'Set up Mail',
+            'wizardTitle'     => $done ? 'Automatic email' : 'Set up automatic email',
             'wizardSubtitle'  => $done
-                ? 'How Mail is set up. Change anything here, or in Settings.'
-                : 'Connect one mailbox, and your automatic emails leave through it.',
+                ? 'How your automatic emails are sent. Change anything here, or under Settings, Mail.'
+                : 'The mailbox Works sends your invoices, reminders and notices from.',
             'wizardSkipLabel' => $backLabel,
             'wizardExitUrl'   => $backUrl,
             'backLabel'       => $backLabel,
@@ -109,16 +107,44 @@ final class MailSetupController extends AbstractController
             'resumeStep'      => self::resumeStep(array_keys($steps), $done),
             'replyTo'         => $replyTo,
             // Where a reply goes while the field is empty, which the
-            // field's own line names
-            'replyToNow'      => $replyTo === '' ? EmailService::businessReplyTo() : '',
+            // field's own line names; the main mailbox, once one is
+            // named, whatever the field holds (mailReply)
+            'replyToNow'      => $replyTo === '' && !$reply['main'] ? EmailService::businessReplyTo() : '',
+            'mailReply'       => $reply,
+            // Your team, where this edition walks it (MailSetup::steps())
+            'team'            => isset($steps[MailSetup::STEP_TEAM]) && class_exists(MailboxesListController::class)
+                ? MailboxesListController::team()
+                : null,
         ] + self::located() + self::standing());
+    }
+
+    /**
+     * Where the masthead's link and the button that takes Finish's
+     * place lead, and what they say: the page Mail setup was opened
+     * from where its address names one (MailSetup::FROM), the
+     * install wizard's Connections step or the dashboard, else
+     * Settings > Mail (MAIL.md, decision 64).
+     *
+     * @return array{0: string, 1: string}
+     */
+    private static function wayBack(): array
+    {
+        return match (WizardSteps::from(MailSetup::FROM)) {
+            MailSetup::FROM_SETUP     => [
+                'Back to setup',
+                admin_url('admin.php?page=' . InstallWizardController::SLUG . '&step=connections'),
+            ],
+            MailSetup::FROM_DASHBOARD => ['Back to dashboard', admin_url('admin.php?page=' . self::PARENT_SLUG)],
+            default                   => ['Back to Settings', Settings::sectionUrl('mail')],
+        };
     }
 
     /**
      * What the first step says of the domain setup reads, and what
      * the second shows for it: the guide to making a mailbox there
      * and the address it suggests. For the page, and for the handler
-     * when a person names another domain or checks again. Reads DNS.
+     * when a person names another domain or looks it up again. Reads
+     * DNS, so lookedAt is now.
      *
      * @return array<string, mixed>
      */
@@ -127,26 +153,34 @@ final class MailSetupController extends AbstractController
         $domain    = MailSetup::domain();
         $found     = MailSetup::found($domain);
         $suggested = MailSetup::suggestedAddress($found, $domain);
+        $create    = self::create($domain, $found, $suggested);
+
+        // Where the host makes the mailbox in one press, the answer
+        // says so in place of how to make it by hand
+        if ($create !== null) {
+            $found['next'] = MailSetup::nextWithCreate();
+        }
 
         return [
             'domain'    => $domain,
             'found'     => $found,
             'guide'     => MailSetup::guide($found),
             'suggested' => $suggested,
-            'create'    => self::create($domain, $found, $suggested),
+            'create'    => $create,
+            'lookedAt'  => FormatUtils::time(current_time('mysql')),
         ];
     }
 
     /**
-     * What Create offers on the Addresses step (MAIL.md, Part 5,
-     * Create, on cPanel): the panel's name, the mailboxes the account
-     * has on the domain, and the name suggested for the one automatic
+     * What Create offers on the Mailbox step (MAIL.md, Part 5,
+     * Create, on cPanel): the web host's name, the mailboxes the
+     * account has on the domain, and the name suggested for the one automatic
      * mail leaves through. Null where it is not offered, and the step
      * offers the guided path: the build or the license does not carry
      * it, the mail is not on this server, or the panel did not answer.
      *
      * @param array{where: string} $found
-     * @return array{panel: string, existing: list<string>, name: string}|null
+     * @return array{host: string, existing: list<string>, name: string}|null
      */
     private static function create(string $domain, array $found, string $suggested): ?array
     {
@@ -178,6 +212,7 @@ final class MailSetupController extends AbstractController
             'oneMailbox'  => !Access::available(Access::FEATURE_MAIL),
             'testTo'      => (string) wp_get_current_user()->user_email,
             'tested'      => MailSetup::tested($mailbox),
+            'settling'    => MailSetup::settling(),
             'summary'     => MailSetup::summary(),
             'isDone'      => MailSetup::isDone(),
             'madeAtHost'  => MailSetup::madeAtHost(),

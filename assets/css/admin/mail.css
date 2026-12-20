@@ -2,9 +2,9 @@
  * assets/css/admin/mail.css
  * Copyright (c) 2026 The Solo Software Group
  *
- * Mail's own screens (MAIL.md): Mail setup's steps, on core's wizard
- * shell (wizard.css), the mailbox list on Settings > Mail, and the
- * checkup, which both draw. Draws
+ * Mail's own screens (MAIL.md): Mail setup's steps (Set up automatic
+ * email on screen), on core's wizard shell (wizard.css), the mailbox
+ * list on Settings > Mail, and the checkup, which both draw. Draws
  * on the tokens of admin.css; nothing here names a colour that has a
  * token. Phone first: a rule for a wider screen says so.
  *
@@ -22,16 +22,153 @@
     display: none;
 }
 
-/* What was found, and the connected mailbox: the card's title is a
-   sentence or an address here, so it is set as one, never in the
-   small capitals of a card's label. */
-.tssg-mail-found .tssg-wizard-card-title,
-.tssg-mail-connected .tssg-wizard-card-title {
-    font-size: 15px;
-    letter-spacing: 0;
-    text-transform: none;
+/* -- The Domain step (MAIL.md, decisions 61 and 62): the domain as a
+   value with Change, or the field in its place, and the answer under
+   both. */
+
+.tssg-mail-domain-view {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 12px;
+    margin-top: 4px;
+}
+
+.tssg-mail-domain-name {
+    min-width: 0;
+    font-size: 18px;
+    font-weight: 600;
     color: var(--text-primary);
     overflow-wrap: anywhere;
+}
+
+/* The field wears an @ in front, since a domain is what an address
+   ends in after the @. The sign sits inside the field's edge and
+   takes no press. */
+.tssg-mail-at {
+    position: relative;
+    max-width: 25em;
+    margin-top: 6px;
+}
+
+.tssg-mail-at-sign {
+    position: absolute;
+    top: 50%;
+    left: 11px;
+    transform: translateY(-50%);
+    font-size: 15px;
+    color: var(--text-secondary);
+    pointer-events: none;
+}
+
+.tssg-mail-at input[type="text"] {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    padding-left: 28px;
+}
+
+.tssg-mail-domain-edit .description {
+    margin: 6px 0 0;
+}
+
+/* The answer: a band across the card under the domain, marked for a
+   moment after a look-up (is-fresh, mail-setup.js) so one that says
+   the same is still seen to have happened. */
+.tssg-mail-answer-box {
+    margin: 16px -18px -16px;
+    padding: 16px 18px;
+    border-top: 1px solid var(--smoke);
+    border-radius: 0 0 var(--radius) var(--radius);
+    transition: background-color 0.8s ease;
+}
+
+.tssg-mail-answer-box.is-fresh {
+    background-color: var(--gold-pale);
+    transition: none;
+}
+
+.tssg-mail-found-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.tssg-mail-found-dot {
+    flex: 0 0 auto;
+    width: 10px;
+    height: 10px;
+    margin-top: 6px;
+    border-radius: 50%;
+    background: var(--text-faint);
+}
+
+.tssg-mail-found[data-tone="ok"] .tssg-mail-found-dot   { background: var(--success); }
+.tssg-mail-found[data-tone="warn"] .tssg-mail-found-dot { background: var(--warning); }
+.tssg-mail-found[data-tone="fail"] .tssg-mail-found-dot { background: var(--error); }
+.tssg-mail-found[data-tone=""] .tssg-mail-found-dot     { display: none; }
+
+.tssg-mail-found-words {
+    min-width: 0;
+}
+
+.tssg-mail-found-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+}
+
+.tssg-mail-found-line {
+    margin: 4px 0 0;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+}
+
+.tssg-mail-found-next {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: var(--radius);
+    background: var(--fog);
+}
+
+.tssg-mail-found-next-label {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+}
+
+.tssg-mail-found-next-text {
+    margin: 4px 0 0;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--text-primary);
+}
+
+.tssg-mail-looked {
+    margin: 12px 0 0;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+/* -- The Mailbox step */
+
+/* The connected mailbox, its box over Change mailbox, and the mend
+   under it where Works could not reach it. */
+.tssg-mail-connected .tssg-mail-sends {
+    margin-bottom: 0;
+}
+
+.tssg-mail-connected .tssg-mail-line {
+    margin: 8px 0 0;
+    text-align: center;
 }
 
 .tssg-mail-line {
@@ -43,10 +180,6 @@
 
 .tssg-mail-line:last-child {
     margin-bottom: 0;
-}
-
-.tssg-mail-connected .tssg-notice {
-    margin: 0 0 8px;
 }
 
 /* The guide leads the form it explains. */
@@ -73,6 +206,17 @@
     margin-top: 12px;
     font-size: 13px;
     line-height: 1.5;
+}
+
+/* Why a mailbox was not reached, as a person reads it, over the
+   server's own words (partials.mail-server-words). */
+.tssg-mail-failure {
+    display: block;
+    margin: 4px 0 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
 }
 
 /* A mail server's own words, under the sentence that says what
@@ -129,28 +273,79 @@
     overflow-wrap: anywhere;
 }
 
-/* The host's addresses under Reply-To: a row of choices that wraps. */
-.tssg-mail-replies .tssg-link {
+/* The ways to a mailbox: the choice, then the form of the way chosen,
+   and Keep under them while a connected mailbox is being changed. */
+.tssg-mail-ways-lead {
+    margin: 4px 0 10px;
+}
+
+.tssg-mail-way-list {
+    margin-bottom: 4px;
+}
+
+.tssg-mail-make,
+.tssg-mail-connect {
+    margin-top: 8px;
+}
+
+.tssg-mail-keep {
+    margin: 12px 0 0;
+    text-align: center;
     overflow-wrap: anywhere;
+}
+
+/* The host's addresses under Reply-To: pills that each write one
+   into the field, in a row that wraps. */
+.tssg-mail-replies {
+    margin: 12px 0 0;
+}
+
+.tssg-mail-reply-picks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.tssg-mail-reply-pick {
+    min-height: 36px;
+    max-width: 100%;
+    padding: 0 12px;
+    border: 1px solid var(--control-border);
+    border-radius: var(--radius-pill);
+    background: var(--white);
+    font: inherit;
+    font-size: 13px;
+    color: var(--navy);
+    overflow-wrap: anywhere;
+    cursor: pointer;
+    transition: border-color var(--t-base), background-color var(--t-base);
+}
+
+.tssg-mail-reply-pick:hover,
+.tssg-mail-reply-pick:focus-visible {
+    border-color: var(--navy);
+    background: var(--navy-pale);
 }
 
 .tssg-mail-next-hint {
     margin: 0 0 8px;
     font-size: 13px;
     color: var(--text-secondary);
-    text-align: right;
+    text-align: center;
 }
 
-/* An optional step says so under its title, with when it can be
-   done instead. */
-.tssg-mail-optional {
+/* An optional step says so beside its title (decision 68). */
+.tssg-mail-step-head {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
-    gap: 6px 8px;
-    margin: -4px 0 14px;
-    font-size: 13px;
-    color: var(--text-secondary);
+    align-items: center;
+    gap: 4px 10px;
+    margin: 0 0 4px;
+}
+
+.tssg-mail-step-head .tssg-wizard-step-title {
+    margin: 0;
 }
 
 .tssg-badge.tssg-mail-optional-pill {
@@ -159,10 +354,16 @@
     font-weight: 600;
 }
 
+/* A test that went out: a line in green, with when. */
 .tssg-mail-sent {
-    margin: 10px 0 0;
+    margin: 12px 0 0;
+    padding: 10px 12px;
+    border-radius: var(--radius);
+    background: var(--success-pale);
     font-size: 13px;
+    line-height: 1.5;
     color: var(--teal-text);
+    overflow-wrap: anywhere;
 }
 
 /* The last step's list: what an answer is called over the answer,
@@ -284,6 +485,49 @@
     margin-bottom: 0;
 }
 
+/* What the row checks, under What is this?, opened by
+   mail-checkup.js. */
+.tssg-mail-checkup-what-line {
+    margin: 0 0 6px;
+    font-size: 13px;
+}
+
+.tssg-mail-checkup-what {
+    margin: 0 0 8px;
+    padding: 10px 12px;
+    border-radius: var(--radius);
+    background: var(--fog);
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--text-primary);
+}
+
+/* The records as they are, where there are too many. */
+.tssg-mail-checkup-found-label {
+    margin: 0 0 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.tssg-mail-checkup-found {
+    margin: 0 0 8px;
+    padding: 0;
+    list-style: none;
+}
+
+.tssg-mail-checkup-found li {
+    margin: 0 0 4px;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.tssg-mail-checkup-found code {
+    font-family: var(--font-mono);
+    background: transparent;
+    padding: 0;
+}
+
 /* A record to set: where it is set, then its name and its value,
    each copied on its own. */
 .tssg-mail-checkup-paste {
@@ -308,6 +552,12 @@
 .tssg-mail-checkup-go {
     display: inline-block;
     font-size: 13px;
+}
+
+/* The fix Works makes itself (partials.mail-checkup-press, paid):
+   one button, centered by core's row, with its line under it. */
+.tssg-mail-checkup-press {
+    margin: 12px 0 0;
 }
 
 .tssg-mail-checkup-at,
@@ -382,6 +632,12 @@
     margin-bottom: 0;
 }
 
+/* Mail setup's Checkup step draws the section open, as the step's
+   card (decision 66). */
+.tssg-mail-setup .tssg-mail-checkup-section {
+    margin: 0 0 16px;
+}
+
 /* -- Settings > Mail (Part 20). What follows the default mailbox is
    hidden by the hidden attribute: the other mailboxes while there are
    none, and the line under the hourly limit. */
@@ -413,7 +669,9 @@
 }
 
 /* The default's address, drawn as a value, not a field, with its
-   state under it, over Change and Disconnect. */
+   state under it (partials.mail-sends, decision 63): over Change
+   mailbox and Disconnect here, and over Change mailbox on Mail
+   setup's Mailbox step. */
 
 .tssg-mail-sends {
     max-width: 32em;
@@ -436,13 +694,57 @@
     margin-left: 4px;
 }
 
-/* The line that says whose name a person's own email carries, set
-   apart under the fields. */
+/* How reading a mailbox stands, under its sending state in the box
+   and under its address in the list (partials.mail-reading). */
 
+.tssg-mail-reading {
+    display: block;
+    margin-top: 8px;
+    font-weight: 400;
+}
+
+.tssg-mail-reading-note {
+    display: block;
+    margin-top: 4px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+    overflow-wrap: anywhere;
+}
+
+.tssg-mail-reading .tssg-link {
+    margin-top: 4px;
+    font-size: 12px;
+}
+
+/* The sender's fields, in the same box as the mailbox they send
+   from (MAIL.md, decision 190), set apart from its presses by a rule. */
+
+.tssg-mail-default-sender {
+    margin-top: 20px;
+    border-top: 1px solid var(--smoke);
+}
+
+.tssg-mail-default-sender .form-table {
+    margin-top: 4px;
+}
+
+/* The line that says whose name a person's own email carries, set
+   apart under the fields; Mail setup's Mailbox step draws it under
+   its own. */
+
+.tssg-mail-default-team,
 .tssg-mail-sender-note {
     margin-top: 12px;
     padding-top: 12px;
     border-top: 1px solid var(--smoke);
+}
+
+/* Automatic emails, at the box's foot: what each email says is
+   written on the Notifiers list (MAIL.md, decision 152). */
+
+.tssg-mail-default-go {
+    margin: 12px 0 0;
 }
 
 /* The mailbox list at a desk. */
@@ -490,8 +792,25 @@
     font-size: 12px;
 }
 
+/* A row of the list writes how reading stands twice
+   (partials.mailbox-list): under the address, which a desk reads,
+   and in a cell of its own, which a card on a phone reads across its
+   whole width. */
+
+.tssg-mailbox-table td.tssg-mailbox-reading {
+    display: none;
+}
+
 @media (max-width: 782px) {
     .tssg-mailbox-actions .tssg-link:first-child {
         margin-left: 0;
+    }
+
+    .tssg-mailbox-table td.column-primary .tssg-mail-reading {
+        display: none;
+    }
+
+    .tssg-mailbox-table td.tssg-mailbox-reading .tssg-mail-reading {
+        margin-top: 4px;
     }
 }

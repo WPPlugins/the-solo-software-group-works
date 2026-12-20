@@ -3,10 +3,11 @@
 {{-- Copyright (c) 2026 The Solo Software Group --}}
 {{--
     Step 5: connections as independent cards, every one
-    optional. The Email card hands over to Mail setup (MAIL.md,
-    Part 20), opened with from=setup so its last step leads back
-    here; who email is from is set there and on Settings > Mail,
-    and skipping both leaves sending as it was. Stripe, Twilio,
+    optional. The Automatic email card hands over to Mail setup
+    (MAIL.md, Part 20), opened with from=setup so its last step leads
+    back here, at its Mailbox step once setup is finished; who email
+    is from is set there and on Settings > Mail, and skipping both
+    leaves sending as it was. Stripe, Twilio,
     and AI keys sit behind the shared wizard disclosures,
     collapsed by default.
 
@@ -24,7 +25,8 @@
     are the same copy from SetupGuides.
 
     Variables:
-      $mailSetupUrl       (string) Mail setup, opened from here
+      $mailSetupUrl       (string) Mail setup, opened from here, at
+                                   its Mailbox step once it is done
       $mailAddress        (string) the automatic mailbox's address,
                                    '' while none is connected
       $mailDone           (bool)   MailSetup::isDone()
@@ -62,9 +64,9 @@
     </p>
 
     <div class="tssg-wizard-card">
-        <h3 class="tssg-wizard-card-title">{{ __('Email', 'the-solo-software-group-works') }}</h3>
+        <h3 class="tssg-wizard-card-title">{{ __('Automatic email', 'the-solo-software-group-works') }}</h3>
         <p class="description">
-            {{ __('Works sends some emails on its own: reminders, notices and links to your documents. Mail setup connects a mailbox on your own domain for them to leave through.', 'the-solo-software-group-works') }}
+            {{ __('Works sends some emails on its own: invoices, reminders, notices and links to your documents. Setting up automatic email gives them a mailbox on your own domain to leave through.', 'the-solo-software-group-works') }}
         </p>
 
         @if ($mailAddress !== '')
@@ -79,10 +81,10 @@
 
         <div class="tssg-btn-row">
             <a class="tssg-btn tssg-btn-secondary" href="{!! esc_url($mailSetupUrl) !!}">
-                {{ $mailDone ? __('Open Mail setup', 'the-solo-software-group-works') : __('Set up Mail', 'the-solo-software-group-works') }}
+                {{ $mailDone ? __('Change mailbox', 'the-solo-software-group-works') : __('Set up automatic email', 'the-solo-software-group-works') }}
             </a>
         </div>
-        <p class="tssg-btn-row-hint">{{ __('Mail setup brings you back to this step.', 'the-solo-software-group-works') }}</p>
+        <p class="tssg-btn-row-hint">{{ __('You come back to this step when you finish.', 'the-solo-software-group-works') }}</p>
     </div>
 
     <div class="tssg-wizard-card">

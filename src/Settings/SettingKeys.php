@@ -233,6 +233,31 @@ final class SettingKeys
     // never the settings save.
     const MAIL_SETUP_COMPLETED   = 'mail_setup_completed';
     const MAIL_SETUP_PROGRESS    = 'mail_setup_progress';
+    // The shared mailbox replies to automatic mail land in, by its
+    // row's id (MAIL.md, decision 46). While one is named, automatic
+    // mail carries its address as the Reply-To and nothing else.
+    // Mail\Mailboxes writes it, never the settings save.
+    const MAIL_MAIN_MAILBOX      = 'mail_main_mailbox';
+    // A mailbox for each new teammate (MAIL.md, Part 4): the roles
+    // that get one the moment they are given, as a list of role
+    // slugs, and how its name is made from the person's own.
+    const MAIL_NEW_MEMBER_ROLES  = 'mail_new_member_roles';
+    const MAIL_ADDRESS_PATTERN   = 'mail_address_pattern';
+    // Moving and backups (MAIL.md, Part 15): how often each mailbox's
+    // export is written to the private uploads tree (never, monthly or
+    // weekly; never until a business chooses), how many are kept, and
+    // the days the words of unfiled email are kept before they are
+    // fetched again on the next open.
+    const MAIL_BACKUP_SCHEDULE   = 'mail_backup_schedule';
+    const MAIL_BACKUP_KEEP       = 'mail_backup_keep';
+    const MAIL_CACHE_DAYS        = 'mail_cache_days';
+    // The extras (MAIL.md, Part 14): the after-hours reply's switch
+    // and the hours it keeps, one JSON value read by Mail\AfterHours
+    // (days 1 for Monday to 7 for Sunday, a start and an end), and
+    // the morning digest's switch. Each starts off.
+    const MAIL_AFTER_HOURS_ENABLED = 'mail_after_hours_enabled';
+    const MAIL_HOURS               = 'mail_hours_json';
+    const MAIL_DIGEST_ENABLED      = 'mail_digest_enabled';
 
     // -- AI assistant
 

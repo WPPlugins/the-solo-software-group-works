@@ -24,6 +24,7 @@ use TSSG\Works\Mail\Mailboxes;
 use TSSG\Works\Mail\MailSetup;
 use TSSG\Works\Service\Acknowledgements;
 use TSSG\Works\Service\LicenseService;
+use TSSG\Works\Service\NotificationService;
 use TSSG\Works\Service\SetupEnvironment;
 use TSSG\Works\Settings\Settings;
 use TSSG\Works\Settings\SettingKeys;
@@ -167,7 +168,13 @@ class InstallWizardController
             'userSettings'    => $this->userSettings(),
             'profilePrefills' => $this->profilePrefills($wp),
             'users'           => $users,
-            'ownerUserId'     => Settings::int(SettingKeys::OWNER_USER_ID, 0),
+            // Only an admin is the owner (SEC-144). With team seats the
+            // step offers everyone, since a role is given beside the
+            // pick; without, only those who may own already.
+            'ownerChoices'    => $teamLicensed
+                ? $users
+                : array_values(array_filter($users, static fn (array $user): bool => $user['mayOwn'])),
+            'ownerUserId'     => NotificationService::ownerId(),
             'teamLicensed'    => $teamLicensed,
             // Settings > Team exists whenever the build ships it, a
             // lapsed paid checkout included (its Make owner still
@@ -176,9 +183,11 @@ class InstallWizardController
             'hasTeamTab'      => class_exists(\TSSG\Works\Handlers\TeamRoleHandler::class),
             'wpUsersUrl'      => admin_url('users.php'),
 
-            // Step 5: connections. The Email card hands over to Mail
-            // setup, which leads back here (MAIL.md, Part 20).
-            'mailSetupUrl'       => MailSetup::url('', MailSetup::FROM_SETUP),
+            // Step 5: connections. The Automatic email card hands over
+            // to Mail setup, which leads back here (MAIL.md, Part 20),
+            // at its Mailbox step once setup is finished, since the
+            // card's press is then Change mailbox.
+            'mailSetupUrl'       => MailSetup::url(MailSetup::isDone() ? 'addresses' : '', MailSetup::FROM_SETUP),
             'mailAddress'        => (string) Mailboxes::automatic()?->address,
             'mailDone'           => MailSetup::isDone(),
             'stripeSettings'     => $stripeSettings,
@@ -199,6 +208,10 @@ class InstallWizardController
             'aiCompose'          => Access::available(Access::FEATURE_AI),
             'aiSovereign'        => Access::isSovereign(),
             'aiManagedPending'   => Acknowledgements::managedPending(),
+            // Whether the assistant runs on Managed AI now: answered
+            // and declined, or another mode chosen, it does not, and
+            // the card offers a key instead (rc.1's QA of 3.0.4).
+            'aiManaged'          => $hasAi && AISettings::providerMode() === AISettings::MODE_MANAGED,
             'aiKeysProvider'     => $hasAi ? AISettings::keysProvider() : '',
             'aiProviderOptions'  => $hasAi ? AISettings::PROVIDER_OPTIONS : [],
             'aiAppsCompose'      => Access::carries(Access::FEATURE_AI_CONNECTOR) && class_exists(McpSettingsView::class),
@@ -442,7 +455,7 @@ class InstallWizardController
     {
         $tssgRoles = array_keys(Access::ROLE_LABELS);
         $roleNames = wp_roles()->role_names;
-        $ownerId   = Settings::int(SettingKeys::OWNER_USER_ID, 0);
+        $ownerId   = NotificationService::ownerId();
 
         $rows = [];
         foreach (get_users() as $user) {
@@ -469,6 +482,7 @@ class InstallWizardController
                 'crmRole'   => $crmRole,
                 'isWpAdmin' => user_can($user, 'manage_options'),
                 'isOwner'   => $ownerId === (int) $user->ID,
+                'mayOwn'    => Access::mayOwn((int) $user->ID),
             ];
         }
 

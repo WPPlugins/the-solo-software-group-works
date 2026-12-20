@@ -32,6 +32,7 @@ class ProposalActivityLog extends ActivityLog
     public const ACTION_CONVERTED        = 'converted';
     public const ACTION_JOB_CREATED      = 'job_created';
     public const ACTION_PROVISIONED      = 'provisioned';
+    public const ACTION_PHOTOS_FROM_EMAIL = 'photos_from_email';
 
     public static function getFilterOptions(string $filterName): array
     {
@@ -53,6 +54,7 @@ class ProposalActivityLog extends ActivityLog
                 self::ACTION_CONVERTED        => 'Converted',
                 self::ACTION_JOB_CREATED      => 'Job Created',
                 self::ACTION_PROVISIONED      => 'Provisioned',
+                self::ACTION_PHOTOS_FROM_EMAIL => 'Photos Saved from an Email',
             ],
             default => [],
         };

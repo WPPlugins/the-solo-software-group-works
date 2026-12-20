@@ -6,6 +6,8 @@ namespace TSSG\Works\Bootstrap\Enqueue;
 
 defined('ABSPATH') || exit;
 
+use TSSG\Works\Controllers\Admin\PersonEditController;
+
 /**
  * Edit page assets, core's: the edit stack every edit page runs
  * on (validation, input format, save core, model autosave, the
@@ -48,6 +50,22 @@ final class EditAssets
         if (in_array($page, self::MESSAGING_PAGES, true)) {
             SharedAssets::messagingAssets();
         }
+
+        // A mailbox's page (MAIL.md, Part 10), where this edition carries it.
+        if ($page === 'tssg-mailbox-edit') {
+            SettingsAssets::mailboxes();
+        }
+
+        // The address book's person page: the Kind toggle, the draft
+        // banner and the stored address shown back, where this
+        // edition carries it.
+        if ($page === 'tssg-person-edit' && class_exists(PersonEditController::class)) {
+            SharedAssets::segmentedToggle();
+            AssetConfig::script(
+                'tssg-person', 'person.js',
+                ['jquery', 'tssg-model-save', 'tssg-segmented-toggle']
+            );
+        }
     }
 
     /** Common edit page footer, after the owning app's module assets. */
@@ -66,6 +84,21 @@ final class EditAssets
             'tssg-activity-refresh', 'activity-refresh.js',
             ['jquery', 'tssg-ajax-core', 'tssg-list-ops-core']
         );
+
+        // The Conversation panel (x-tssg.correspondence), which any
+        // app's record page and the address book's person page may
+        // draw: its rows, Show more, Send Email and its redraw.
+        AssetConfig::style(
+            'tssg-correspondence', 'correspondence.css', ['tssg-components']
+        );
+        AssetConfig::script(
+            'tssg-correspondence', 'correspondence.js',
+            ['jquery', 'tssg-ajax-core']
+        );
+
+        // A client's Export mail on that panel (MAIL.md, Part 15),
+        // where this edition carries it.
+        SettingsAssets::mailExport();
 
         // Mobile jump to the Actions panel. Self-removing when the
         // page renders no actions panel, so it is safe on every

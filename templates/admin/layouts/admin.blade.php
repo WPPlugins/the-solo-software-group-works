@@ -40,6 +40,10 @@
     {{-- Global confirm modal --}}
     <x-tssg.confirm-modal />
 
+    {{-- The password asked for again before something sensitive
+         (Utils\Reauth), opened by TSSGReauth.guard() from any page. --}}
+    <x-tssg.password-again />
+
     {{-- Global bug report modal, opened from the header lifebuoy
          icon. In a partial the free build strips, like the
          assistant's slot below. --}}
@@ -53,6 +57,16 @@
     @includeIf('admin.partials.ai-slot')
 
     @yield('content')
+
+    {{-- The email modal's sheet, for a person who may send, opened by
+         TSSGMail.compose() from any page (MAIL.md, Part 10). After the
+         content, so a page's own fields come first in the document. --}}
+    <x-tssg.mail-compose />
+
+    {{-- The sheets a send walks through, for a person who may send
+         (MAIL.md, Part 25): the box, the picker, the confirm and the
+         text modal, opened by TSSGSend.start() from any page. --}}
+    <x-tssg.send-flow />
 
 </div>
 

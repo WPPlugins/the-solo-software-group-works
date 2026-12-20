@@ -7,6 +7,7 @@ namespace TSSG\Works\Model;
 defined('ABSPATH') || exit;
 
 use TSSG\Works\Data\SmsConsentTier;
+use TSSG\Works\Mail\HostCaps;
 use TSSG\Works\Repository\MessageQueueRepository;
 use TSSG\Works\Service\NotificationService;
 use TSSG\Works\Settings\UserSettings;
@@ -58,6 +59,18 @@ class MessageQueue extends AbstractModel
      * so the wording never changes.
      */
     public const CANCEL_SUPERSEDED = 'No longer scheduled';
+
+    /**
+     * The sends to a list (MAIL.md, Pacing, decision 126): a campaign,
+     * an email sent as the business from the email modal, and a
+     * request for a survey or a testimonial, by the kind their batch
+     * key starts with (BulkMessageScheduler::batchKey()). Their emails
+     * go after every other email the hour has room for, and leave a
+     * fifth of the hour to them. The copies of an email sent
+     * separately from a mailbox are paced the same way by the Outbox
+     * (Mail\Copies).
+     */
+    public const LIST_KINDS = ['campaign', 'mail.bulk', 'survey_request', 'testimonial_request'];
 
     /** @var array<string, string[]> slug => the notifier's active channels, request-scoped. */
     private static array $channelMemo = [];
@@ -299,6 +312,34 @@ class MessageQueue extends AbstractModel
     }
 
     /**
+     * The host turned this row's email away for what the domain sent
+     * this hour (MAIL.md, Pacing): the row goes back in line as it
+     * was, pending, no attempt spent, with the host's words kept for
+     * the Queue tab. False once it has gone back
+     * HostCaps::MOST_WAITS times, when the answer is a failure like
+     * any other, so words that only look like a host's hour cannot
+     * hold a row for ever.
+     */
+    public function waitForRoom(string $words): bool
+    {
+        $ctx    = $this->context();
+        $waited = (int) ($ctx['waited'] ?? 0);
+
+        if ($waited >= HostCaps::MOST_WAITS) {
+            return false;
+        }
+
+        $ctx['waited'] = $waited + 1;
+        $this->setContext($ctx);
+
+        $this->status        = 'pending';
+        $this->leased_at     = null;
+        $this->error_message = $words;
+
+        return $this->save();
+    }
+
+    /**
      * Cancel this queued send. Optional reason recorded as
      * error_message for audit.
      */
@@ -406,6 +447,14 @@ class MessageQueue extends AbstractModel
             : '--';
     }
 
+    /** Whether this row is one of a send to a list (LIST_KINDS), by its batch key. */
+    public function isListSend(): bool
+    {
+        $key = (string) ($this->batch_key ?? '');
+
+        return $key !== '' && in_array(strstr($key, ':', true), self::LIST_KINDS, true);
+    }
+
     /**
      * Whether this row would send an email, which is what the hourly
      * limit holds a row by (MAIL.md, Pacing): a literal row by the
@@ -448,17 +497,22 @@ class MessageQueue extends AbstractModel
     }
 
     /**
-     * Plain-language send condition derived from the gate. Empty
-     * when the row carries no gate, so the list shows the
-     * Automated flag without a condition line.
+     * Plain-language send condition derived from the gate's method.
+     * A method's name is shared across apps (the CRM's invoice and
+     * Books' tax period both gate on stillUnpaid), so the words name
+     * no record: the row's subject says which it is. Empty for a gate
+     * with no line here, so the list shows the Automated flag
+     * without a condition line.
      */
     public function conditionLabel(): string
     {
         return match ((string) ($this->gate_method ?? '')) {
-            'stillUnpaid'     => 'sends only while the invoice is unpaid',
+            'stillUnpaid'     => 'sends only while still unpaid',
+            'stillOwed'       => 'sends only while still owed',
             'stillIncomplete' => 'sends only while still incomplete',
-            'stillPending'    => 'sends only while the proposal is pending',
+            'stillPending'    => 'sends only while still pending',
             'stillScheduled'  => 'sends only while still scheduled',
+            'stillConsented'  => 'sends only while they still take marketing email',
             default           => '',
         };
     }

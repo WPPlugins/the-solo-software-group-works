@@ -196,6 +196,16 @@ final class Discovery
         return false;
     }
 
+    /**
+     * Whether a server is the machine the site is on, as a mailbox
+     * made in the host's panel has it: what it sends leaves as the
+     * site's own mail does (MAIL.md, Part 8, The checkup).
+     */
+    public static function isHere(string $server): bool
+    {
+        return $server !== '' && self::isThisMachine([$server]);
+    }
+
     // -- The servers for an address
 
     /**

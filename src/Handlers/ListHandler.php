@@ -12,6 +12,9 @@ use TSSG\Works\Model\AbstractModel;
 use TSSG\Works\Model\AbstractMessage;
 use TSSG\Works\Model\CalendarEntry;
 use TSSG\Works\Model\Mailbox;
+use TSSG\Works\Model\MailboxMember;
+use TSSG\Works\Model\MailItem;
+use TSSG\Works\Model\MailThread;
 use TSSG\Works\Crm\Model\Service;
 use TSSG\Works\Crm\Model\ServiceLog;
 use TSSG\Works\Crm\Model\ServiceVisit;
@@ -707,20 +710,30 @@ class ListHandler
 
     /**
      * Whether a list action may name this class: a model, and not
-     * a calendar entry or a mailbox. Only CalendarReconciler writes
-     * calendar rows, and their lists and counts are the calendar's
-     * own, so no list action reaches one. A mailbox's row holds a
-     * password and is trashed by Mail\Mailboxes alone, which empties
-     * it first, so no list action trashes, restores or reads one.
-     * The tab counts ask this too, since they skip
-     * getValidatedModelClass().
+     * a calendar entry or anything of Mail's. Only CalendarReconciler
+     * writes calendar rows, and their lists and counts are the
+     * calendar's own, so no list action reaches one. A mailbox's row
+     * holds a password and is trashed by Mail\Mailboxes alone, which
+     * empties it first. Its members, its conversations and its
+     * emails are read through Mail's own handlers, which ask the
+     * mailbox who may see them: a list action asks a tier alone, and
+     * these sit at the lowest. So no list action trashes, restores
+     * or reads any of them. The tab counts ask this too, since they
+     * skip getValidatedModelClass().
      */
     private static function isListableModelClass(string $class): bool
     {
-        return class_exists($class)
-            && is_subclass_of($class, AbstractModel::class)
-            && !is_a($class, CalendarEntry::class, true)
-            && !is_a($class, Mailbox::class, true);
+        if (!class_exists($class) || !is_subclass_of($class, AbstractModel::class)) {
+            return false;
+        }
+
+        foreach ([CalendarEntry::class, Mailbox::class, MailboxMember::class, MailThread::class, MailItem::class] as $closed) {
+            if (is_a($class, $closed, true)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /** @return list<string> core's row templates, then each installed app's, built once */

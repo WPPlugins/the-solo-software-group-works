@@ -72,10 +72,10 @@
             </div>
         </div>
 
-        <div class="tssg-modal-footer">
-            <button type="button" class="tssg-modal-btn tssg-modal-btn-ghost" id="tssg-reverse-cancel">Cancel</button>
-            <button type="button" class="tssg-modal-btn tssg-modal-btn-danger" id="tssg-reverse-submit">Reverse Entry</button>
-        </div>
+        <x-tssg.modal-footer>
+            <x-tssg.modal-button id="tssg-reverse-cancel">Cancel</x-tssg.modal-button>
+            <x-tssg.modal-button tone="danger" id="tssg-reverse-submit">Reverse Entry</x-tssg.modal-button>
+        </x-tssg.modal-footer>
 
     </div>
 </div>

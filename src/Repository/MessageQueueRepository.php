@@ -39,9 +39,10 @@ final class MessageQueueRepository extends AbstractRepository
      * would send and where the walk stands. The content stays in the
      * table. A run may step past hundreds of rows the hourly limit
      * holds (MAIL.md, Pacing), and the worker reads a row whole once
-     * it has leased it.
+     * it has leased it. batch_key says whether the row is a send to a
+     * list (MessageQueue::isListSend()).
      */
-    private const WALK_COLUMNS = 'id, message_slug, context_json, scheduled_for, created_at';
+    private const WALK_COLUMNS = 'id, message_slug, context_json, batch_key, scheduled_for, created_at';
 
     /** Rows a page when the walk only counts. */
     private const COUNT_PAGE = 500;
@@ -51,33 +52,37 @@ final class MessageQueueRepository extends AbstractRepository
      * notifier and literal rows alike, each with WALK_COLUMNS and no
      * more. $after is the row the page before ended on: a run walks
      * the list once, so a row it leaves pending is passed, and not
-     * met again at the head of the next page.
+     * met again at the head of the next page. $lists true keeps the
+     * rows of sends to a list, false every other row, and null both
+     * (MAIL.md, Pacing, decision 126).
      *
      * @return MessageQueue[]
      */
-    public function readyToSend(int $limit = 50, ?MessageQueue $after = null): array
+    public function readyToSend(int $limit = 50, ?MessageQueue $after = null, ?bool $lists = null): array
     {
-        return $this->execute(
-            $this->walk('scheduled_for', $limit, $after)
-                ->filter('status', 'pending')
-                ->wherePrepared('scheduled_for <= %s', current_time('mysql'))
-        );
+        $query = $this->walk('scheduled_for', $limit, $after)
+            ->filter('status', 'pending')
+            ->wherePrepared('scheduled_for <= %s', current_time('mysql'));
+
+        return $this->execute($lists === null ? $query : $this->ofLists($query, $lists));
     }
 
     /**
      * How many pending rows whose time has come would send an email:
-     * what the hourly limit is holding while the automatic mailbox
-     * has no room (MAIL.md, Pacing). Counted over the worker's own
-     * walk by the rule the worker holds a row by, so the Queue tab
-     * and the worker never disagree.
+     * what the hour is holding while the automatic mailbox has no
+     * room, or, with $lists true, the rows of sends to a list it
+     * holds while only the part of the hour a list leaves to every
+     * other email is left (MAIL.md, Pacing). Counted over the
+     * worker's own walk by the rule the worker holds a row by, so the
+     * Queue tab and the worker never disagree.
      */
-    public function countDueEmails(): int
+    public function countDueEmails(?bool $lists = null): int
     {
         $count = 0;
         $after = null;
 
         do {
-            $rows = $this->readyToSend(self::COUNT_PAGE, $after);
+            $rows = $this->readyToSend(self::COUNT_PAGE, $after, $lists);
 
             foreach ($rows as $row) {
                 $after = $row;
@@ -150,6 +155,31 @@ final class MessageQueueRepository extends AbstractRepository
                 ->filter('status', 'failed')
                 ->where('attempts < max_attempts')
         );
+    }
+
+    /**
+     * A walk narrowed to the rows of sends to a list, or to every
+     * other row: by the kind its batch key starts with
+     * (MessageQueue::LIST_KINDS, BulkMessageScheduler::batchKey()).
+     * SUBSTR, where LIKE would read the kinds' underscores as
+     * wildcards.
+     */
+    private function ofLists(QueryBuilder $query, bool $lists): QueryBuilder
+    {
+        $kinds = [];
+        $args  = [];
+
+        foreach (MessageQueue::LIST_KINDS as $kind) {
+            $kinds[] = 'SUBSTR(batch_key, 1, %d) = %s';
+            $args[]  = strlen($kind) + 1;
+            $args[]  = $kind . ':';
+        }
+
+        $any = '(' . implode(' OR ', $kinds) . ')';
+
+        return $lists
+            ? $query->wherePrepared($any, ...$args)
+            : $query->wherePrepared('(batch_key IS NULL OR NOT ' . $any . ')', ...$args);
     }
 
     /**

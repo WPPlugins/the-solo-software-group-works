@@ -16,6 +16,11 @@ defined('ABSPATH') || exit;
  * mailbox cannot be reached. wp_mail() says only yes or no, so a no
  * is answered as retry: nothing is known to be final, and the queue
  * tries the email again as it always has.
+ *
+ * It carries automatic mail, one email a person. An email a person
+ * wrote was written as its mailbox and names everyone on it, and
+ * this road promises neither, so one that names more than its one
+ * recipient is refused here and never sent short.
  */
 final class WpMailTransport implements MailTransport
 {
@@ -26,6 +31,10 @@ final class WpMailTransport implements MailTransport
 
     public function send(OutgoingMail $mail): SendResult
     {
+        if ($mail->namesMore()) {
+            return SendResult::refused('An email to several people leaves by its mailbox only.');
+        }
+
         $headers = ['Content-Type: text/html; charset=UTF-8'];
 
         if ($mail->fromName !== '' && $this->fromAddress !== '') {

@@ -2,8 +2,8 @@
   'root' => 
   array (
     'name' => 'thesolosoftwaregroup/tssg-works-pro',
-    'pretty_version' => '3.0.3',
-    'version' => '3.0.3.0',
+    'pretty_version' => '3.1.1',
+    'version' => '3.1.1.0',
     'reference' => NULL,
     'type' => 'wordpress-plugin',
     'install_path' => __DIR__ . '/../',
@@ -184,9 +184,9 @@
     ),
     'nesbot/carbon' => 
     array (
-      'pretty_version' => '3.14.0',
-      'version' => '3.14.0.0',
-      'reference' => '0023eaa2c9110e47446dd512a263c69c40cd41f2',
+      'pretty_version' => '3.15.2',
+      'version' => '3.15.2.0',
+      'reference' => '43b160763c066ffa86450b215fde6253e5c866b1',
       'type' => 'library',
       'install_path' => __DIR__ . '/../nesbot/carbon',
       'aliases' => 
@@ -333,6 +333,18 @@
       'reference' => '6bc356ed3d8dbfeea8f0de235e34d670704e880e',
       'type' => 'library',
       'install_path' => __DIR__ . '/../symfony/polyfill-php86',
+      'aliases' => 
+      array (
+      ),
+      'dev_requirement' => false,
+    ),
+    'symfony/polyfill-time' => 
+    array (
+      'pretty_version' => 'v1.42.0',
+      'version' => '1.42.0.0',
+      'reference' => 'ac9f1ed802dd58f37e720388130c088434aa09fc',
+      'type' => 'library',
+      'install_path' => __DIR__ . '/../symfony/polyfill-time',
       'aliases' => 
       array (
       ),

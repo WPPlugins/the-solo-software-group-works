@@ -305,6 +305,81 @@ final class VendorRepository extends AbstractRepository
         return $counts;
     }
 
+    // -- Mail's reads (Mail\VendorParties)
+
+    /**
+     * The named, untrashed vendors kept at these addresses, live ones
+     * first: whose an arriving email's address is. An archived vendor
+     * is among them, still someone the business knows; a team
+     * member's own vendor is not, since Mail answers for the team
+     * itself. The match is the column's collation, which ignores
+     * case, so the index on email serves it.
+     *
+     * @param list<string> $emails lower case
+     * @return list<array{id: string, name: string, email: string}>
+     */
+    public function mailRowsByEmails(array $emails): array
+    {
+        $emails = array_values(array_unique(array_filter($emails, static fn ($email): bool => (string) $email !== '')));
+
+        if ($emails === []) {
+            return [];
+        }
+
+        return $this->db->get_results(
+            $this->db->prepare(
+                'SELECT id, name, email
+                 FROM %i
+                 WHERE deleted_at IS NULL
+                   AND draft = 0
+                   AND user_id IS NULL
+                   AND email IN (' . implode(',', array_fill(0, count($emails), '%s')) . ')
+                 ORDER BY archived_at IS NULL DESC, id ASC',
+                $this->table,
+                ...$emails
+            ),
+            ARRAY_A
+        ) ?: [];
+    }
+
+    /**
+     * The same rows for the vendors with an address whose name,
+     * contact name or address holds what was typed, live ones first:
+     * the To field of an email.
+     *
+     * @return list<array{id: string, name: string, email: string}>
+     */
+    public function mailRowsLike(string $term, int $limit): array
+    {
+        $term = trim($term);
+
+        if ($term === '' || $limit <= 0) {
+            return [];
+        }
+
+        $like = '%' . $this->db->esc_like($term) . '%';
+
+        return $this->db->get_results(
+            $this->db->prepare(
+                "SELECT id, name, email
+                 FROM %i
+                 WHERE deleted_at IS NULL
+                   AND draft = 0
+                   AND user_id IS NULL
+                   AND email IS NOT NULL AND email <> ''
+                   AND (name LIKE %s OR contact_name LIKE %s OR email LIKE %s)
+                 ORDER BY archived_at IS NULL DESC, name ASC, id ASC
+                 LIMIT %d",
+                $this->table,
+                $like,
+                $like,
+                $like,
+                $limit
+            ),
+            ARRAY_A
+        ) ?: [];
+    }
+
     // -- Refused writes
 
     /** A vendor with history archives, never trashes, whoever asks. */

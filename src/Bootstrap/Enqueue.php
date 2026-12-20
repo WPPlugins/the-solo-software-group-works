@@ -13,6 +13,7 @@ use TSSG\Works\Bootstrap\Enqueue\GlobalAssets;
 use TSSG\Works\Bootstrap\Enqueue\ListAssets;
 use TSSG\Works\Bootstrap\Enqueue\SettingsAssets;
 use TSSG\Works\Bootstrap\Enqueue\SharedAssets;
+use TSSG\Works\Controllers\Admin\MailController;
 use TSSG\Works\Controllers\Admin\ProOverviewController;
 use TSSG\Works\Handlers\ReportExplainHandler;
 use TSSG\Works\ImportExport\Move\Move;
@@ -69,6 +70,8 @@ final class Enqueue
         'tssg-logs',
         'tssg-omni',
         'tssg-reports',
+        'tssg-address-book',
+        'tssg-mailboxes',
     ];
 
     /**
@@ -77,6 +80,14 @@ final class Enqueue
      * table's look, then its own stylesheet and scripts.
      */
     private const REPORTS_PAGE = 'tssg-reports';
+
+    /**
+     * The Mail page's slug (MailController::SLUG, named here as a
+     * string since the free build has no such class). A page of its
+     * own kind: a list and a reading pane on one screen, which takes
+     * the list's look and none of the edit stack's saving.
+     */
+    private const MAIL_PAGE = 'tssg-mail';
 
     /**
      * Core's read-only view pages, which take the messaging and
@@ -138,7 +149,7 @@ final class Enqueue
         }
     }
 
-    /** What the page is: dashboard, calendar, list, view, settings, edit, or '' for none. */
+    /** What the page is: dashboard, calendar, mail, list, view, settings, edit, or '' for none. */
     private static function kind(string $page, bool $isList): string
     {
         if ($page === self::DASHBOARD_PAGE) {
@@ -147,6 +158,10 @@ final class Enqueue
 
         if ($page === self::CALENDAR_PAGE) {
             return 'calendar';
+        }
+
+        if ($page === self::MAIL_PAGE) {
+            return 'mail';
         }
 
         if ($isList) {
@@ -189,6 +204,9 @@ final class Enqueue
                 break;
             case 'settings':
                 SettingsAssets::load();
+                break;
+            case 'mail':
+                self::loadMailAssets();
                 break;
             case 'edit':
                 EditAssets::load($page);
@@ -245,7 +263,11 @@ final class Enqueue
             if ($app === null || in_array($slug, $owners, true)) {
                 continue;
             }
-            if ($app::sidebarPanels($page) !== [] || ($page === self::CALENDAR_PAGE && $app::calendarKinds() !== [])) {
+            // The Mail page runs every app's actions and draws its client
+            // card, whichever app is active: each brings what they open
+            $mailSeams = $page === self::MAIL_PAGE && ($app::mailActions() !== [] || $app::mailPanels() !== []);
+
+            if ($mailSeams || $app::sidebarPanels($page) !== [] || ($page === self::CALENDAR_PAGE && $app::calendarKinds() !== [])) {
                 $owners[] = $slug;
             }
         }
@@ -296,6 +318,36 @@ final class Enqueue
         SharedAssets::fileUpload();
         AssetConfig::style('tssg-lists', 'list.css', ['tssg-components']);
         SharedAssets::move();
+    }
+
+    // The Mail page (the list's look for its rows and cards, the
+    // segmented look for Mine and Everyone, the sealed frame every
+    // email is drawn in, then the page's own sheet and script, which
+    // the free build does not carry)
+
+    private static function loadMailAssets(): void
+    {
+        if (!class_exists(MailController::class)) {
+            return;
+        }
+
+        AssetConfig::style('tssg-lists', 'list.css', ['tssg-components']);
+        SharedAssets::segmentedToggle();
+        SharedAssets::sealedFrame();
+        // The sender card folds on a phone through the collapsible
+        // Section (MAIL.md, decision 162)
+        SharedAssets::sectionCollapse();
+
+        AssetConfig::style('tssg-mail-page', 'mail-page.css', ['tssg-components', 'tssg-lists', 'tssg-section-collapse']);
+        AssetConfig::script(
+            'tssg-mail-page', 'mail.js',
+            ['jquery', 'tssg-ajax-core', 'tssg-toast-core', 'tssg-undo-core', 'tssg-sealed-frame', 'tssg-sheet', 'tssg-section-collapse']
+        );
+        // Snooze, the nudge and swipe (MAIL.md, Part 14)
+        AssetConfig::script(
+            'tssg-mail-extras', 'mail-extras.js',
+            ['jquery', 'tssg-ajax-core', 'tssg-toast-core', 'tssg-undo-core', 'tssg-sheet', 'tssg-mail-page']
+        );
     }
 
     // Reports (its page; the stylesheet also dresses the dashboard's
@@ -365,13 +417,15 @@ final class Enqueue
         SharedAssets::searchableSelect();
         SharedAssets::meetingAssets();
 
+        // The detail sheet is x-tssg.sheet, whose assets GlobalAssets
+        // loads; named here so the calendar's own follow them.
         AssetConfig::style(
             'tssg-calendar', 'calendar.css',
-            ['tssg-components', 'tssg-segmented-toggle']
+            ['tssg-components', 'tssg-segmented-toggle', 'tssg-sheet']
         );
         AssetConfig::script(
             'tssg-calendar', 'calendar.js',
-            ['jquery', 'tssg-ajax-core', 'tssg-dom-core', 'tssg-modal-swipe',
+            ['jquery', 'tssg-ajax-core', 'tssg-dom-core', 'tssg-sheet',
              'tssg-save-core', 'tssg-segmented-toggle']
         );
     }

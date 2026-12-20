@@ -6,7 +6,9 @@
  *
  * Four features:
  *   1. Toolbar picker -- search input with chevron dropdown. Typing
- *      filters, click inserts.
+ *      filters, click inserts. On a body the email editor draws, the
+ *      field goes where the caret stands in its Write view
+ *      (window.TSSGEmailEditor, when email-editor.js is loaded).
  *   2. Brace autocomplete -- typing '{' in a body textarea opens an
  *      inline popup below the cursor line. Continues filtering as
  *      you type. Enter/Tab selects, Esc dismisses. Clicking outside
@@ -24,7 +26,9 @@
  *
  * Localized data (tssgTagData):
  *   contextMap  category => allowed group names
- *   allTags     flat array of all tag names
+ *   allTags     every tag that resolves when sent, offered or filled
+ *               at dispatch (MergeTags::knownTagNames()), for the
+ *               warning alone
  *
  * Requires: jQuery, tssgTagData
  */
@@ -40,6 +44,15 @@
     // ---------------------------------------------------------------
     // Shared helpers
     // ---------------------------------------------------------------
+
+    /**
+     * Whether the email editor took the text. A body's textarea is
+     * out of sight while the editor's Write view is up, and the
+     * text belongs where the caret stands there (email-editor.js).
+     */
+    function editorTook(textarea, text) {
+        return !!window.TSSGEmailEditor && window.TSSGEmailEditor.insertText(textarea, text);
+    }
 
     function insertAtCursor(textarea, text) {
         var start = textarea.selectionStart;
@@ -57,7 +70,11 @@
     }
 
     function getTarget($picker) {
-        return $('[data-field="' + $picker.data('target') + '"]');
+        // The picker's own editor first: a page can hold two fields of
+        // the name (a campaign's own body and a send's step over it).
+        var $own = $picker.closest('.tssg-message-editor-wrap').find('[data-field="' + $picker.data('target') + '"]');
+
+        return $own.length ? $own : $('[data-field="' + $picker.data('target') + '"]');
     }
 
     /**
@@ -115,6 +132,14 @@
         if (!$textarea.length) return;
 
         var textarea = $textarea[0];
+
+        if (editorTook(textarea, '{' + tag + '}')) {
+            closeAllDropdowns();
+            clearSearch($picker);
+            scanContextWarnings($textarea);
+            return;
+        }
+
         insertAtCursor(textarea, '{' + tag + '}');
 
         closeAllDropdowns();

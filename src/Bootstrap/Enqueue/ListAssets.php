@@ -6,6 +6,8 @@ namespace TSSG\Works\Bootstrap\Enqueue;
 
 defined('ABSPATH') || exit;
 
+use TSSG\Works\Controllers\Admin\AddressBookListController;
+
 /**
  * List page assets, core's: the shared list framework (list.css
  * and the paginated search every list runs on), then the extras
@@ -30,6 +32,12 @@ final class ListAssets
         self::loadMessagingListAssets($page);
         self::loadLogsHubAssets($page);
         self::loadOmniListAssets($page);
+        self::loadAddressBookAssets($page);
+
+        // The Mailboxes list (MAIL.md, Part 10), where this edition carries it.
+        if ($page === 'tssg-mailboxes') {
+            SettingsAssets::mailboxes();
+        }
     }
 
     /**
@@ -113,6 +121,31 @@ final class ListAssets
         AssetConfig::script(
             'tssg-omni-list', 'omni-list.js',
             ['jquery', 'tssg-ajax-core']
+        );
+    }
+
+    /**
+     * The address book: the kind pill's tones and the export modal
+     * with its script, where this edition carries the page.
+     */
+    private static function loadAddressBookAssets(
+        string $page
+    ): void {
+        if ($page !== 'tssg-address-book' || !class_exists(AddressBookListController::class)) {
+            return;
+        }
+
+        AssetConfig::style(
+            'tssg-import-export', 'import-export.css',
+            ['tssg-components']
+        );
+        AssetConfig::style(
+            'tssg-address-book', 'address-book.css',
+            ['tssg-components']
+        );
+        AssetConfig::script(
+            'tssg-address-book', 'address-book.js',
+            ['jquery', 'tssg-ajax-core', 'tssg-form-modal']
         );
     }
 }

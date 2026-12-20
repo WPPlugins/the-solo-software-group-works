@@ -87,6 +87,46 @@ final class InboundSmsLogRepository extends AbstractRepository
         return $where === null ? 0 : $this->executeDelete($where);
     }
 
+    /**
+     * The texts a record sent: from one of its numbers, or matched to
+     * it as one of the clients a number belongs to, the newest first,
+     * to a bound (Mail\Correspondence). A webhook hit whose signature
+     * failed is no text anyone sent. The matched ids are kept as a
+     * list with commas and no spaces (TwilioInboundHandler), so an id
+     * is matched whole wherever it stands in the list.
+     *
+     * @param list<string> $phones digits only
+     * @return InboundSmsLog[]
+     */
+    public function forTimeline(array $phones, int $clientId, int $limit): array
+    {
+        $parts = [];
+        $args  = [];
+
+        if ($phones !== []) {
+            $parts[] = 'from_phone_clean IN (' . implode(',', array_fill(0, count($phones), '%s')) . ')';
+            array_push($args, ...array_values($phones));
+        }
+
+        if ($clientId > 0) {
+            $parts[] = '(matched_client_ids = %s OR matched_client_ids LIKE %s OR matched_client_ids LIKE %s OR matched_client_ids LIKE %s)';
+            array_push($args, (string) $clientId, $clientId . ',%', '%,' . $clientId, '%,' . $clientId . ',%');
+        }
+
+        if ($parts === []) {
+            return [];
+        }
+
+        return $this->execute(
+            $this->query()
+                ->wherePrepared('(' . implode(' OR ', $parts) . ')', ...$args)
+                ->filter('action_taken', InboundSmsLog::ACTION_SIGNATURE_FAILED, '!=')
+                ->sortBy('received_at', 'DESC')
+                ->thenBy('id', 'DESC')
+                ->limit($limit)
+        );
+    }
+
     private function phonesWhere(array $phones): ?QueryBuilder
     {
         if ($phones === []) {

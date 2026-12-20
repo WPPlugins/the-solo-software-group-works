@@ -54,14 +54,7 @@
 
     <hr class="wp-header-end">
 
-    {{-- Swap bulk actions bar for the shared bulk-send bar
-         when in selection mode. The controller composes a
-         single $selectionConfig dict for the active mode. --}}
-    @if(!empty($selectionConfig))
-        @includeIf('admin.partials.bulk-send-slot')
-    @else
-        @include('admin.partials.bulk-actions-bar', ['viewMode' => $viewMode])
-    @endif
+    @include('admin.partials.bulk-actions-bar', ['viewMode' => $viewMode])
 
     <x-tssg.meta-row
         :result="$result"

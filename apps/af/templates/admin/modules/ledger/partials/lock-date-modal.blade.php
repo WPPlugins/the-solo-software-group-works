@@ -68,13 +68,13 @@
             </div>
         </div>
 
-        <div class="tssg-modal-footer">
+        <x-tssg.modal-footer>
             @if($lockDate !== '')
-                <button type="button" class="tssg-modal-btn tssg-modal-btn-danger tssg-lock-remove" id="tssg-lock-remove">Remove the lock</button>
+                <x-tssg.modal-button tone="danger" class="tssg-lock-remove" id="tssg-lock-remove">Remove the lock</x-tssg.modal-button>
             @endif
-            <button type="button" class="tssg-modal-btn tssg-modal-btn-ghost" id="tssg-lock-cancel">Cancel</button>
-            <button type="button" class="tssg-modal-btn tssg-modal-btn-primary" id="tssg-lock-submit">Move</button>
-        </div>
+            <x-tssg.modal-button id="tssg-lock-cancel">Cancel</x-tssg.modal-button>
+            <x-tssg.modal-button tone="primary" id="tssg-lock-submit">Move</x-tssg.modal-button>
+        </x-tssg.modal-footer>
 
     </div>
 </div>

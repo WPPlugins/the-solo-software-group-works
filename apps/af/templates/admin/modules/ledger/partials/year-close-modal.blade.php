@@ -52,10 +52,10 @@
             </div>
         </div>
 
-        <div class="tssg-modal-footer">
-            <button type="button" class="tssg-modal-btn tssg-modal-btn-ghost" id="tssg-close-cancel">Cancel</button>
-            <button type="button" class="tssg-modal-btn tssg-modal-btn-primary" id="tssg-close-submit">Close the year</button>
-        </div>
+        <x-tssg.modal-footer>
+            <x-tssg.modal-button id="tssg-close-cancel">Cancel</x-tssg.modal-button>
+            <x-tssg.modal-button tone="primary" id="tssg-close-submit">Close the year</x-tssg.modal-button>
+        </x-tssg.modal-footer>
 
     </div>
 </div>

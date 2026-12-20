@@ -8,7 +8,9 @@ defined('ABSPATH') || exit;
 
 use TSSG\Works\Data\Currencies;
 use TSSG\Works\Data\SmsConsentTier;
+use TSSG\Works\Mail\Bounces;
 use TSSG\Works\Crm\Repository\AbstractClientRepository;
+use TSSG\Works\Crm\Repository\ContactRepository;
 use TSSG\Works\Settings\Settings;
 use TSSG\Works\Service\HasSmsConsent;
 use TSSG\Works\Service\TracksSmsConsent;
@@ -510,6 +512,23 @@ abstract class AbstractClient extends AbstractModel implements HasSmsConsent
     }
 
     /**
+     * The clients list's Email and Phone cells: the client's own, as
+     * the list's search reads them, and where it has none, the one its
+     * email and texts go to, a business's primary contact's. A business
+     * whose only address is its contact's read as a dash until
+     * 3.1.1 (Grok's receipt of 3.1.0-rc.1).
+     */
+    public function listedEmail(): string
+    {
+        return trim((string) ($this->email ?? '')) ?: (string) ($this->recipientEmail() ?? '');
+    }
+
+    public function listedPhone(): string
+    {
+        return trim((string) ($this->phone ?? '')) ?: (string) ($this->recipientPhone() ?? '');
+    }
+
+    /**
      * SMS consent tier for the number recipientPhone() resolves
      * to, which is not always this row's own.
      *
@@ -544,6 +563,37 @@ abstract class AbstractClient extends AbstractModel implements HasSmsConsent
     public function recipientMarketingOptin(): bool
     {
         return !empty($this->marketingRecipient()->marketing_optin);
+    }
+
+    /**
+     * The record whose marketing consent an email to this one address
+     * answers to, or null where the address is none of this client's:
+     * what a promotional email written in Mail asks (core's
+     * Mail\Promotional, MAIL.md, Part 18). Marketing follows the inbox
+     * it lands in, so the record is the one that keeps the address:
+     * the client's own row, or the contact of theirs who keeps it. Its
+     * own marketing_optin is the answer, and its public_token makes the
+     * unsubscribe link.
+     */
+    public function marketingRecipientAt(string $address): ?object
+    {
+        $address = strtolower(trim($address));
+
+        if ($address === '' || (int) ($this->id ?? 0) <= 0) {
+            return null;
+        }
+
+        if (strtolower(trim((string) ($this->email ?? ''))) === $address) {
+            return $this;
+        }
+
+        foreach ((new ContactRepository())->findByEmail($address) as $contact) {
+            if ((int) $contact->client_id === (int) $this->id) {
+                return $contact;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -618,15 +668,32 @@ abstract class AbstractClient extends AbstractModel implements HasSmsConsent
     }
 
     /**
-     * Deliverability snapshot for the send-notifier gating
-     * attributes on the edit page sidebar. Keys mirror the
-     * data attributes on the send wrap.
+     * The sentence for the address recipientEmail() resolves to where
+     * a mail server called it dead (core's Mail\Bounces), or ''. The
+     * client's Send Email says it under the button it closes (MAIL.md,
+     * decision 209).
+     */
+    public function recipientEmailBounce(): string
+    {
+        $address = (string) ($this->recipientEmail() ?? '');
+        $mark    = $address !== '' ? Bounces::markOf($address) : null;
+
+        return $mark !== null
+            ? 'Email to ' . $address . ' bounced on ' . Bounces::dayOf((string) $mark->bounced_at) . '.'
+            : '';
+    }
+
+    /**
+     * Deliverability snapshot for the Send Email and Send Text
+     * gating attributes on the edit page sidebar. Keys mirror the
+     * data attributes on the Actions panel.
      */
     public function recipientState(): array
     {
         return [
             'client_name'    => trim((string) ($this->title ?? '')) ?: 'this client',
             'has_email'      => $this->recipientEmail() ? 1 : 0,
+            'email_bounced'  => $this->recipientEmailBounce(),
             'email_verified' => $this->recipientEmailVerified() ? 1 : 0,
             'has_phone'      => $this->recipientPhone() ? 1 : 0,
             'sms_consent_tier' => $this->recipientSmsConsentTier(),

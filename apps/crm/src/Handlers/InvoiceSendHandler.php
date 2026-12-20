@@ -153,8 +153,17 @@ final class InvoiceSendHandler extends AbstractDocumentSendHandler
         return InvoiceService::renderDocument($doc);
     }
 
+    /**
+     * A person's Send to an address marked bounced is refused with
+     * the sentence that says how the mark is cleared, before the
+     * invoice is stamped sent (InvoiceService::bounceRefusal()).
+     */
     protected static function sendDocument(object $doc): array
     {
-        return InvoiceService::send($doc);
+        $held = InvoiceService::bounceRefusal($doc);
+
+        return $held !== null
+            ? ['success' => false, 'message' => $held]
+            : InvoiceService::send($doc);
     }
 }

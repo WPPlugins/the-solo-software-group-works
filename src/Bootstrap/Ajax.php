@@ -19,9 +19,11 @@ use TSSG\Works\Handlers\AppSetupHandler;
 use TSSG\Works\Handlers\BugReportHandler;
 use TSSG\Works\Handlers\BulkResendHandler;
 use TSSG\Works\Handlers\CalendarHandler;
+use TSSG\Works\Handlers\CorrespondenceHandler;
 use TSSG\Works\Handlers\CronActionHandler;
 use TSSG\Works\Handlers\DashboardHandler;
 use TSSG\Works\Handlers\DismissHandler;
+use TSSG\Works\Handlers\EmailEditorHandler;
 use TSSG\Works\Handlers\ExportStreamHandler;
 use TSSG\Works\Handlers\FileActionHandler;
 use TSSG\Works\Handlers\FileUploadHandler;
@@ -29,10 +31,18 @@ use TSSG\Works\Handlers\ImportHandler;
 use TSSG\Works\Handlers\InstallWizardHandler;
 use TSSG\Works\Handlers\LicenseHandler;
 use TSSG\Works\Handlers\ListHandler;
+use TSSG\Works\Handlers\MailAttachmentHandler;
+use TSSG\Works\Handlers\MailCheckupFixHandler;
 use TSSG\Works\Handlers\MailCheckupHandler;
+use TSSG\Works\Handlers\MailActionHandler;
+use TSSG\Works\Handlers\MailComposeHandler;
+use TSSG\Works\Handlers\MailExportHandler;
+use TSSG\Works\Handlers\MailHandler;
 use TSSG\Works\Handlers\MailHostHandler;
+use TSSG\Works\Handlers\MailPrefsHandler;
 use TSSG\Works\Handlers\MailSetupHandler;
 use TSSG\Works\Handlers\MailboxHandler;
+use TSSG\Works\Handlers\MailReadingHandler;
 use TSSG\Works\Handlers\ManagedAiConsentHandler;
 use TSSG\Works\Handlers\ModelSaveHandler;
 use TSSG\Works\Handlers\MoveHandler;
@@ -40,8 +50,11 @@ use TSSG\Works\Handlers\MoveLayoutHandler;
 use TSSG\Works\Handlers\NotifierPromotionalAckHandler;
 use TSSG\Works\Handlers\OmniRefreshHandler;
 use TSSG\Works\Handlers\QueueCancelHandler;
+use TSSG\Works\Handlers\ReauthHandler;
+use TSSG\Works\Handlers\MailAssistHandler;
 use TSSG\Works\Handlers\ReportExplainHandler;
 use TSSG\Works\Handlers\ResetToDefaultHandler;
+use TSSG\Works\Handlers\SendHandler;
 use TSSG\Works\Handlers\SendNotifierHandler;
 use TSSG\Works\Handlers\SettingsSaveHandler;
 use TSSG\Works\Handlers\SmsAttestationHandler;
@@ -86,6 +99,8 @@ final class Ajax
         DismissHandler::class,
         // Bug reporting (global support modal)
         BugReportHandler::class,
+        // The password asked for again (the global prompt)
+        ReauthHandler::class,
         // AI assistant
         AIPromptHandler::class,
         AIUndoHandler::class,
@@ -99,11 +114,16 @@ final class Ajax
         DashboardHandler::class,
         // Messaging handlers
         SendNotifierHandler::class,
+        // One way to send: the box, the picker, the steps, the confirm
+        SendHandler::class,
         TestSendHandler::class,
+        EmailEditorHandler::class,
         ResetToDefaultHandler::class,
         BulkResendHandler::class,
         QueueCancelHandler::class,
         ActivityRefreshHandler::class,
+        // A record's Conversation panel, redrawn after an email leaves
+        CorrespondenceHandler::class,
         // Settings
         TwilioVerifyHandler::class,
         CronActionHandler::class,
@@ -111,9 +131,24 @@ final class Ajax
         AppSetupHandler::class,
         MailSetupHandler::class,
         MailboxHandler::class,
-        // Create at the host (paid; absent from the free build)
+        // The email a person writes and sends
+        MailComposeHandler::class,
+        // Create at the host, reading's Try again and the checkup's
+        // presses (paid; absent from the free build)
         MailHostHandler::class,
+        MailReadingHandler::class,
+        MailAttachmentHandler::class,
+        MailCheckupFixHandler::class,
         MailCheckupHandler::class,
+        // The Mail page: its list, a conversation and its presses, and
+        // the person's view and notice (paid; absent from the free build)
+        MailHandler::class,
+        MailPrefsHandler::class,
+        // The actions on a conversation, core's and the apps' (paid)
+        MailActionHandler::class,
+        // Export, the iPhone profile and the change-host assistant's
+        // test (paid; held by no license)
+        MailExportHandler::class,
         TeamRoleHandler::class,
         LicenseHandler::class,
         UpdateHandler::class,
@@ -134,6 +169,8 @@ final class Ajax
         MoveLayoutHandler::class,
         // Reports: Explain (paid; absent from the free build)
         ReportExplainHandler::class,
+        // Mail's AI presses (paid; absent from the free build)
+        MailAssistHandler::class,
     ];
 
     /**

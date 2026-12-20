@@ -4,7 +4,7 @@
 
 namespace TSSG\Works\Vendor\Composer\Autoload;
 
-class ComposerStaticInit9283011738ed5ee2d74605d3bdc18112
+class ComposerStaticInit92dbb442c9aa4d8c69b0e1c90d2bc681
 {
     public static $files = array (
         'de83b0a955ca23146418a788bb27454f' => __DIR__ . '/..' . '/symfony/polyfill-php85/bootstrap.php',
@@ -28,6 +28,7 @@ class ComposerStaticInit9283011738ed5ee2d74605d3bdc18112
         'T' =>
         array (
             'TSSG\\Works\\Vendor\\voku\\' => 23,
+            'TSSG\\Works\\Vendor\\Symfony\\Polyfill\\Time\\' => 40,
             'TSSG\\Works\\Vendor\\Symfony\\Polyfill\\Php86\\' => 41,
             'TSSG\\Works\\Vendor\\Symfony\\Polyfill\\Php85\\' => 41,
             'TSSG\\Works\\Vendor\\Symfony\\Polyfill\\Php84\\' => 41,
@@ -59,6 +60,10 @@ class ComposerStaticInit9283011738ed5ee2d74605d3bdc18112
         'TSSG\\Works\\Vendor\\voku\\' =>
         array (
             0 => __DIR__ . '/..' . '/voku/portable-ascii/src/voku',
+        ),
+        'TSSG\\Works\\Vendor\\Symfony\\Polyfill\\Time\\' =>
+        array (
+            0 => __DIR__ . '/..' . '/symfony/polyfill-time',
         ),
         'TSSG\\Works\\Vendor\\Symfony\\Polyfill\\Php86\\' =>
         array (
@@ -203,6 +208,7 @@ class ComposerStaticInit9283011738ed5ee2d74605d3bdc18112
         'TSSG\\Works\\Vendor\\Carbon\\Doctrine\\DateTimeDefaultPrecision' => __DIR__ . '/..' . '/carbonphp/carbon-doctrine-types/src/Carbon/Doctrine/DateTimeDefaultPrecision.php',
         'TSSG\\Works\\Vendor\\Carbon\\Doctrine\\DateTimeImmutableType' => __DIR__ . '/..' . '/carbonphp/carbon-doctrine-types/src/Carbon/Doctrine/DateTimeImmutableType.php',
         'TSSG\\Works\\Vendor\\Carbon\\Doctrine\\DateTimeType' => __DIR__ . '/..' . '/carbonphp/carbon-doctrine-types/src/Carbon/Doctrine/DateTimeType.php',
+        'TSSG\\Works\\Vendor\\Carbon\\DurationConverter' => __DIR__ . '/..' . '/nesbot/carbon/src/Carbon/DurationConverter.php',
         'TSSG\\Works\\Vendor\\Carbon\\Exceptions\\BadComparisonUnitException' => __DIR__ . '/..' . '/nesbot/carbon/src/Carbon/Exceptions/BadComparisonUnitException.php',
         'TSSG\\Works\\Vendor\\Carbon\\Exceptions\\BadFluentConstructorException' => __DIR__ . '/..' . '/nesbot/carbon/src/Carbon/Exceptions/BadFluentConstructorException.php',
         'TSSG\\Works\\Vendor\\Carbon\\Exceptions\\BadFluentSetterException' => __DIR__ . '/..' . '/nesbot/carbon/src/Carbon/Exceptions/BadFluentSetterException.php',
@@ -251,6 +257,7 @@ class ComposerStaticInit9283011738ed5ee2d74605d3bdc18112
         'TSSG\\Works\\Vendor\\Carbon\\Traits\\Date' => __DIR__ . '/..' . '/nesbot/carbon/src/Carbon/Traits/Date.php',
         'TSSG\\Works\\Vendor\\Carbon\\Traits\\DeprecatedPeriodProperties' => __DIR__ . '/..' . '/nesbot/carbon/src/Carbon/Traits/DeprecatedPeriodProperties.php',
         'TSSG\\Works\\Vendor\\Carbon\\Traits\\Difference' => __DIR__ . '/..' . '/nesbot/carbon/src/Carbon/Traits/Difference.php',
+        'TSSG\\Works\\Vendor\\Carbon\\Traits\\Eras' => __DIR__ . '/..' . '/nesbot/carbon/src/Carbon/Traits/Eras.php',
         'TSSG\\Works\\Vendor\\Carbon\\Traits\\IntervalRounding' => __DIR__ . '/..' . '/nesbot/carbon/src/Carbon/Traits/IntervalRounding.php',
         'TSSG\\Works\\Vendor\\Carbon\\Traits\\IntervalStep' => __DIR__ . '/..' . '/nesbot/carbon/src/Carbon/Traits/IntervalStep.php',
         'TSSG\\Works\\Vendor\\Carbon\\Traits\\LocalFactory' => __DIR__ . '/..' . '/nesbot/carbon/src/Carbon/Traits/LocalFactory.php',
@@ -1025,15 +1032,17 @@ class ComposerStaticInit9283011738ed5ee2d74605d3bdc18112
         'TSSG\\Works\\Vendor\\Symfony\\Polyfill\\Php84\\Php84' => __DIR__ . '/..' . '/symfony/polyfill-php84/Php84.php',
         'TSSG\\Works\\Vendor\\Symfony\\Polyfill\\Php85\\Php85' => __DIR__ . '/..' . '/symfony/polyfill-php85/Php85.php',
         'TSSG\\Works\\Vendor\\Symfony\\Polyfill\\Php86\\Php86' => __DIR__ . '/..' . '/symfony/polyfill-php86/Php86.php',
+        'TSSG\\Works\\Vendor\\Time\\Duration' => __DIR__ . '/..' . '/symfony/polyfill-time/Resources/stubs/Time/Duration.php',
+        'TSSG\\Works\\Vendor\\Time\\TimeException' => __DIR__ . '/..' . '/symfony/polyfill-time/Resources/stubs/Time/TimeException.php',
         'TSSG\\Works\\Vendor\\voku\\helper\\ASCII' => __DIR__ . '/..' . '/voku/portable-ascii/src/voku/helper/ASCII.php',
     );
 
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInit9283011738ed5ee2d74605d3bdc18112::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInit9283011738ed5ee2d74605d3bdc18112::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInit9283011738ed5ee2d74605d3bdc18112::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInit92dbb442c9aa4d8c69b0e1c90d2bc681::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInit92dbb442c9aa4d8c69b0e1c90d2bc681::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInit92dbb442c9aa4d8c69b0e1c90d2bc681::$classMap;
 
         }, null, ClassLoader::class);
     }

@@ -33,6 +33,20 @@ use TSSG\Works\Utils\RawHtml;
 final class CrmMergeTags
 {
     /**
+     * The tags the CRM's sends fill at dispatch that no group offers:
+     * a skipped or moved visit's reason and dates (ServiceVisitService),
+     * a field quote request's who and notes (FieldActionService) and
+     * the service plan notice's lines (ProposalService). A stock body
+     * holds them, so the editor's warning knows them (CrmApp::sentTags()),
+     * and sample() samples each.
+     */
+    public const SENT_TAGS = [
+        'visit_skip_reason', 'reschedule_from', 'reschedule_to',
+        'requested_by', 'request_notes',
+        'plan_first_bill_line', 'plan_visits_line', 'plan_setup_fee_line',
+    ];
+
+    /**
      * The tag groups for CRM records, in the picker's order.
      *
      * @return array<string, array<array>>

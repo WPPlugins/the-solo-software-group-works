@@ -141,6 +141,7 @@ final class MarketingOptinService
                 $record,
                 $evidence
             );
+            self::logActivity($record, true, $evidence);
         }
 
         return $saved;
@@ -173,8 +174,50 @@ final class MarketingOptinService
                 $record,
                 $evidence
             );
+            self::logActivity($record, false, $evidence);
         }
 
         return $saved;
+    }
+
+    /**
+     * The client's timeline says a subscribe or an unsubscribe, as it
+     * says a text opt-in or opt-out (SmsOptinService::recordConsentEvent()):
+     * the ledger row is the proof, the activity is where a person reads
+     * it. Both pages that reach here are the client's own, so the
+     * client is the actor; a contact's answer is written on its client.
+     *
+     * @param AbstractClient|Contact $record
+     */
+    private static function logActivity(object $record, bool $granted, ConsentEvidence $evidence): void
+    {
+        $client = $record instanceof AbstractClient
+            ? $record
+            : AbstractClient::resolveById((int) ($record->client_id ?? 0));
+
+        if (!$client instanceof AbstractClient) {
+            return;
+        }
+
+        $label = trim((string) ($record->email ?? ''))
+            ?: trim((string) ($client->title ?? ''))
+            ?: 'recipient';
+
+        ActivityLog::record(
+            $client,
+            $granted ? ClientActivityLog::ACTION_MARKETING_OPTIN_GRANTED : ClientActivityLog::ACTION_MARKETING_OPTIN_REVOKED,
+            $label . ($granted ? ' subscribed to marketing email (' : ' unsubscribed from marketing email (') . $evidence->describe() . ')',
+            ['target_type' => $record instanceof Contact ? 'contact' : 'client',
+             'target_id'   => (int) $record->id,
+             'ip'          => $evidence->ip ?: null,
+             'links'       => [ActivityLog::link(
+                 'client',
+                 (int) $client->id,
+                 $label,
+                 ['client_type' => $client->type ?? 'residential']
+             )]],
+            'client',
+            (int) $client->id
+        );
     }
 }

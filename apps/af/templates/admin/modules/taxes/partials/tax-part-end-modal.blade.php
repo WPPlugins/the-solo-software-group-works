@@ -48,10 +48,10 @@
             </div>
         </div>
 
-        <div class="tssg-modal-footer">
-            <button type="button" class="tssg-modal-btn tssg-modal-btn-ghost" id="tssg-tax-part-end-cancel">Cancel</button>
-            <button type="button" class="tssg-modal-btn tssg-modal-btn-danger" id="tssg-tax-part-end-submit">End</button>
-        </div>
+        <x-tssg.modal-footer>
+            <x-tssg.modal-button id="tssg-tax-part-end-cancel">Cancel</x-tssg.modal-button>
+            <x-tssg.modal-button tone="danger" id="tssg-tax-part-end-submit">End</x-tssg.modal-button>
+        </x-tssg.modal-footer>
 
     </div>
 </div>

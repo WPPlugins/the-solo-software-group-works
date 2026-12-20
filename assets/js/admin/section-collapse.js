@@ -23,7 +23,15 @@
  * window.TSSGSection.open($section) or .fold($section),
  * which keep the title's state true.
  *
- * Delegated handler so dynamically added sections work.
+ * Delegated handler so dynamically added sections work. A
+ * script that draws sections after the page has loaded (a
+ * conversation on the Mail page) calls
+ * window.TSSGSection.ready($root), which dresses each one
+ * as the page's own were. A press on a header triggers
+ * tssg:section-toggle on the section with whether it is now
+ * open, for a page that keeps the person's choice (the Mail
+ * page's sender card, MAIL.md decision 162); a script's own
+ * open and fold trigger nothing.
  */
 
 jQuery(function ($) {
@@ -49,11 +57,15 @@ jQuery(function ($) {
 
     // Initial state: any collapsible section without an
     // explicit class lands as expanded
-    $('.section.is-collapsible').each(function () {
-        var $s = $(this);
+    function ready($root) {
+        $root.find('.section.is-collapsible').addBack('.section.is-collapsible').each(function () {
+            var $s = $(this);
 
-        set($s, !$s.hasClass('is-collapsed'));
-    });
+            set($s, !$s.hasClass('is-collapsed'));
+        });
+    }
+
+    ready($(document.body));
 
     $(document).on('click', '.section.is-collapsible > .section-header', function (e) {
         // A control in the header is its own press; the title's
@@ -63,13 +75,16 @@ jQuery(function ($) {
         }
 
         var $section = $(this).closest('.section');
+        var open     = $section.hasClass('is-collapsed');
 
-        set($section, $section.hasClass('is-collapsed'));
+        set($section, open);
+        $section.trigger('tssg:section-toggle', [open]);
     });
 
     window.TSSGSection = {
         open: function ($section) { set($section, true); },
         fold: function ($section) { set($section, false); },
+        ready: ready,
     };
 
 });

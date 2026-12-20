@@ -108,6 +108,7 @@
                     :record="$contact"
                     :is-draft="!$hasIdentity()"
                     :contact-id="$contact->id" />
+                <x-tssg.record-send-email :record="$contact" variant="envelope" />
                 <x-tssg.contact-status channel="marketing"
                     :record="$contact"
                     :is-draft="!$hasIdentity()"

@@ -67,11 +67,11 @@
             </div>
         </div>
 
-        <div class="tssg-modal-footer">
-            <button type="button" class="tssg-modal-btn tssg-modal-btn-ghost" id="tssg-quick-add-cancel">Cancel</button>
-            <a href="#" class="tssg-modal-btn tssg-modal-btn-ghost" id="tssg-quick-add-more" hidden>More options</a>
-            <button type="button" class="tssg-modal-btn tssg-modal-btn-primary" id="tssg-quick-add-submit">Add account</button>
-        </div>
+        <x-tssg.modal-footer>
+            <x-tssg.modal-button id="tssg-quick-add-cancel">Cancel</x-tssg.modal-button>
+            <x-tssg.modal-button href="#" id="tssg-quick-add-more" hidden>More options</x-tssg.modal-button>
+            <x-tssg.modal-button tone="primary" id="tssg-quick-add-submit">Add account</x-tssg.modal-button>
+        </x-tssg.modal-footer>
 
     </div>
 </div>

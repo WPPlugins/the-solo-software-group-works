@@ -26,5 +26,6 @@
 @section('sidebar')
     @include('admin.modules.job.sections.sidebar.job-info')
     @include('admin.modules.job.sections.sidebar.job-actions')
+    <x-tssg.record-conversation :record="$model" />
     @include('admin.modules.job.sections.sidebar.job-activity')
 @endsection

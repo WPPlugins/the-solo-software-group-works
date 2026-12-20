@@ -1,0 +1,188 @@
+/* assets/css/admin/recipients.css */
+/* Copyright (c) 2026 The Solo Software Group */
+
+/*
+ * Recipients (x-tssg.recipients, recipients.js, COMPONENTS.md):
+ * several people in one field. The box is the field's edge; the
+ * chips and the combobox's own box (searchable-select.js) sit in it
+ * and wrap as one line of words would. The combobox keeps its list
+ * and its rows, which hang from the whole box here. The tokens are
+ * admin.css's.
+ */
+
+/* -- Box -- */
+
+.tssg-recipients__box {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 6px;
+    min-height: 46px;
+    padding: 3px 6px;
+    box-sizing: border-box;
+    background: var(--white);
+    border: var(--border-input);
+    border-radius: var(--radius);
+    cursor: text;
+    transition: border-color var(--t-base), box-shadow var(--t-base);
+}
+
+/* The box is the field, so it takes the focus ring every house field
+   takes (components.css, Fields over WordPress's skin), and the typing
+   box inside it takes none. */
+.tssg-recipients__box:focus-within {
+    border-color: var(--navy-mid);
+    box-shadow: var(--shadow-focus);
+}
+
+.tssg-recipients.is-disabled .tssg-recipients__box {
+    background: var(--fog);
+    cursor: default;
+}
+
+.tssg-recipients.has-error .tssg-recipients__box {
+    border-color: var(--error);
+}
+
+/* -- Chips -- */
+
+/* The chips' holder takes no box of its own, so each chip wraps in
+   the field beside the typing box. */
+.tssg-recipients__chips {
+    display: contents;
+}
+
+.tssg-recipients__chip {
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 36px;
+    padding: 0 0 0 12px;
+    box-sizing: border-box;
+    background: var(--fog);
+    border: 1px solid var(--smoke);
+    border-radius: var(--radius-pill);
+    font-size: 13px;
+    line-height: 1.2;
+    color: var(--text-primary);
+    cursor: default;
+    transition: background var(--t-base), border-color var(--t-base);
+}
+
+.tssg-recipients.is-disabled .tssg-recipients__chip {
+    padding-right: 12px;
+}
+
+/* The chip an address already has, shown when it is added again. */
+.tssg-recipients__chip.is-again {
+    background: var(--gold-pale);
+    border-color: var(--gold);
+}
+
+.tssg-recipients__who {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tssg-recipients__remove {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    margin: -1px -1px -1px 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: background var(--t-base), color var(--t-base);
+}
+
+.tssg-recipients__remove:hover,
+.tssg-recipients__remove:focus-visible {
+    background: var(--smoke);
+    color: var(--navy);
+}
+
+.tssg-recipients__remove:focus-visible {
+    outline: 2px solid var(--navy-mid);
+    outline-offset: -2px;
+}
+
+.tssg-recipients__remove .dashicons {
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+}
+
+/* -- The combobox in the box -- */
+
+/* The list hangs from the box, not from the typing box, so it is as
+   wide as the field however many chips share the line. */
+.tssg-recipients .searchable-wrap {
+    position: static;
+    flex: 1 1 140px;
+    min-width: 120px;
+}
+
+/* At the weight of .tssg-wrap input[type="text"]:focus and above it,
+   which would otherwise ring the typing box inside the field's own
+   edge. */
+.tssg-recipients .searchable-wrap input.searchable-input,
+.tssg-recipients .searchable-wrap input.searchable-input:focus {
+    min-height: 36px;
+    padding: 4px 6px;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    outline: none;
+}
+
+/* Nothing to browse without a term, so no chevron. */
+.tssg-recipients .searchable-chevron {
+    display: none;
+}
+
+.tssg-recipients .searchable-list {
+    margin-top: 2px;
+    border-top: 1.5px solid var(--smoke);
+    border-radius: var(--radius);
+}
+
+/* A row holds a name and an address, which a narrow field breaks
+   rather than cuts. */
+.tssg-recipients .searchable-list li {
+    min-height: 36px;
+    padding-top: 9px;
+    padding-bottom: 9px;
+    box-sizing: border-box;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+/* -- The end of the box -- */
+
+/* A control that adds people another way stands last in the box, at
+   its right edge, on the typing box's line while there is room. */
+.tssg-recipients__end {
+    display: inline-flex;
+    flex: none;
+    margin-left: auto;
+}
+
+/* -- Motion -- */
+
+@media (prefers-reduced-motion: reduce) {
+    .tssg-recipients__box,
+    .tssg-recipients__chip,
+    .tssg-recipients__remove {
+        transition: none;
+    }
+}

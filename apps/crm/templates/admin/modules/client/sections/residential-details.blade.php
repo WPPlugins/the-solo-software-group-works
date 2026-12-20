@@ -29,6 +29,7 @@
         <x-tssg.contact-status channel="email"
             :record="$model"
             :is-draft="$model->isDraft()" />
+        <x-tssg.record-send-email :record="$model" variant="envelope" />
         <x-tssg.contact-status channel="marketing"
             :record="$model"
             :is-draft="$model->isDraft()" />

@@ -442,6 +442,11 @@ class ProposalService
             return ['success' => false, 'message' => 'No email address found. Add an email to the contact or client.'];
         }
 
+        $held = NotificationService::bounceRefusal($recipient);
+        if ($held !== null) {
+            return ['success' => false, 'message' => $held];
+        }
+
         $isResend = $proposal->canResend();
 
         $promoRefusal = self::retakeReturnedPromo($proposal);
@@ -2316,6 +2321,20 @@ class ProposalService
         ?object $client
     ): ?object {
         return RecipientResolver::forContact($client, $proposal->contact_id);
+    }
+
+    /**
+     * The sentence that refuses Send while the address this proposal
+     * goes to is marked bounced, or null where it may go (core's
+     * MAIL.md, Part 8, Bounces). send() asks before it changes
+     * anything, and the assistant asks before it puts the send to
+     * the person.
+     */
+    public static function bounceRefusal(AbstractProposal $proposal): ?string
+    {
+        return NotificationService::bounceRefusal(
+            self::resolveRecipient($proposal, self::resolveClient($proposal->client_id))
+        );
     }
 
     private static function resolveClient(?int $clientId)

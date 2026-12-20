@@ -54,10 +54,10 @@
             </div>
         </div>
 
-        <div class="tssg-modal-footer">
-            <button type="button" class="tssg-modal-btn tssg-modal-btn-ghost" id="tssg-month-lock-cancel">Go back</button>
-            <button type="button" class="tssg-modal-btn tssg-modal-btn-primary" id="tssg-month-lock-submit">Lock {{ $monthEnd['label'] }}</button>
-        </div>
+        <x-tssg.modal-footer>
+            <x-tssg.modal-button id="tssg-month-lock-cancel">Go back</x-tssg.modal-button>
+            <x-tssg.modal-button tone="primary" id="tssg-month-lock-submit">Lock {{ $monthEnd['label'] }}</x-tssg.modal-button>
+        </x-tssg.modal-footer>
 
     </div>
 </div>

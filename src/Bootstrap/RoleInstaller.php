@@ -8,7 +8,10 @@ defined('ABSPATH') || exit;
 
 use TSSG\Works\AI\Mcp\OAuth\GrantService;
 use TSSG\Works\Apps\Apps;
+use TSSG\Works\Mail\TeamMail;
 use TSSG\Works\Service\CalendarService;
+use TSSG\Works\Settings\Settings;
+use TSSG\Works\Settings\SettingKeys;
 use TSSG\Works\Utils\Lock;
 use TSSG\Works\Utils\Log;
 use TSSG\Works\Utils\Response;
@@ -129,6 +132,34 @@ final class RoleInstaller
             add_action($hook, [self::class, 'noteRoleChange'], 10, 3);
             add_action($hook, [self::class, 'stripFieldGrants'], 10, 1);
             add_action($hook, [self::class, 'settleAppGrants'], 10, 1);
+        }
+
+        add_action('deleted_user', [self::class, 'forgetDeletedUser'], 10, 1);
+    }
+
+    /**
+     * An account deleted takes nothing of the business's with it.
+     * WordPress deletes its roles with it and fires none of the role
+     * hooks the settle pass hears, so the two things the pass would
+     * have done are done here: a work mailbox it held waits for a new
+     * holder with its password changed (TeamMail::departed(), SEC-151),
+     * and the owner it was is forgotten, so its id given again to a
+     * new account owns nothing (SEC-144).
+     */
+    public static function forgetDeletedUser(int $userId): void
+    {
+        if ($userId > 0 && Settings::int(SettingKeys::OWNER_USER_ID, 0) === $userId) {
+            Settings::delete(SettingKeys::OWNER_USER_ID);
+        }
+
+        if (!class_exists(TeamMail::class)) {
+            return;
+        }
+
+        try {
+            TeamMail::departed($userId);
+        } catch (\Throwable $e) {
+            Log::debug('[RoleInstaller] mailbox of deleted user ' . $userId . ': ' . get_class($e) . ': ' . $e->getMessage());
         }
     }
 
@@ -507,6 +538,16 @@ final class RoleInstaller
 
         if (!$field && CalendarService::hasFeedState($userId)) {
             CalendarService::retireFeed($userId);
+        }
+
+        // A person left without field access holds no work mailbox,
+        // however the role went: on the Team tab, WordPress's Users
+        // screen or wp-cli. Its password changes, so every device that
+        // had it is signed out, and it waits for a new holder
+        // (TeamMail::departed(); MAIL.md, Part 4; SEC-151). The Team
+        // tab's own press has done it already, and this finds nothing.
+        if (!$field && class_exists(TeamMail::class)) {
+            TeamMail::departed($userId);
         }
 
         // A person who no longer holds the core tier keeps no AI app

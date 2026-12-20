@@ -42,6 +42,12 @@ use TSSG\Works\Service\NotificationService;
  * generateLink() mints (or reuses a pending) token without sending,
  * for callers that embed the link in another email such as the
  * welcome notifier.
+ *
+ * The link is not the only proof. An email the client writes in from
+ * the address, which passed its server's sender check, proves it as
+ * well (MAIL.md, Part 20): proveWrittenIn() stamps such an address,
+ * read by Tasks\ProveWrittenAddresses. A hard bounce takes the stamp
+ * away again (CrmListeners::onMailBounced()).
  */
 final class EmailVerificationService
 {
@@ -163,6 +169,33 @@ final class EmailVerificationService
         $record->save();
 
         return $record;
+    }
+
+    /**
+     * Stamp verified every client and contact address one of the
+     * newest $recent arriving emails came from with its sender check
+     * passed, and clear its link's token, as verify() does. Answers
+     * how many records were stamped.
+     */
+    public static function proveWrittenIn(int $recent): int
+    {
+        $records = array_merge(
+            array_map([AbstractClient::class, 'resolveById'], (new ResidentialClientRepository())->unverifiedWritingIn($recent)),
+            array_map([Contact::class, 'find'], (new ContactRepository())->unverifiedWritingIn($recent))
+        );
+        $stamped = 0;
+
+        foreach (array_filter($records) as $record) {
+            $record->email_verified_at    = current_time('mysql');
+            $record->email_verify_token   = null;
+            $record->email_verify_expires = null;
+
+            if ($record->save()) {
+                $stamped++;
+            }
+        }
+
+        return $stamped;
     }
 
     /**

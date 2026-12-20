@@ -50,11 +50,9 @@ jQuery(function ($) {
                         $btn.prop('disabled', false);
                     });
 
-                    var msg = d.sent + ' sent';
-                    if (d.failed)  msg += ', ' + d.failed  + ' failed';
-                    if (d.skipped) msg += ', ' + d.skipped + ' skipped';
-
-                    TSSGModal.alert({ title: 'Done', message: msg });
+                    // The server's sentence: the counts, then why a
+                    // receipt was held back from a bounced address.
+                    TSSGModal.alert({ title: 'Done', message: d.message });
                 })
                 .fail(function (res, textStatus) {
                     var msg = textStatus === 'error'

@@ -46,6 +46,7 @@ class JobActivityLog extends ActivityLog
     public const ACTION_MEETING_RESCHEDULED   = 'meeting_rescheduled';
     public const ACTION_MEETING_CONFIRMED     = 'meeting_confirmed';
     public const ACTION_MEETING_CANCELLED     = 'meeting_cancelled';
+    public const ACTION_PHOTOS_FROM_EMAIL     = 'photos_from_email';
 
     public static function getFilterOptions(string $filterName): array
     {
@@ -76,6 +77,7 @@ class JobActivityLog extends ActivityLog
                 self::ACTION_MEETING_RESCHEDULED   => 'Meeting Rescheduled',
                 self::ACTION_MEETING_CONFIRMED     => 'Meeting Confirmed',
                 self::ACTION_MEETING_CANCELLED     => 'Meeting Cancelled',
+                self::ACTION_PHOTOS_FROM_EMAIL     => 'Photos Saved from an Email',
             ],
             default => [],
         };

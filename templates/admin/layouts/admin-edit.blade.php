@@ -18,6 +18,12 @@
                                       from a calendar day); set by the
                                       module's afterModelLoaded(). Null lets
                                       the header name the list
+      $headerSubtitle (string)        the word under the title, where the
+                                      model's class is not the word a
+                                      person reads (a Correspondent is a
+                                      Person); set by the module's
+                                      afterModelLoaded(). Unset lets the
+                                      header read it off the class
       $appPanels      (string[])      the sidebar panels each installed app
                                       adds to this page (sidebarPanels()),
                                       included after the page's own
@@ -45,6 +51,7 @@
         :is-deleted="$isDeleted ?? false"
         :header-actions="$headerActions ?? []"
         :back-label="$backLabel ?? null"
+        :subtitle="$headerSubtitle ?? ''"
     />
 @endsection
 

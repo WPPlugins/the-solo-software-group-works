@@ -1,0 +1,612 @@
+/* assets/css/admin/send.css */
+/* Copyright (c) 2026 The Solo Software Group */
+
+/*
+ * One way to send (x-tssg.send-flow, send.js; MAIL.md, Part 25): the
+ * box, the picker and its filters, the confirm, the text step and the
+ * text editor. Each stands in a sheet (sheet.css): on a phone it
+ * slides up over the page, the picker fills the screen and its rows
+ * are cards; at a desk the box and the confirm are the sheet's card at
+ * the right, the picker a wider one, and the steps dock as the email
+ * modal does. The picker holds its search, its chips and Select all at
+ * the top and its press at the foot, and only its list scrolls
+ * (MAIL.md, decision 184). The time control on the confirm and the
+ * steps' From, To and foot are the email modal's own
+ * (mail-compose.css). The tokens are admin.css's.
+ */
+
+/* -- Shared */
+
+.tssg-send-box,
+.tssg-send-picker,
+.tssg-send-confirm,
+.tssg-text-compose {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+/* The answer to a press, under it in the sheet's foot
+   (x-tssg.modal-footer's line), on a line of its own */
+.tssg-send-error {
+    flex-basis: 100%;
+    margin: 0;
+    color: var(--error-text);
+    font-size: 14px;
+    line-height: 1.45;
+}
+
+.tssg-send-to {
+    padding-bottom: 10px;
+    border-bottom: var(--border-card);
+}
+
+/* -- The picker */
+
+/* The sheet is a column that does not scroll: the bar, the pinned top,
+   the list, which takes the room left and scrolls, and the foot. On a
+   phone it fills the screen. */
+.tssg-send-sheet--picker .tssg-sheet__panel {
+    display: flex;
+    flex-direction: column;
+    top: var(--tssg-sheet-over, 0px);
+    max-height: none;
+    overflow: hidden;
+    padding-bottom: 0;
+    border-radius: 0;
+}
+
+.tssg-send-sheet--picker .tssg-sheet__bar,
+.tssg-send-picker__top {
+    flex: none;
+}
+
+.tssg-send-sheet--picker .tssg-sheet__body,
+.tssg-send-picker {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.tssg-send-picker {
+    gap: 0;
+}
+
+.tssg-send-picker__top {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.tssg-send-picker__marketing {
+    padding-bottom: 12px;
+    border-bottom: var(--border-card);
+}
+
+.tssg-send-picker__find {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+}
+
+.tssg-send-picker__search {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.tssg-send-picker__search .tssg-icon {
+    position: absolute;
+    top: 50%;
+    left: 12px;
+    width: 18px;
+    height: 18px;
+    color: var(--text-faint);
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+.tssg-send-picker__search input {
+    width: 100%;
+    max-width: none;
+    min-height: 44px;
+    margin: 0;
+    padding: 8px 12px 8px 38px;
+    font-size: 16px;
+}
+
+/* Filters, beside the search: its icon, its word and how many are set */
+.tssg-send-picker__filters {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 14px;
+    border: var(--border-input);
+    border-radius: var(--radius);
+    background: var(--white);
+    color: var(--navy);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.tssg-send-picker__filters:hover {
+    border-color: var(--navy-mid);
+}
+
+.tssg-send-picker__filters:focus-visible {
+    border-color: var(--navy-mid);
+    box-shadow: var(--shadow-focus);
+    outline: none;
+}
+
+.tssg-send-picker__filters .tssg-icon {
+    width: 18px;
+    height: 18px;
+}
+
+.tssg-send-picker__badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    box-sizing: border-box;
+    border-radius: var(--radius-pill);
+    background: var(--navy);
+    color: var(--white);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1;
+}
+
+.tssg-send-picker__badge[hidden] {
+    display: none;
+}
+
+/* The filters set, each a chip whose press takes it off */
+.tssg-send-picker__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.tssg-send-picker__chips[hidden] {
+    display: none;
+}
+
+.tssg-send-chip {
+    margin: 0;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.tssg-send-chip__press {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 100%;
+    min-height: 32px;
+    padding: 4px 8px 4px 12px;
+    border: 1px solid var(--smoke);
+    border-radius: var(--radius-pill);
+    background: var(--fog);
+    color: var(--navy);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.tssg-send-chip__press:hover {
+    border-color: var(--navy-mid);
+}
+
+.tssg-send-chip__press:focus-visible {
+    outline: 2px solid var(--navy-mid);
+    outline-offset: 1px;
+}
+
+.tssg-send-chip__words {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* A drawn cross in a ring, so the chip needs no icon font. */
+.tssg-send-chip__x {
+    position: relative;
+    flex: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--smoke);
+}
+
+.tssg-send-chip__x::before,
+.tssg-send-chip__x::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 9px;
+    height: 1.5px;
+    margin: -0.75px 0 0 -4.5px;
+    background: var(--navy);
+    transform: rotate(45deg);
+}
+
+.tssg-send-chip__x::after {
+    transform: rotate(-45deg);
+}
+
+/* The one Select all, with how many are picked */
+.tssg-send-picker__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 16px;
+    padding: 8px 0;
+    border-top: var(--border-card);
+    border-bottom: var(--border-card);
+}
+
+.tssg-send-picker__all {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 36px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+    cursor: pointer;
+}
+
+.tssg-send-picker__all input {
+    flex: none;
+    margin: 0;
+}
+
+.tssg-send-picker__count {
+    margin: 0 0 0 auto;
+    color: var(--text-muted);
+    font-size: 14px;
+}
+
+/* The list, which alone scrolls */
+.tssg-send-picker__scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    margin: 0 -18px;
+    padding: 10px 18px 12px;
+}
+
+.tssg-send-picker__rows {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.tssg-send-picker__rows[aria-busy="true"] {
+    opacity: 0.55;
+}
+
+.tssg-send-picker__empty {
+    padding: 18px 0;
+    color: var(--text-muted);
+    text-align: center;
+}
+
+.tssg-send-picker__loading {
+    margin: 12px 0 0;
+    color: var(--text-muted);
+    font-size: 13px;
+    text-align: center;
+}
+
+.tssg-send-picker__sentinel {
+    height: 1px;
+}
+
+/* The foot stands under the list, not over it: the sheet's column
+   holds it at the bottom, clear of a phone's home bar. */
+.tssg-send-sheet--picker .tssg-modal-footer {
+    position: static;
+    flex: none;
+    margin: 0 -18px;
+    padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+}
+
+/* A row a card on a phone: the check and the name, then what reaches them. */
+.tssg-send-person {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 6px;
+    padding: 12px 14px;
+    border: var(--border-card);
+    border-radius: var(--radius);
+    background: var(--white);
+}
+
+.tssg-send-person__pick {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 32px;
+    font-weight: 600;
+    color: var(--text-primary);
+    cursor: pointer;
+}
+
+.tssg-send-person__pick input {
+    flex: none;
+    margin: 0;
+}
+
+.tssg-send-mark {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    padding-left: 26px;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.tssg-send-mark .tssg-icon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+}
+
+.tssg-send-mark__words {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tssg-send-mark.is-on {
+    color: var(--text-secondary);
+}
+
+.tssg-send-mark.is-on .tssg-icon {
+    color: var(--teal);
+}
+
+.tssg-send-mark.is-off {
+    color: var(--warning-text);
+}
+
+.tssg-send-mark.is-off .tssg-icon {
+    color: var(--text-faint);
+}
+
+/* -- The filters */
+
+/* A sheet of its own over the picker (x-tssg.filter-panel's sheet,
+   components.css), whose press applies the filters and says what
+   they show. */
+.tssg-send-filters__range .tssg-send-filters__days {
+    display: flex;
+    gap: 8px;
+}
+
+.tssg-send-filters__days input {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+/* -- The confirm */
+
+.tssg-send-confirm__lines {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.5;
+    color: var(--navy);
+}
+
+.tssg-send-confirm__offer {
+    padding: 12px 14px;
+    border-left: 3px solid var(--gold);
+    border-radius: var(--radius);
+    background: var(--fog);
+}
+
+.tssg-send-confirm__offer-line {
+    margin: 0 0 4px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.tssg-send-confirm__names {
+    margin: 0 0 10px;
+    color: var(--text-secondary);
+    font-size: 14px;
+}
+
+.tssg-send-confirm__offer .tssg-btn-row-hint {
+    margin-bottom: 0;
+}
+
+.tssg-send-confirm__title {
+    margin: 4px 0 0;
+    font-size: 15px;
+    color: var(--text-primary);
+}
+
+.tssg-send-confirm__left,
+.tssg-send-confirm__notes {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 14px;
+}
+
+.tssg-send-confirm__left li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+}
+
+.tssg-send-confirm__name {
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.tssg-send-confirm__why {
+    color: var(--warning-text);
+}
+
+.tssg-send-confirm__notes li {
+    padding: 8px 10px;
+    border-radius: var(--radius);
+    background: var(--gold-pale);
+    color: var(--text-primary);
+}
+
+.tssg-send-confirm__none,
+.tssg-send-confirm__more {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 14px;
+}
+
+/* -- The text editor */
+
+.tssg-text-editor__media {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.tssg-text-editor__pictures {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.tssg-text-editor__picture {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    width: 96px;
+}
+
+.tssg-text-editor__picture img {
+    width: 96px;
+    height: 96px;
+    object-fit: cover;
+    border: var(--border-card);
+    border-radius: var(--radius);
+}
+
+.tssg-text-editor__remove {
+    padding: 2px 6px;
+    border: 0;
+    background: none;
+    color: var(--error-text);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+/* -- A narrow phone */
+
+/* Filters keeps its icon and its count; its word is read aloud. */
+@media (max-width: 359px) {
+    .tssg-send-picker__filters {
+        padding: 0 12px;
+    }
+
+    .tssg-send-picker__filters-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+}
+
+/* -- At a desk */
+
+@media (min-width: 783px) {
+
+    /* The picker a wider card than the sheet's, of one height
+       whatever the list holds, so it does not jump as it fills. */
+    .tssg-send-sheet--picker .tssg-sheet__panel {
+        top: 128px;
+        width: min(760px, calc(100vw - 48px));
+        height: min(760px, calc(100vh - 152px));
+        border-radius: var(--radius-lg);
+    }
+
+    .tssg-send-picker__scroll {
+        margin: 0 -22px;
+        padding: 6px 22px 12px;
+    }
+
+    .tssg-send-sheet--picker .tssg-modal-footer {
+        margin: 0 -22px;
+        padding: 14px 22px;
+    }
+
+    .tssg-send-sheet--confirm .tssg-sheet__panel {
+        width: min(520px, calc(100vw - 48px));
+    }
+
+    .tssg-send-picker__search input {
+        font-size: 14px;
+    }
+
+    /* The uniform row: the check and the name, the email, the text. */
+    .tssg-send-picker__rows {
+        gap: 0;
+    }
+
+    .tssg-send-person {
+        grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr);
+        align-items: center;
+        gap: 12px;
+        padding: 8px 4px;
+        border: 0;
+        border-bottom: var(--border-card);
+        border-radius: 0;
+    }
+
+    .tssg-send-mark {
+        padding-left: 0;
+    }
+
+    /* A send of one channel gives its one mark the room of two */
+    .tssg-send-person--one {
+        grid-template-columns: minmax(0, 1.2fr) minmax(0, 2fr);
+    }
+}

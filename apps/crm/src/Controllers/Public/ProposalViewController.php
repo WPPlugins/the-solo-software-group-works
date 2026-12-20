@@ -22,6 +22,7 @@ use TSSG\Works\Crm\Service\DocumentTax;
 use TSSG\Works\Crm\Service\PromoCodeService;
 use TSSG\Works\Crm\Service\ProposalService;
 use TSSG\Works\Crm\Service\StripeService;
+use TSSG\Works\Service\EmailService;
 use TSSG\Works\Service\NotificationService;
 use TSSG\Works\Utils\FormatUtils;
 use TSSG\Works\Settings\Settings;
@@ -501,10 +502,11 @@ final class ProposalViewController extends AbstractPublicController
         );
         $setupPayUrl = self::setupPayUrl($proposal);
 
-        // "Request a Quote" mailto for estimate CTA
+        // "Request a Quote" mailto for estimate CTA, to the address a
+        // client writes to (the main mailbox where one is named)
         $quoteRequestRef     = $proposal->reference_number ?? $proposal->title;
         $quoteRequestMailto  = 'mailto:'
-            . Settings::string(SettingKeys::EMAIL_FROM_ADDRESS)
+            . EmailService::businessAddress()
             . '?subject=Quote%20Request%20-%20'
             . rawurlencode((string) $quoteRequestRef);
 

@@ -20,6 +20,7 @@ use TSSG\Works\Af\Repository\BillRepository;
 use TSSG\Works\Af\Repository\ExpenseRepository;
 use TSSG\Works\Af\Repository\VendorCreditRepository;
 use TSSG\Works\Bootstrap\Access;
+use TSSG\Works\Components\MailCompose;
 use TSSG\Works\Controllers\Admin\Abstract\AbstractEditController;
 use TSSG\Works\Data\Countries;
 use TSSG\Works\Model\AbstractModel;
@@ -42,7 +43,11 @@ use TSSG\Works\Utils\FormatUtils;
  * Restore are VendorHandler's actions, and an
  * archived vendor's page is locked with its sidebar live, as an
  * archived account's is. A staff vendor hides its address and terms
- * behind the one sentence that says what it is.
+ * behind the one sentence that says what it is. A named vendor's
+ * Actions offer Send Email to a person who may send (core's
+ * MailCompose::offered(), MAIL.md Part 11, Send Email), beside core's
+ * Conversation panel in the sidebar. A staff vendor's page draws
+ * neither: a team member's mail is the team's.
  */
 class VendorEditController extends AbstractEditController
 {
@@ -138,6 +143,7 @@ class VendorEditController extends AbstractEditController
             'canArchive'      => !$model->isDraft() && !$model->isArchived(),
             'canRestore'      => $model->isArchived(),
             'activity'        => VendorActivityLog::forModel(Vendor::class, $id),
+            'mailOffered'     => !$model->isDraft() && !$isStaff && MailCompose::offered(),
         ];
     }
 

@@ -1,0 +1,227 @@
+/* assets/css/admin/correspondence.css */
+/* Copyright (c) 2026 The Solo Software Group */
+/* The Conversation panel (x-tssg.correspondence; MAIL.md, decisions
+   211 and 212): a record's conversations in its sidebar panel, one
+   row each, the newest three and See all, then the automatic emails
+   and the texts, each folded to a line with its count. It stands on
+   components.css's sidebar panel, link and button row, and takes its
+   colours from admin.css's tokens. An unread conversation reads as
+   the Mail page's unread row does: gold marks it, and who and the
+   subject are bold. */
+
+/* -- Send Email */
+
+.tssg-correspondence .tssg-correspondence-head {
+    margin: 2px 0 12px;
+}
+
+/* -- The rows */
+
+.tssg-correspondence-list {
+    list-style: none;
+    margin:     0;
+    padding:    0;
+}
+
+.tssg-correspondence-row {
+    margin:     0;
+    border-top: 1px solid var(--smoke);
+}
+
+.tssg-correspondence-row:first-child {
+    border-top: 0;
+}
+
+.tssg-correspondence-row[hidden] {
+    display: none;
+}
+
+/* The whole row is the press: a finger's height at least, the words
+   in two lines, and a navy tint under the pointer. */
+.tssg-correspondence-press {
+    display:         flex;
+    flex-direction:  column;
+    gap:             3px;
+    min-height:      44px;
+    box-sizing:      border-box;
+    margin:          0 -8px;
+    padding:         9px 8px;
+    border-radius:   var(--radius);
+    color:           var(--text-primary);
+    text-decoration: none;
+}
+
+a.tssg-correspondence-press:hover,
+a.tssg-correspondence-press:focus-visible {
+    background: var(--tint-navy);
+    color:      var(--text-primary);
+}
+
+a.tssg-correspondence-press:focus-visible {
+    outline:        2px solid var(--navy-mid);
+    outline-offset: -2px;
+}
+
+.tssg-correspondence-top,
+.tssg-correspondence-bottom {
+    display:     flex;
+    align-items: baseline;
+    gap:         8px;
+    min-width:   0;
+}
+
+.tssg-correspondence-top {
+    align-items: center;
+}
+
+.tssg-correspondence-dot {
+    flex:          none;
+    width:         8px;
+    height:        8px;
+    border-radius: 50%;
+    background:    var(--gold);
+}
+
+.tssg-correspondence-who,
+.tssg-correspondence-line {
+    flex:          1 1 auto;
+    min-width:     0;
+    overflow:      hidden;
+    text-overflow: ellipsis;
+    white-space:   nowrap;
+}
+
+.tssg-correspondence-who {
+    font-size:   13px;
+    font-weight: 500;
+    line-height: 1.4;
+    color:       var(--text-secondary);
+}
+
+.tssg-correspondence-when,
+.tssg-correspondence-count {
+    flex:        none;
+    font-size:   12px;
+    line-height: 1.4;
+    color:       var(--text-muted);
+    white-space: nowrap;
+}
+
+.tssg-correspondence-line {
+    font-size:   13px;
+    line-height: 1.4;
+    color:       var(--text-primary);
+}
+
+.tssg-correspondence-row.is-unread .tssg-correspondence-who {
+    color:       var(--navy);
+    font-weight: 700;
+}
+
+.tssg-correspondence-row.is-unread .tssg-correspondence-line {
+    font-weight: 700;
+}
+
+.tssg-correspondence-row.is-unread .tssg-correspondence-when {
+    color:       var(--navy);
+    font-weight: 600;
+}
+
+/* -- See all */
+
+.tssg-correspondence-all {
+    margin:     6px 0 0;
+    font-size:  13px;
+    text-align: center;
+}
+
+/* -- Automatic emails and Texts: a line each, with its count,
+      opened in place */
+
+.tssg-correspondence-group {
+    margin-top: 10px;
+    border-top: 1px solid var(--smoke);
+}
+
+.tssg-correspondence-list + .tssg-correspondence-group,
+.tssg-correspondence-all + .tssg-correspondence-group {
+    margin-top: 8px;
+}
+
+.tssg-correspondence-head + .tssg-correspondence-group,
+.tssg-correspondence-group:first-child {
+    border-top: 0;
+    margin-top: 0;
+}
+
+/* Its corner is set at rest, so the focus ring follows it and no
+   focus state rounds a control (review-gate rule 13) */
+.tssg-correspondence-group > summary {
+    display:       flex;
+    align-items:   center;
+    gap:           8px;
+    min-height:    44px;
+    padding:       0 2px;
+    color:         var(--navy);
+    font-size:     13px;
+    font-weight:   600;
+    list-style:    none;
+    cursor:        pointer;
+    border-radius: var(--radius);
+}
+
+.tssg-correspondence-group > summary::-webkit-details-marker {
+    display: none;
+}
+
+/* The fold's chevron, turned while the group is open */
+.tssg-correspondence-group > summary::after {
+    content:      "";
+    flex:         none;
+    width:        7px;
+    height:       7px;
+    margin-left:  auto;
+    border-right: 2px solid var(--text-muted);
+    border-bottom: 2px solid var(--text-muted);
+    transform:    translateY(-2px) rotate(45deg);
+    transition:   transform var(--t-base);
+}
+
+.tssg-correspondence-group[open] > summary::after {
+    transform: translateY(2px) rotate(-135deg);
+}
+
+.tssg-correspondence-group > summary:focus-visible {
+    outline:        2px solid var(--navy-mid);
+    outline-offset: 2px;
+}
+
+.tssg-correspondence-group > summary .dashicons {
+    width:     18px;
+    height:    18px;
+    font-size: 18px;
+    color:     var(--teal);
+}
+
+.tssg-correspondence-group-count {
+    min-width:     20px;
+    padding:       0 6px;
+    border-radius: var(--radius-pill);
+    background:    var(--fog);
+    color:         var(--text-secondary);
+    font-size:     12px;
+    font-weight:   600;
+    line-height:   20px;
+    text-align:    center;
+}
+
+.tssg-correspondence-group > .tssg-correspondence-list {
+    margin-bottom: 4px;
+}
+
+/* -- Redrawing */
+
+.tssg-correspondence[aria-busy="true"] {
+    opacity:    0.6;
+    transition: opacity var(--t-base);
+}

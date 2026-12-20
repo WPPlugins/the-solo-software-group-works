@@ -15,8 +15,9 @@
     actions and puts this section back from the answer, so the list
     is drawn here and nowhere else.
 
-    A mailbox is connected in Mail setup, never here: the button
-    under the list leads there.
+    A mailbox is connected in Mail setup, never here, and Mail setup
+    makes the one it connects the default, so the list has no way in:
+    Change mailbox on the top is it (MAIL.md, decision 59).
 
     At a desk this is the tab's own table. On a phone a row is core's
     card (tssg-list-table--cards, the list sheet brought for a phone
@@ -24,11 +25,21 @@
     it, the server's last words under the address where there are
     any, then the server and the actions.
 
+    The paid edition also says how reading each mailbox stands
+    (partials.mail-reading, through @includeIf), and a row writes the
+    line twice. Under the address is where a desk reads it. On a
+    phone a sentence there has only the width the status pill leaves
+    the address, so the card reads it from a cell of its own
+    (tssg-card-wide), which is the one way a card gives a line its
+    whole width. mail.css shows one of the two at a time. The cell is
+    written only where describe() answers a reading state, so the
+    free edition's row has four cells as before.
+
     Variables:
       $mailboxes (list)   Mailboxes::others(): describe() of each: id,
-                          address, made, server, status, error, automatic
+                          address, made, server, status, error,
+                          automatic, and reading's three
       $automatic (bool)   whether a mailbox is the default
-      $setupUrl  (string) Mail setup
 --}}
 
 <x-tssg.section
@@ -57,9 +68,8 @@
                                 @if($mailbox['made'])
                                     <span class="tssg-badge tssg-mailbox-made">Made by Works</span>
                                 @endif
-                                @if($mailbox['error'] !== '')
-                                    <span class="tssg-mail-words">{{ $mailbox['error'] }}</span>
-                                @endif
+                                @include('admin.modules.mail.partials.mail-server-words', ['sentence' => $mailbox['error'], 'words' => $mailbox['error_words']])
+                                @includeIf('admin.modules.mail.partials.mail-reading', ['mailbox' => $mailbox])
                             </td>
                             <td class="tssg-card-start" data-label="Server">{{ $mailbox['server'] }}</td>
                             <td class="tssg-card-aside" data-label="Status">
@@ -68,6 +78,11 @@
                                     {{ $mailbox['error'] !== '' ? 'Not reached' : 'Connected' }}
                                 </span>
                             </td>
+                            @if($mailbox['reading'] !== '')
+                                <td class="tssg-card-wide tssg-mailbox-reading" data-label="">
+                                    @includeIf('admin.modules.mail.partials.mail-reading', ['mailbox' => $mailbox])
+                                </td>
+                            @endif
                             <td class="tssg-card-actions tssg-mailbox-actions" data-label="">
                                 <button type="button" class="tssg-link" data-mailbox-automatic>Make default</button>
                                 <button type="button" class="tssg-link" data-mailbox-disconnect>Disconnect</button>
@@ -77,10 +92,5 @@
                 </tbody>
             </table>
         </div>
-
-        <div class="tssg-btn-row">
-            <a class="tssg-btn tssg-btn-secondary" href="{!! esc_url($setupUrl) !!}">Open Mail setup</a>
-        </div>
-        <p class="tssg-btn-row-hint">Connect another mailbox or send a test.</p>
     @endif
 </x-tssg.section>

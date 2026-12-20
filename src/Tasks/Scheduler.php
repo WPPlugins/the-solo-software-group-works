@@ -7,6 +7,7 @@ namespace TSSG\Works\Tasks;
 defined('ABSPATH') || exit;
 
 use TSSG\Works\Apps\Apps;
+use TSSG\Works\Bootstrap\Access;
 use TSSG\Works\Utils\Crypt;
 use TSSG\Works\Utils\Response;
 
@@ -37,15 +38,26 @@ final class Scheduler
 
     /**
      * License feature per task, for the runner's tier gate. Core
-     * maps none of its own: the infrastructure tasks (queue
+     * maps the one paid task of its own, the reading of the
+     * business's mailboxes: the infrastructure tasks (queue
      * processing, cleanups, license revalidation) run untiered on
      * every install. Each installed app's taskFeatures() adds its
-     * paid tasks; a task for a paid feature must be mapped there or
-     * it runs below its tier.
+     * paid tasks; a task for a paid feature must be mapped here or
+     * there, or it runs below its tier.
      *
      * @var array<class-string<AbstractTask>, string>
      */
-    private const TASK_FEATURES = [];
+    private const TASK_FEATURES = [
+        SyncMailboxes::class => Access::FEATURE_MAIL,
+        // The backup and auto-clean are the inbox's; the exports a
+        // person asks for are built whatever the license says
+        // (BuildMailExports), so they are not mapped.
+        BackupMailboxes::class => Access::FEATURE_MAIL,
+        CleanMail::class       => Access::FEATURE_MAIL,
+        // Snooze, the nudge and the morning digest (MAIL.md, Part 14)
+        MailReminders::class   => Access::FEATURE_MAIL,
+        MailDigest::class      => Access::FEATURE_MAIL,
+    ];
 
     /** @var array<class-string<AbstractTask>, int> class => interval seconds */
     private static array $registry = [];
@@ -170,6 +182,17 @@ final class Scheduler
         return home_url('/?tssg_cron=' . self::cronToken());
     }
 
+    /**
+     * The line a host's cron runs to call that URL: what the
+     * Background Tasks panel prints for a person to paste, and what
+     * Mail's checkup adds at the host in one press where it can
+     * (MAIL.md, Part 8).
+     */
+    public static function cronCommand(): string
+    {
+        return 'wget -q -O /dev/null "' . self::cronUrl() . '"';
+    }
+
     // -- The Background Tasks panel ---------------------------------------
 
     /**
@@ -179,7 +202,7 @@ final class Scheduler
      * for the length of a tick (Response::canFinish()), which the
      * panel says where it is so.
      *
-     * @return array{last_run_human: string, url: string, held: bool}
+     * @return array{last_run_human: string, url: string, command: string, held: bool}
      */
     public static function panel(): array
     {
@@ -190,6 +213,7 @@ final class Scheduler
                 ? human_time_diff($lastTick, time()) . ' ago'
                 : 'Never',
             'url'            => self::cronUrl(),
+            'command'        => self::cronCommand(),
             'held'           => !Response::canFinish(),
         ];
     }

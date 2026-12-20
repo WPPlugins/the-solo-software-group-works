@@ -70,14 +70,41 @@ abstract class AbstractSidebarController
     /**
      * Load notifiers whose tags resolve in the given context.
      *
-     * MMS notifiers are offered only when the license covers
-     * texting. Offered without it, the send fails with a license
-     * error, and the dropdown's own hint would send the reader to
-     * connect Twilio for a channel the plan does not include.
-     *
      * @return AbstractModel[]
      */
     protected function loadNotifiers(string $context): array
+    {
+        $filtered = $this->filterByResolvableTags($this->allNotifiers(), $context);
+        return self::onePerSlug($this->applyNotifierFilters($filtered));
+    }
+
+    /**
+     * The notifiers one channel's menu lists, every variant kept: the
+     * client's Send Email lists the email variants and Send Text the
+     * text ones (MAIL.md, decision 209), so a notifier with both
+     * stands in both menus.
+     *
+     * @return array{email: AbstractModel[], text: AbstractModel[]}
+     */
+    protected function notifiersByChannel(string $context): array
+    {
+        $kept = $this->applyNotifierFilters($this->filterByResolvableTags($this->allNotifiers(), $context));
+
+        return [
+            'email' => array_values(array_filter($kept, static fn(object $notifier): bool => ($notifier->type ?? '') === 'email')),
+            'text'  => array_values(array_filter($kept, static fn(object $notifier): bool => ($notifier->type ?? '') === 'mms')),
+        ];
+    }
+
+    /**
+     * Every email notifier, and every text notifier where the license
+     * covers texting. Offered without it, a text fails with a license
+     * error, and the menu's own line would send the reader to connect
+     * Twilio for a channel the plan does not include.
+     *
+     * @return AbstractModel[]
+     */
+    private function allNotifiers(): array
     {
         $notifiers = [];
 
@@ -99,8 +126,42 @@ abstract class AbstractSidebarController
             }
         }
 
-        $filtered = $this->filterByResolvableTags($notifiers, $context);
-        return $this->applyNotifierFilters($filtered);
+        return $notifiers;
+    }
+
+    /**
+     * One entry per notifier, not per variant (MAIL.md, Part 25):
+     * Send opens the send flow, whose box offers the channels the
+     * notifier's variants have. The email variant stands for its
+     * notifier where both are listed; a variant with no slug stands
+     * for itself.
+     *
+     * @param  AbstractModel[] $notifiers
+     * @return AbstractModel[]
+     */
+    private static function onePerSlug(array $notifiers): array
+    {
+        $kept = [];
+        $at   = [];
+
+        foreach ($notifiers as $notifier) {
+            $slug = (string) ($notifier->slug ?? '');
+
+            if ($slug === '' || !isset($at[$slug])) {
+                if ($slug !== '') {
+                    $at[$slug] = count($kept);
+                }
+
+                $kept[] = $notifier;
+                continue;
+            }
+
+            if (($notifier->type ?? '') === 'email') {
+                $kept[$at[$slug]] = $notifier;
+            }
+        }
+
+        return $kept;
     }
 
     /**

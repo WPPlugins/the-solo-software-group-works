@@ -7,6 +7,7 @@
     id="tssg-client-send-wrap"
     :data-attrs="[
         'email-verified' => $model->recipientEmailVerified() ? '1' : '0',
+        'email-bounced'  => $model->recipientEmailBounce(),
         'sms-tier'       => $model->recipientSmsConsentTier(),
         'has-email'      => $model->recipientEmail() !== null ? '1' : '0',
         'has-phone'      => $model->recipientPhone() !== null ? '1' : '0',
@@ -16,86 +17,150 @@
     {{-- Global actions --}}
     <div class="tssg-action-tier tssg-action-tier-global">
 
-        {{-- Send notifier --}}
-        <div class="tssg-send-wrap">
-            <button type="button"
-                    class="tssg-send-btn"
-                    id="tssg-client-send-btn"
-                    aria-haspopup="true"
-                    aria-expanded="false">
-                <span class="dashicons dashicons-migrate"></span>
-                Send Notifier
-            </button>
+        {{-- Send Email and Send Text (core's MAIL.md, decision 209):
+             each one channel's menu, of what can be sent on it. A
+             notifier picked opens the send on that channel's step,
+             filled in, to be read before it goes. Under each button
+             stands the line that says why it is closed, or what to
+             know before sending: client.js shows the one that holds,
+             from the client's state, which a save on the page
+             changes. Every line is a div's worth of block so two
+             never run together. --}}
+        <div class="tssg-send-group" id="tssg-client-email-group">
+            @if(!empty($emailNotifiers) && $sendMenus['notifiers'])
+                <div class="tssg-send-wrap" id="tssg-client-email-wrap">
+                    <button type="button"
+                            class="tssg-send-btn"
+                            id="tssg-client-email-btn"
+                            aria-haspopup="true"
+                            aria-expanded="false">
+                        <span class="dashicons dashicons-email" aria-hidden="true"></span>
+                        Send Email
+                    </button>
 
-            <div class="tssg-send-dropdown" id="tssg-client-send-dropdown" hidden>
-                <div class="tssg-send-search-wrap">
-                    <input type="text"
-                           class="tssg-send-search"
-                           id="tssg-send-search"
-                           placeholder="Search notifiers..."
-                           autocomplete="off">
+                    <div class="tssg-send-dropdown" id="tssg-client-email-dropdown" hidden>
+                        @if(count($emailNotifiers) > 6)
+                            <div class="tssg-send-search-wrap">
+                                <input type="text"
+                                       class="tssg-send-search"
+                                       id="tssg-client-email-search"
+                                       placeholder="Search email notifiers..."
+                                       aria-label="Search email notifiers"
+                                       autocomplete="off">
+                            </div>
+                        @endif
+
+                        <div class="tssg-send-list" id="tssg-client-email-list">
+                            @if($sendMenus['write'])
+                                <button type="button"
+                                        class="tssg-send-option tssg-send-write"
+                                        data-send-closes
+                                        data-crm-mail-model="{{ $sendMenus['write']['model'] }}"
+                                        data-crm-mail-id="{{ $sendMenus['write']['id'] }}">
+                                    <span class="dashicons dashicons-edit" aria-hidden="true"></span>
+                                    <span class="tssg-send-option-label">Write a new email</span>
+                                </button>
+                            @endif
+
+                            @foreach($emailNotifiers as $notifier)
+                                <button type="button"
+                                        class="tssg-send-option"
+                                        data-notifier-id="{{ $notifier->id }}"
+                                        data-notifier-type="email"
+                                        data-notifier-title="{{ $notifier->title }}">
+                                    <span class="dashicons dashicons-email" aria-hidden="true"></span>
+                                    <span class="tssg-send-option-label">{{ $notifier->title }}</span>
+                                </button>
+                            @endforeach
+                        </div>
+                    </div>
                 </div>
+            @elseif($sendMenus['write'])
+                {{-- Nothing to list beside Write a new email, so the
+                     button writes one at once: no menu of one row. --}}
+                <button type="button"
+                        class="tssg-send-btn"
+                        id="tssg-client-email-btn"
+                        data-crm-mail-model="{{ $sendMenus['write']['model'] }}"
+                        data-crm-mail-id="{{ $sendMenus['write']['id'] }}">
+                    <span class="dashicons dashicons-email" aria-hidden="true"></span>
+                    Send Email
+                </button>
+            @else
+                <button type="button" class="tssg-send-btn" id="tssg-client-email-btn" disabled>
+                    <span class="dashicons dashicons-email" aria-hidden="true"></span>
+                    Send Email
+                </button>
+                <div class="tssg-send-why" data-send-why="email-empty">No email notifiers yet.</div>
+            @endif
 
-                <div class="tssg-send-list" id="tssg-send-list">
-                    @if(!empty($notifiers))
-                        @foreach($notifiers as $notifier)
-                            <button type="button"
-                                    class="tssg-send-option"
-                                    data-notifier-id="{{ $notifier->id }}"
-                                    data-notifier-type="{{ $notifier->type }}"
-                                    data-notifier-tier="{{ $notifierTiers[$notifier->id] ?? 'written' }}"
-                                    data-notifier-title="{{ $notifier->title }}">
-                                <span class="dashicons dashicons-{{ $notifier->type === 'email' ? 'email' : 'smartphone' }}"></span>
-                                <span class="tssg-send-option-label">{{ $notifier->title }}</span>
-                            </button>
-                        @endforeach
+            <div class="tssg-send-why" data-send-why="email-none" hidden><span data-send-name>{{ $model->title ?? 'This client' }}</span> has no email address yet.</div>
+            <div class="tssg-send-why" data-send-why="email-bounced" hidden></div>
+            <div class="tssg-send-why" data-send-why="email-unverified" hidden><span data-send-name>{{ $model->title ?? 'This client' }}</span>'s email address is unverified, so delivery is not confirmed.</div>
+        </div>
+
+        @if($sendMenus['texting'])
+            <div class="tssg-send-group"
+                 id="tssg-client-text-group"
+                 data-texting-connected="{{ $sendMenus['connected'] ? '1' : '0' }}">
+                <div class="tssg-send-wrap" id="tssg-client-text-wrap">
+                    <button type="button"
+                            class="tssg-send-btn"
+                            id="tssg-client-text-btn"
+                            aria-haspopup="true"
+                            aria-expanded="false"
+                            @if(empty($textNotifiers) || !$sendMenus['notifiers'] || !$sendMenus['connected']) disabled @endif>
+                        <span class="dashicons dashicons-smartphone" aria-hidden="true"></span>
+                        Send Text
+                    </button>
+
+                    @if(!empty($textNotifiers) && $sendMenus['notifiers'])
+                        <div class="tssg-send-dropdown" id="tssg-client-text-dropdown" hidden>
+                            @if(count($textNotifiers) > 6)
+                                <div class="tssg-send-search-wrap">
+                                    <input type="text"
+                                           class="tssg-send-search"
+                                           id="tssg-client-text-search"
+                                           placeholder="Search text notifiers..."
+                                           aria-label="Search text notifiers"
+                                           autocomplete="off">
+                                </div>
+                            @endif
+
+                            <div class="tssg-send-list" id="tssg-client-text-list">
+                                @foreach($textNotifiers as $notifier)
+                                    <button type="button"
+                                            class="tssg-send-option"
+                                            data-notifier-id="{{ $notifier->id }}"
+                                            data-notifier-type="mms"
+                                            data-notifier-tier="{{ $notifierTiers[$notifier->id] ?? 'written' }}"
+                                            data-notifier-title="{{ $notifier->title }}">
+                                        <span class="dashicons dashicons-smartphone" aria-hidden="true"></span>
+                                        <span class="tssg-send-option-label">{{ $notifier->title }}</span>
+                                    </button>
+                                @endforeach
+                            </div>
+                        </div>
                     @endif
                 </div>
 
-                <div class="tssg-send-note tssg-send-empty" id="tssg-send-empty" style="display:none">
-                    No notifiers available
-                </div>
+                @if(!$sendMenus['connected'])
+                    <div class="tssg-send-why" data-send-why="text-off">
+                        @if($sendMenus['twilio'] !== '')
+                            <a href="{!! esc_url($sendMenus['twilio']) !!}">Connect Twilio</a> in Settings to send texts.
+                        @else
+                            Texting isn't set up yet. A Works Admin connects it.
+                        @endif
+                    </div>
+                @elseif(empty($textNotifiers) || !$sendMenus['notifiers'])
+                    <div class="tssg-send-why" data-send-why="text-empty">No text notifiers yet.</div>
+                @endif
 
-                {{-- One message per cause. The gating hides options
-                     for three unrelated reasons and reporting the
-                     wrong one sends somebody to check their Twilio
-                     credentials when the answer is that the client
-                     never consented to promotional texts.
-
-                     They share tssg-send-note so several stack as
-                     separate lines instead of running together, and
-                     so the next one added inherits the styling
-                     rather than rendering as raw body text.
-
-                     Divs rather than spans on purpose: jQuery show()
-                     restores a tag's default display, and for a span
-                     that is inline, so two visible messages would run
-                     into one another however the class is styled. --}}
-                <div class="tssg-send-note tssg-send-gated-msg" id="tssg-send-gated-msg" style="display:none">
-                    No notifiers can reach {{ $model->title ?? 'this client' }} yet.
-                </div>
-
-                {{-- A caution, not a gate: verification says the
-                     address takes mail, and its absence says nothing
-                     about consent, so the email options stay. --}}
-                <div class="tssg-send-note tssg-send-gated-email" id="tssg-send-gated-email" style="display:none">
-                    {{ $model->title ?? 'This client' }}'s email address is unverified, so delivery is not confirmed.
-                </div>
-
-                <div class="tssg-send-note tssg-send-gated-consent" id="tssg-send-gated-consent" style="display:none">
-                    {{ $model->title ?? 'This client' }} has consented to service texts only.
-                    Promotional notifiers need their written consent.
-                </div>
-
-                <div class="tssg-send-note tssg-send-gated-noconsent" id="tssg-send-gated-noconsent" style="display:none">
-                    {{ $model->title ?? 'This client' }} has not consented to text messages.
-                </div>
-
-                <div class="tssg-send-note tssg-send-mms-hint" id="tssg-send-mms-hint" style="display:none">
-                    Connect Twilio in Settings to send text notifiers.
-                </div>
+                <div class="tssg-send-why" data-send-why="text-nophone" hidden><span data-send-name>{{ $model->title ?? 'This client' }}</span> has no phone number yet.</div>
+                <div class="tssg-send-why" data-send-why="text-noconsent" hidden><span data-send-name>{{ $model->title ?? 'This client' }}</span> has not consented to text messages.</div>
+                <div class="tssg-send-why" data-send-why="text-service" hidden><span data-send-name>{{ $model->title ?? 'This client' }}</span> has consented to service texts only. Promotional notifiers need their written consent.</div>
             </div>
-        </div>
+        @endif
 
         {{-- Create proposal (navigates with client preselected).
              Behind the draft gate, so a client promoted on this page

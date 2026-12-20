@@ -26,6 +26,9 @@ trait HasContacts
     /** @var Contact[] Keyed by contact ID */
     private array $contactCache = [];
 
+    /** Whether the contacts have been read, so a client with none is asked once. */
+    private bool $contactsRead = false;
+
     private function contactRepo(): ContactRepository
     {
         return new ContactRepository();
@@ -43,17 +46,31 @@ trait HasContacts
             return [];
         }
 
-        if (!empty($this->contactCache)) {
+        if ($this->contactsRead || !empty($this->contactCache)) {
             return $this->contactCache;
         }
 
-        $rows = $this->contactRepo()->findByClientId($this->id);
+        $this->knowContacts($this->contactRepo()->findByClientId($this->id));
 
-        foreach ($rows as $contact) {
+        return $this->contactCache;
+    }
+
+    /**
+     * Hands the client its contacts, read with other clients' in one
+     * query (ContactRepository::forClients()), so a list of clients
+     * asks once rather than a client at a time.
+     *
+     * @param Contact[] $contacts every contact of this client, primary first
+     */
+    public function knowContacts(array $contacts): void
+    {
+        $this->contactCache = [];
+
+        foreach ($contacts as $contact) {
             $this->contactCache[$contact->id] = $contact;
         }
 
-        return $this->contactCache;
+        $this->contactsRead = true;
     }
 
     /**
@@ -144,5 +161,6 @@ trait HasContacts
     public function clearContactCache(): void
     {
         $this->contactCache = [];
+        $this->contactsRead = false;
     }
 }

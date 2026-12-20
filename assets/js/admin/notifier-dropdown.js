@@ -17,8 +17,15 @@
  *   buildPayload  fn($opt) -> object merged into the POST body
  *   confirmTitle  default 'Send Notifier'
  *   confirmMessage  string or fn($opt). String tokens: {title}, {client}
+ *   channel       'email' or 'text': the menu is one channel's (the
+ *                 client's Send Email and Send Text, MAIL.md decision
+ *                 209), so a notifier picked opens the send on that
+ *                 channel's step, with no box asking which
  *
  * Options each carry data-notifier-id, data-notifier-type, data-notifier-title.
+ * A row that is no notifier and leads elsewhere (Write a new email)
+ * carries data-send-closes: the menu closes and the press goes on to
+ * whatever hears it.
  *
  * Requires: jQuery, TSSGAjax, TSSGModal, TSSGActivity (optional)
  */
@@ -60,6 +67,8 @@
             if (!$wrap[0].contains(e.target)) close();
         });
 
+        $dropdown.on('click', '[data-send-closes]', function () { close(); });
+
         if ($search && $search.length) {
             $search.on('click', function (e) { e.stopPropagation(); });
             $search.on('input', function () {
@@ -83,6 +92,13 @@
 
             close();
 
+            // One way to send (MAIL.md, Part 25): the notifier opens in
+            // the send flow, filled in, to be read and changed first.
+            if (window.TSSGSend) {
+                openSend(notifierId, notifierType, $opt);
+                return;
+            }
+
             var msg = typeof opts.confirmMessage === 'function'
                 ? opts.confirmMessage($opt)
                 : (opts.confirmMessage || 'Send "{title}" to {client}?')
@@ -100,6 +116,28 @@
         function close() {
             $dropdown.prop('hidden', true);
             $btn.attr('aria-expanded', 'false');
+        }
+
+        // The record the send is about: the invoice on an invoice's
+        // page, else the page's own record.
+        function openSend(notifierId, notifierType, $opt) {
+            var extra   = (typeof opts.buildPayload === 'function') ? (opts.buildPayload($opt) || {}) : {};
+            var subject = extra.invoice_id
+                ? { model: $('#model-class').val(), id: extra.invoice_id }
+                : { model: extra.model_class, id: extra.model_id };
+
+            var options = { notifier: notifierId, type: notifierType };
+
+            if (opts.channel) options.channel = opts.channel;
+
+            window.TSSGSend.start({
+                kind:    'core.notifier',
+                subject: subject,
+                options: options,
+            }).then(function (answer) {
+                if (!answer || !answer.sent) return;
+                if (window.TSSGActivity) TSSGActivity.refresh();
+            });
         }
 
         function doSend(notifierId, notifierType, $opt) {

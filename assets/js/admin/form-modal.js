@@ -10,6 +10,8 @@
  *   modal         jQuery  modal root
  *   backdrop      jQuery  backdrop element
  *   closeBtn      jQuery  X button
+ *   swipe         jQuery  the card a swipe down closes on a phone,
+ *                         as a sheet does (optional)
  *   cancelBtn     jQuery  Cancel button
  *   submitBtn     jQuery  Submit button
  *   feedback      jQuery  feedback wrap (.tssg-send-feedback shape)
@@ -55,6 +57,12 @@
     // anyway (a browser that never fires one for history.back()).
     var BACK_WAIT_MS = 500;
 
+    // A swipe down that closes a modal on a phone, as a sheet's does
+    // (modal-swipe.js), and how long its slide out takes.
+    var SWIPE_CLOSE_PX = 100;
+    var SWIPE_ANIM_MS  = 300;
+    var PHONE          = '(max-width: 782px)';
+
     var counter = 0;
 
     function bind(opts) {
@@ -90,6 +98,7 @@
         if ($closeBtn  && $closeBtn.length)  $closeBtn.on('click', api.close);
         if ($cancelBtn && $cancelBtn.length) $cancelBtn.on('click', api.close);
         if ($backdrop  && $backdrop.length)  $backdrop.on('click', api.close);
+        if (opts.swipe && opts.swipe.length) bindSwipe(opts.swipe);
 
         // Escape: once per key press, and with history only while this
         // modal is the top of the stack.
@@ -191,6 +200,50 @@
 
         function isOpen() {
             return !$modal.prop('hidden');
+        }
+
+        // On a phone, where a form modal is a bottom sheet (header.css),
+        // a swipe down closes the card: one that starts on its bar, or
+        // in its body while the body is at its top, and travels
+        // SWIPE_CLOSE_PX more down than across (MAIL.md, decision 157).
+        // A swipe that starts in a textarea or a select is the field's.
+        function bindSwipe($card) {
+            var from = null;
+
+            $card.addClass('tssg-modal-card--swipes');
+
+            $card.on('touchstart', function (e) {
+                var touch = e.originalEvent.touches[0];
+                var $body = $(e.target).closest('.tssg-modal-body');
+
+                from = null;
+
+                if (!touch || !window.matchMedia(PHONE).matches) return;
+                if ($body.length && $body[0].scrollTop > 5) return;
+                if ($(e.target).closest('textarea, select').length) return;
+
+                from = { x: touch.clientX, y: touch.clientY };
+            });
+
+            $card.on('touchend touchcancel', function (e) {
+                var touch = e.originalEvent.changedTouches[0];
+                var start = from;
+
+                from = null;
+
+                if (!start || !touch || e.type === 'touchcancel') return;
+
+                var down   = touch.clientY - start.y;
+                var across = Math.abs(touch.clientX - start.x);
+
+                if (down < SWIPE_CLOSE_PX || across > down) return;
+
+                $card.addClass('swipe-closing');
+                window.setTimeout(function () {
+                    $card.removeClass('swipe-closing');
+                    closeModal(false);
+                }, SWIPE_ANIM_MS);
+            });
         }
 
         function setBusy(label) {

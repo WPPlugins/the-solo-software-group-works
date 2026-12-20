@@ -20,8 +20,8 @@
  *                                 from copies of the rows it stands
  *                                 for, one open at a time, closed by
  *                                 a tap elsewhere or Escape
- *   [data-calendar-sheet-body] a  a link out of the sheet replaces
- *                                 the sheet's history entry
+ *   [data-calendar-sheet] a       a link out of the sheet's body
+ *                                 replaces the sheet's history entry
  *   [data-calendar-menu-toggle]   show or hide the Show menu
  *   [data-calendar-pref]          view, scope, layers and the bell,
  *                                 saved through TSSGSave, one at a
@@ -50,11 +50,12 @@
  * the current history.state is passed through, so an open overlay
  * keeps its entry. View and scope are prefs, never in the URL.
  *
- * The detail sheet is a TSSGModalSwipe overlay ('calendar-sheet'),
- * so Back, Escape, the scrim and a swipe down close it. Leaving the
- * page from inside it (its title, the client, a log) takes over the
- * sheet's history entry rather than stacking on it, so Back from the
- * record lands on the calendar and the next Back leaves it.
+ * The detail sheet is x-tssg.sheet, bound through TSSGSheet as the
+ * overlay 'calendar-sheet', so Back, Escape, the scrim, its close
+ * button and a swipe down close it. Leaving the page from inside it
+ * (its title, the client, a log) takes over the sheet's history
+ * entry rather than stacking on it, so Back from the record lands
+ * on the calendar and the next Back leaves it.
  *
  * The add menu is one per root, drawn only for a viewer who may add
  * something, and is not an overlay: it takes no history entry, a tap
@@ -70,7 +71,7 @@
  *                       returns a promise, resolved once the step back
  *                       over its history entry has landed
  *
- * Requires: jQuery, TSSGAjax, TSSGDom, TSSGModalSwipe, TSSGSave;
+ * Requires: jQuery, TSSGAjax, TSSGDom, TSSGSheet, TSSGSave;
  *           TSSGVisitBooking and TSSGMeeting for the add menu's
  *           modals, when present
  */
@@ -292,22 +293,21 @@
     // -- Detail sheet
 
     function sheetFor($root) {
-        var swipe = $root.data('calendarSheet');
-        if (swipe) return swipe;
+        var sheet = $root.data('calendarSheet');
+        if (sheet) return sheet;
 
         var $sheet = $root.find('[data-calendar-sheet]').first();
-        var $panel = $sheet.find('[data-calendar-sheet-panel]');
-        var $body  = $sheet.find('[data-calendar-sheet-body]');
+        var $body  = $sheet.find('[data-sheet-body]').first();
 
-        swipe = window.TSSGModalSwipe.bind({
+        sheet = window.TSSGSheet.bind($sheet, {
             id:           'calendar-sheet',
-            modal:        $sheet,
-            scrollable:   $panel,
-            swipeTarget:  $panel,
-            swipeClass:   'swipe-closing',
             // A signature drawn in the field actions panel is a long
             // vertical stroke; it must never swipe the sheet closed.
             touchExclude: '[data-signature-pad]',
+            // Focus is the calendar's to move: onto the item's title
+            // once it arrives, and back to the row it was opened from.
+            focus:        false,
+            restoreFocus: false,
             onClose: function () {
                 var opener = $root.data('calendarOpener');
 
@@ -326,8 +326,8 @@
             },
         });
 
-        $root.data('calendarSheet', swipe);
-        return swipe;
+        $root.data('calendarSheet', sheet);
+        return sheet;
     }
 
     // A move closes the sheet it was opened from before the range
@@ -335,10 +335,10 @@
     // the promise waits for that popstate (or BACK_WAIT_MS), so an
     // overlay opened next does not push an entry the step would take.
     function closeSheet(rootEl) {
-        var swipe = $(rootEl).closest(ROOT_SEL).data('calendarSheet');
+        var sheet = $(rootEl).closest(ROOT_SEL).data('calendarSheet');
         var step  = $.Deferred();
 
-        if (!swipe || !swipe.isOpen()) return step.resolve().promise();
+        if (!sheet || !sheet.isOpen()) return step.resolve().promise();
 
         var timer = 0;
 
@@ -350,21 +350,21 @@
 
         window.addEventListener('popstate', landed);
         timer = window.setTimeout(landed, BACK_WAIT_MS);
-        swipe.close();
+        sheet.close();
 
         return step.promise();
     }
 
     function openDetail($root, entryId, opener) {
-        var swipe = sheetFor($root);
-        var $body = $root.find('[data-calendar-sheet-body]').first();
+        var sheet = sheetFor($root);
+        var $body = $root.find('[data-calendar-sheet] [data-sheet-body]').first();
         var seq   = ($root.data('calendarDetailSeq') || 0) + 1;
 
         $root.data('calendarDetailSeq', seq);
         $root.data('calendarOpener', { el: opener, id: entryId });
 
         $body.html('<p class="tssg-calendar-sheet__loading">Loading…</p>');
-        swipe.open();
+        sheet.open();
 
         window.TSSGAjax.post(ACTION, {
             action_type: 'detail',
@@ -383,13 +383,13 @@
                     $('<p class="tssg-calendar-sheet__error" role="alert"></p>')
                         .text(window.TSSGAjax.message(res, 'Could not open that item.'))
                 );
-                $root.find('[data-calendar-sheet] .tssg-calendar-sheet__close').trigger('focus');
+                $root.find('[data-calendar-sheet] .tssg-sheet__close').trigger('focus');
             });
 
         // Answers for an item the viewer has since closed or swapped
         // for another are dropped.
         function current() {
-            return swipe.isOpen() && seq === $root.data('calendarDetailSeq');
+            return sheet.isOpen() && seq === $root.data('calendarDetailSeq');
         }
     }
 
@@ -825,12 +825,7 @@
             openDetail($root, entryId, this);
         });
 
-        $root.on('click', '[data-calendar-sheet-close]', function (e) {
-            e.preventDefault();
-            sheetFor($root).close();
-        });
-
-        $root.on('click', '[data-calendar-sheet-body] a[href]', function (e) {
+        $root.on('click', '[data-calendar-sheet] [data-sheet-body] a[href]', function (e) {
             if (!leavesSheet(e, this)) return;
 
             e.preventDefault();
@@ -935,15 +930,15 @@
 
         $roots.each(function () {
             var $root = $(this);
-            var swipe = $root.data('calendarSheet');
+            var sheet = $root.data('calendarSheet');
 
-            if (swipe && swipe.isOpen()) {
+            if (sheet && sheet.isOpen()) {
                 var state = window.history.state;
 
                 if (state && state.tssgOverlay === 'calendar-sheet') {
-                    swipe.close();
+                    sheet.close();
                 } else {
-                    swipe.drop();
+                    sheet.drop();
                 }
             }
 

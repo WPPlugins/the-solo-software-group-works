@@ -7,7 +7,9 @@ namespace TSSG\Works\Handlers;
 defined('ABSPATH') || exit;
 
 use TSSG\Works\Apps\Apps;
+use TSSG\Works\Bootstrap\Access;
 use TSSG\Works\Contracts\TaxRates;
+use TSSG\Works\Mail\AfterHours;
 use TSSG\Works\Mail\Mailboxes;
 use TSSG\Works\Mail\ServerPresets;
 use TSSG\Works\Repository\SettingsRepository;
@@ -99,6 +101,12 @@ final class SettingsSaveHandler extends AbstractAjaxHandler
         SettingKeys::EMAIL_FROM_ADDRESS,
         SettingKeys::EMAIL_REPLY_TO,
         SettingKeys::MAIL_HOURLY_LIMIT,
+        SettingKeys::MAIL_BACKUP_SCHEDULE,
+        SettingKeys::MAIL_BACKUP_KEEP,
+        SettingKeys::MAIL_CACHE_DAYS,
+        SettingKeys::MAIL_AFTER_HOURS_ENABLED,
+        SettingKeys::MAIL_HOURS,
+        SettingKeys::MAIL_DIGEST_ENABLED,
 
         // System
         SettingKeys::LOG_RETENTION_DAYS,
@@ -194,11 +202,17 @@ final class SettingsSaveHandler extends AbstractAjaxHandler
         self::maybeClearProxyDetected($key);
 
         // A secret is answered with what the page may show of it, its
-        // last four, and never the value.
+        // last four, and never the value. The after-hours reply's hours
+        // are said back as the tab's Now line says them, so the line
+        // follows what was kept (MAIL.md, decision 196).
+        $said = $key === SettingKeys::MAIL_HOURS && class_exists(AfterHours::class)
+            ? ['said' => AfterHours::describe(AfterHours::normalize($sanitized))]
+            : [];
+
         return self::mergeWarning(
             $secret
                 ? ['key' => $key, 'ends' => SettingsRepository::lastFour(Settings::string($key, ''))]
-                : ['key' => $key, 'value' => $sanitized],
+                : ['key' => $key, 'value' => $sanitized] + $said,
             $result
         );
     }
@@ -292,8 +306,27 @@ final class SettingsSaveHandler extends AbstractAjaxHandler
             }
         }
 
-        if ($key === SettingKeys::MAIL_HOURLY_LIMIT && (int) $value < 1) {
-            return ValidationError::validation($key, 'The hourly limit is a whole number, 1 or more.');
+        // Empty is automatic: Works keeps under the host's own limit
+        // (MAIL.md, Pacing), and is kept as 0
+        if ($key === SettingKeys::MAIL_HOURLY_LIMIT && trim((string) $value) !== '' && (int) $value < 1) {
+            return ValidationError::validation($key, 'Leave it empty for Works to keep under your host\'s limit, or type a whole number, 1 or more.');
+        }
+
+        if ($key === SettingKeys::MAIL_BACKUP_SCHEDULE && !in_array((string) $value, ['never', 'monthly', 'weekly'], true)) {
+            return ValidationError::validation($key, 'Choose Never, Monthly or Weekly.');
+        }
+
+        if ($key === SettingKeys::MAIL_BACKUP_KEEP && ((int) $value < 1 || (int) $value > 12)) {
+            return ValidationError::validation($key, 'Keep from 1 to 12 backups of each mailbox.');
+        }
+
+        if ($key === SettingKeys::MAIL_CACHE_DAYS && (int) $value < 7) {
+            return ValidationError::validation($key, 'Keep the words for 7 days or more.');
+        }
+
+        // The after-hours reply's hours are the paid edition's (Mail\AfterHours)
+        if ($key === SettingKeys::MAIL_HOURS && (!class_exists(AfterHours::class) || AfterHours::normalize($value) === null)) {
+            return ValidationError::validation($key, 'Choose the days, and a start before the end.');
         }
 
         if (self::isUrlKey($key)) {
@@ -333,6 +366,12 @@ final class SettingsSaveHandler extends AbstractAjaxHandler
             if (!is_numeric($value) || !get_userdata((int) $value)) {
                 return ValidationError::validation($key, 'Owner must be an existing WordPress user.');
             }
+
+            // Only an admin is the owner, who receives every notice
+            // meant for the business (SECURITY.md, SEC-144).
+            if (!Access::mayOwn((int) $value)) {
+                return ValidationError::validation($key, 'The owner must be a Works Admin or a WordPress administrator.');
+            }
         }
 
         // An app's key may name a validator for a rule beyond the
@@ -363,8 +402,9 @@ final class SettingsSaveHandler extends AbstractAjaxHandler
      */
     private static function fromAddressRefusal(string $address): ?string
     {
-        $address = strtolower($address);
-        $claimed = ServerPresets::claimed($address);
+        $address   = strtolower($address);
+        $automatic = Mailboxes::automatic();
+        $claimed   = ServerPresets::claimed($address, $automatic !== null);
 
         if ($claimed === null) {
             return null;
@@ -374,7 +414,7 @@ final class SettingsSaveHandler extends AbstractAjaxHandler
             return null;
         }
 
-        if ($address === strtolower((string) Mailboxes::automatic()?->address)) {
+        if ($address === strtolower((string) $automatic?->address)) {
             return null;
         }
 
@@ -398,12 +438,14 @@ final class SettingsSaveHandler extends AbstractAjaxHandler
             $key === SettingKeys::OWNER_USER_ID => intval($value),
             // A rate keeps four decimals, the precision a document stores.
             $key === SettingKeys::TAX_RATE      => round(floatval($value), 4),
+            $key === SettingKeys::MAIL_HOURS    => (string) wp_json_encode(AfterHours::normalize($value)),
             self::isEmailKey($key)     => sanitize_email((string) $value),
             self::isUrlKey($key)       => esc_url_raw((string) $value),
             self::isIntegerKey($key)   => intval($value),
             self::isFloatKey($key)     => floatval($value),
             self::isBooleanKey($key)   => $value ? 1 : 0,
             self::isRichTextKey($key)  => wp_kses_post((string) $value),
+            self::isLinesKey($key)     => sanitize_textarea_field((string) $value),
             default                    => sanitize_text_field((string) $value),
         };
     }
@@ -447,6 +489,19 @@ final class SettingsSaveHandler extends AbstractAjaxHandler
             || str_ends_with($key, '_optin_auto_request')
             || str_ends_with($key, '_auto_send_default')
             || str_ends_with($key, '_carry_forward_enabled');
+    }
+
+    /**
+     * A setting that is lines of plain text, whose line breaks are
+     * its own. The business's sign-off is one ("Thanks,\nJordan"):
+     * every email signed with it, a person's in Mail and a notifier's
+     * {signoff} alike, draws a line for each of its lines, so a save
+     * that ran them together put the whole sign-off on one line
+     * (Grok's receipt of 3.1.1-rc.1).
+     */
+    private static function isLinesKey(string $key): bool
+    {
+        return $key === SettingKeys::EMAIL_SIGNOFF_DEFAULT;
     }
 
     private static function isRichTextKey(string $key): bool

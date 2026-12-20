@@ -29,8 +29,14 @@ class ClientActivityLog extends ActivityLog
     public const ACTION_SMS_OPTIN_REQUESTED       = 'sms_optin_requested';
     public const ACTION_SMS_OPTIN_LINK_GENERATED  = 'sms_optin_link_generated';
     public const ACTION_MARKETING_OPTIN_REQUESTED = 'marketing_optin_requested';
+    public const ACTION_MARKETING_OPTIN_GRANTED   = 'marketing_optin_granted';
+    public const ACTION_MARKETING_OPTIN_REVOKED   = 'marketing_optin_revoked';
     public const ACTION_INBOUND_SMS               = 'inbound_sms';
     public const ACTION_WELCOME_SENT              = 'welcome_sent';
+    public const ACTION_EMAIL_BOUNCED             = 'email_bounced';
+    public const ACTION_EMAIL_TRIED_AGAIN         = 'email_tried_again';
+    public const ACTION_SAVED_FROM_EMAIL          = 'saved_from_email';
+    public const ACTION_PHOTOS_FROM_EMAIL         = 'photos_from_email';
 
     public static function getFilterOptions(string $filterName): array
     {
@@ -45,8 +51,14 @@ class ClientActivityLog extends ActivityLog
                 self::ACTION_SMS_OPTIN_REQUESTED       => 'SMS Opt-In Requested',
                 self::ACTION_SMS_OPTIN_LINK_GENERATED  => 'SMS Opt-In Link Generated',
                 self::ACTION_MARKETING_OPTIN_REQUESTED => 'Marketing Opt-In Requested',
+                self::ACTION_MARKETING_OPTIN_GRANTED   => 'Marketing Opt-In Granted',
+                self::ACTION_MARKETING_OPTIN_REVOKED   => 'Marketing Opt-Out',
                 self::ACTION_INBOUND_SMS               => 'Inbound SMS',
                 self::ACTION_WELCOME_SENT              => 'Welcome Sent',
+                self::ACTION_EMAIL_BOUNCED             => 'Email Bounced',
+                self::ACTION_EMAIL_TRIED_AGAIN         => 'Email Tried Again',
+                self::ACTION_SAVED_FROM_EMAIL          => 'Saved as Lead from an Email',
+                self::ACTION_PHOTOS_FROM_EMAIL         => 'Photos Saved from an Email',
                 JobActivityLog::ACTION_MEETING_SENT        => 'Meeting Sent',
                 JobActivityLog::ACTION_MEETING_ACCEPTED    => 'Meeting Accepted',
                 JobActivityLog::ACTION_MEETING_REJECTED    => 'Meeting Declined',

@@ -1,0 +1,521 @@
+/* assets/css/admin/mail-compose.css */
+/* Copyright (c) 2026 The Solo Software Group */
+
+/*
+ * The email modal (x-tssg.mail-compose, mail-compose.js; MAIL.md,
+ * Part 10). On a phone the sheet slides up over the page; at a desk
+ * it docks at the bottom right with no scrim (sheet.css). The form
+ * is one column of fields in either: Sending as on its band at the
+ * top, the name and the address the email leaves from with Change
+ * beside them; Send and Schedule across the foot, side by side on a
+ * phone too, with Discard centered under them and the saved check
+ * beside it, held in view while the words scroll. The tokens are
+ * admin.css's.
+ */
+
+/* -- Form -- */
+
+.tssg-mail-compose {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.tssg-mail-compose .field {
+    margin: 0;
+}
+
+/* -- Notice -- */
+
+.tssg-mail-compose__notice {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: var(--radius);
+    background: var(--gold-pale);
+    color: var(--text-primary);
+    font-size: 14px;
+    line-height: 1.45;
+}
+
+.tssg-mail-compose__notice .tssg-btn-row {
+    margin-top: 8px;
+}
+
+/* -- Sending as: who the email leaves as, on its band -- */
+
+.tssg-mail-compose__from {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: var(--radius-lg);
+    background: var(--fog);
+}
+
+.tssg-mail-compose__from-mark {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--white);
+    color: var(--navy);
+}
+
+.tssg-mail-compose__from-mark .tssg-icon {
+    width: 18px;
+    height: 18px;
+}
+
+.tssg-mail-compose__from-text {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+}
+
+.tssg-mail-compose__from-label {
+    color: var(--text-secondary);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    line-height: 1.3;
+    text-transform: uppercase;
+}
+
+.tssg-mail-compose__from-who {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.tssg-mail-compose__from-name {
+    color: var(--navy);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.tssg-mail-compose__from-address {
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.tssg-mail-compose__from-address[hidden] {
+    display: none;
+}
+
+.tssg-mail-compose__from .tssg-mail-compose__change {
+    flex: 0 0 auto;
+    align-self: center;
+}
+
+/* A send's To: who, in a word */
+.tssg-mail-compose__to {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 8px;
+    font-size: 14px;
+}
+
+.tssg-mail-compose__to-label {
+    color: var(--text-secondary);
+}
+
+.tssg-mail-compose__to-who {
+    min-width: 0;
+    color: var(--text-primary);
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.tssg-mail-compose__change {
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--gold);
+    background: none;
+    color: var(--navy);
+    font: inherit;
+    cursor: pointer;
+}
+
+.tssg-mail-compose__change:hover,
+.tssg-mail-compose__change:focus-visible {
+    border-bottom-color: var(--navy);
+}
+
+.tssg-mail-compose__change:focus-visible {
+    outline: 2px solid var(--navy-light);
+    outline-offset: 2px;
+}
+
+.tssg-mail-compose__mailboxes {
+    margin: 0;
+}
+
+/* An email that is not a draft is read, not written: the editor's
+   tools with Insert, its corner and the file drop are gone, and its
+   words take no clicks. */
+
+.tssg-mail-compose[data-mail-locked] .tssg-ee-tools,
+.tssg-mail-compose[data-mail-locked] .tssg-ee-corner,
+.tssg-mail-compose[data-mail-locked] .upload-zone {
+    display: none;
+}
+
+.tssg-mail-compose[data-mail-locked] .tssg-ee-canvas,
+.tssg-mail-compose[data-mail-locked] .tssg-file-upload {
+    pointer-events: none;
+}
+
+/* -- Who it is to -- */
+
+.tssg-mail-compose__people {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.tssg-mail-compose__copies-open {
+    align-self: flex-start;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--gold);
+    background: none;
+    color: var(--navy);
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.tssg-mail-compose__copies-open:focus-visible {
+    outline: 2px solid var(--navy-light);
+    outline-offset: 2px;
+}
+
+.tssg-mail-compose__copies {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.tssg-mail-compose__copies[hidden],
+.tssg-mail-compose__copies-open[hidden] {
+    display: none;
+}
+
+/* The Client picker, at the end of To (MAIL.md, Part 25): the two
+   people and its name, quiet in the field's own box until pointed
+   at. Where the box is too narrow for the name, the people alone. */
+.tssg-mail-compose__picker {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: none;
+    color: var(--navy);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background var(--t-base);
+}
+
+.tssg-mail-compose__picker:hover {
+    background: var(--fog);
+}
+
+.tssg-mail-compose__picker:focus-visible {
+    outline: 2px solid var(--navy-mid);
+    outline-offset: -2px;
+}
+
+.tssg-mail-compose__picker .tssg-icon {
+    width: 18px;
+    height: 18px;
+}
+
+@media (max-width: 359px) {
+    .tssg-mail-compose__picker-label {
+        display: none;
+    }
+}
+
+/* Send separately, under To once it names two people */
+.tssg-mail-compose__separately[hidden] {
+    display: none;
+}
+
+/* Nudge me if no reply, where the build draws it, in the form's own
+   column; hidden while the email goes as copies */
+.tssg-mail-compose__nudge-row {
+    display: contents;
+}
+
+.tssg-mail-compose__nudge-row[hidden] {
+    display: none;
+}
+
+/* The lines under To: a bounced address, a client who opted out of
+   marketing email, and why the email cannot go as it stands */
+
+.tssg-mail-compose__lines:empty {
+    display: none;
+}
+
+.tssg-mail-compose__line {
+    margin: 0;
+    color: var(--warning-text);
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.tssg-mail-compose__line + .tssg-mail-compose__line {
+    margin-top: 4px;
+}
+
+.tssg-mail-compose__line--refused {
+    color: var(--error-text);
+}
+
+/* -- Subject and words -- */
+
+.tssg-mail-compose__subject input {
+    width: 100%;
+}
+
+.tssg-mail-compose .tssg-email-editor {
+    margin: 0;
+}
+
+.tssg-mail-compose__carries {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+/* This is promotional (MAIL.md, Part 18): shown once a client is on
+   the email, or while it is on */
+
+.tssg-mail-compose__promotional[hidden] {
+    display: none;
+}
+
+/* -- Files -- */
+
+.tssg-mail-compose__files .field-hint {
+    margin-top: 6px;
+}
+
+/* -- Schedule -- */
+
+.tssg-mail-compose__schedule {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    border: var(--border-card);
+    border-radius: var(--radius);
+    background: var(--smoke);
+}
+
+.tssg-mail-compose__schedule[hidden] {
+    display: none;
+}
+
+.tssg-mail-compose__schedule-title {
+    margin: 0;
+    color: var(--text-primary);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.tssg-mail-compose__schedule-hint {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.tssg-mail-compose__when {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+/* -- Foot: Send and Schedule, then the quieter ways out -- */
+
+/* The foot is the sheet's (x-tssg.modal-footer, sheet.css): it stays
+   at the sheet's bottom edge as the sheet scrolls, so whatever is
+   brought into view, by a tab to it or by a script, stops above the
+   foot rather than under it: the last field, This is promotional, was
+   drawn under Send and could not be pressed. */
+.tssg-mail-compose-sheet .tssg-sheet__panel {
+    scroll-padding-bottom: 150px;
+}
+
+.tssg-mail-compose__foot .tssg-link {
+    font-size: 14px;
+}
+
+/* The line under the presses is three columns, so Discard stands in
+   the middle under Send and Schedule and the saved check comes and
+   goes beside it without moving it. The answer to a press takes the
+   line's width above them. */
+.tssg-mail-compose__foot .tssg-modal-footer__line {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    column-gap: 8px;
+}
+
+/* The footer's own rule for a line with nothing in sight, which the
+   grid above would outweigh */
+.tssg-mail-compose__foot .tssg-modal-footer__line:not(:has(> :not([hidden]))) {
+    display: none;
+}
+
+.tssg-mail-compose__discard {
+    grid-column: 2;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--gold);
+    background: none;
+    color: var(--navy);
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.tssg-mail-compose__discard:hover,
+.tssg-mail-compose__discard:focus-visible {
+    border-bottom-color: var(--navy);
+}
+
+.tssg-mail-compose__discard:focus-visible {
+    outline: 2px solid var(--navy-light);
+    outline-offset: 2px;
+}
+
+.tssg-mail-compose__error {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: var(--error-text);
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.tssg-mail-compose__error[hidden] {
+    display: none;
+}
+
+/* The saved check: there when a save lands, gone a moment later */
+
+.tssg-mail-compose__saved {
+    display: inline-flex;
+    grid-column: 3;
+    justify-self: start;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    color: var(--success);
+    font-size: 13px;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.tssg-mail-compose__saved.is-visible {
+    opacity: 1;
+}
+
+.tssg-mail-compose__check {
+    display: inline-block;
+    width: 5px;
+    height: 10px;
+    margin: 0 4px 3px 2px;
+    border: solid var(--success);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+}
+
+/* -- Phone -- */
+
+@media (max-width: 782px) {
+    .tssg-mail-compose__when {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* -- Reduced motion -- */
+
+@media (prefers-reduced-motion: reduce) {
+    .tssg-mail-compose__saved,
+    .tssg-mail-compose__picker {
+        transition: none;
+    }
+}
+
+/* -- Saved replies and the nudge (MAIL.md, Parts 10 and 14) */
+
+.tssg-mail-compose__replies {
+    margin: 8px 0 12px;
+}
+
+/* The list is drawn on the press; until then it takes no room, where
+   its grid drew an empty bordered bar under the press. */
+.tssg-mail-compose__replies-list[hidden] {
+    display: none;
+}
+
+.tssg-mail-compose__replies-list {
+    display: grid;
+    gap: 4px;
+    margin-top: 8px;
+    padding: 6px;
+    border: var(--border-card);
+    border-radius: var(--radius);
+    background: var(--white);
+}
+
+.tssg-mail-compose__reply {
+    min-height: 40px;
+    padding: 8px 12px;
+    border: 0;
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--text-primary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.tssg-mail-compose__reply:hover,
+.tssg-mail-compose__reply:focus-visible {
+    background: var(--navy-pale);
+}
+
+.tssg-mail-compose__nudge {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+}
+
+.tssg-mail-compose__nudge .field-label {
+    margin: 0;
+}

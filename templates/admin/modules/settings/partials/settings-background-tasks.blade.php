@@ -12,6 +12,7 @@
     Variables (Scheduler::panel()):
       $cron['last_run_human'] (string)
       $cron['url']            (string)
+      $cron['command']        (string) the line a host's cron runs
       $cron['held']           (bool) this host cannot send a page
                               before the work finishes
 --}}
@@ -66,7 +67,7 @@
         cron job running:
     </p>
     <p class="description">
-        <code>wget -q -O /dev/null "{{ esc_url_raw($cron['url']) }}"</code>
+        <code>{{ $cron['command'] }}</code>
     </p>
     <p class="description">
         No cPanel? A free service like cron-job.org works: paste

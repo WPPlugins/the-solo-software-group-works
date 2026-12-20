@@ -90,6 +90,9 @@
             />
         </tbody>
     </table>
+
+    {{-- The mail export offered first (MAIL.md, Part 15). Paid. --}}
+    @includeIf('admin.modules.mail.partials.mail-uninstall-export')
 </x-tssg.section>
 
 <x-tssg.section

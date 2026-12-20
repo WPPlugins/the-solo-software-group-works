@@ -171,10 +171,10 @@
 
         </div>
 
-        <div class="tssg-modal-footer">
-            <button type="button" class="tssg-modal-btn tssg-modal-btn-ghost" id="tssg-import-cancel">Cancel</button>
-            <button type="button" class="tssg-modal-btn tssg-modal-btn-primary" id="tssg-import-primary">Upload</button>
-        </div>
+        <x-tssg.modal-footer>
+            <x-tssg.modal-button id="tssg-import-cancel">Cancel</x-tssg.modal-button>
+            <x-tssg.modal-button tone="primary" id="tssg-import-primary">Upload</x-tssg.modal-button>
+        </x-tssg.modal-footer>
 
     </div>
 </div>

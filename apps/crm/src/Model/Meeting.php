@@ -21,14 +21,17 @@ use TSSG\Works\Model\CalendarEntry;
  * from job, proposal, or client action panels. Status
  * flow: draft -> pending (sent) -> accepted/rejected/
  * rescheduled/cancelled. Rescheduled meetings return to
- * pending when the admin counters with a new time.
+ * pending when the admin counters with a new time. A meeting
+ * the client already agreed to is kept as accepted in the one
+ * step, with no request (MeetingService::sendConfirmation()).
  *
  * Does NOT use the AbstractModel draft promotion system.
  * Lifecycle is managed entirely through the status column.
  *
  * host_user_id is the user the meeting belongs to: whoever sent
- * it, stamped once by MeetingService::sendRequest() when it is
- * created. A counter or a reschedule never restamps it.
+ * it, stamped once by MeetingService (sendRequest() or
+ * sendConfirmation()) when it is created. A counter or a
+ * reschedule never restamps it.
  *
  * Calendar: one row on the host's schedule, at the chosen date
  * and time (the client's counter while rescheduled), all day

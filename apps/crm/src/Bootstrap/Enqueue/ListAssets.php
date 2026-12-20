@@ -7,8 +7,6 @@ namespace TSSG\Works\Crm\Bootstrap\Enqueue;
 defined('ABSPATH') || exit;
 
 use TSSG\Works\Bootstrap\Enqueue\AssetConfig;
-use TSSG\Works\Bootstrap\Enqueue\SharedAssets;
-use TSSG\Works\Crm\Handlers\BulkSendHandler;
 
 /**
  * The CRM's list page assets, loaded by CrmApp::enqueue() after
@@ -27,7 +25,6 @@ final class ListAssets
         self::loadLogsHubAssets($page);
         self::loadInvoiceListAssets($page);
         self::loadCampaignListAssets($page);
-        self::loadClientListSelectionAssets($page);
         self::loadImportExportAssets($page);
     }
 
@@ -112,6 +109,9 @@ final class ListAssets
                     'tssg-testimonial-js', 'testimonial.js',
                     ['jquery'], root: 'crm'
                 );
+
+                // Send Testimonial Requests opens the one way to send here.
+                AssetConfig::script('tssg-send-buttons', 'send-buttons.js', ['jquery'], root: 'crm');
             }
         }
 
@@ -229,48 +229,6 @@ final class ListAssets
         AssetConfig::script(
             'tssg-list-tabs', 'list-tabs.js',
             ['jquery', 'tssg-paginated-search']
-        );
-    }
-
-    /**
-     * Client list in bulk-send selection mode.
-     *
-     * Loads the shared bulk-send-bar CSS + JS when ANY
-     * select_for=<context> is present on the URL. Single
-     * enqueue for campaign / testimonial_request /
-     * survey_request -- the bar component drives all three
-     * via data-* attrs and the BulkSendHandler dispatches
-     * by context.
-     *
-     * The standard client list is not affected; all the
-     * selection-mode behavior is gated on the URL param.
-     */
-    private static function loadClientListSelectionAssets(
-        string $page
-    ): void {
-        if ($page !== 'tssg-clients-list') {
-            return;
-        }
-
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only query parameter on a capability-gated admin page
-        $selectFor = sanitize_key($_GET['select_for'] ?? '');
-        if ($selectFor === '' || !class_exists(BulkSendHandler::class)) {
-            return;
-        }
-
-        // The bar's channel picker is the shared segmented
-        // toggle, so its stylesheet must load first for the
-        // bar's layout overrides to sit on top of it.
-        SharedAssets::segmentedToggle();
-
-        AssetConfig::style(
-            'tssg-bulk-send-bar', 'bulk-send-bar.css',
-            ['tssg-components', 'tssg-segmented-toggle'], root: 'crm'
-        );
-
-        AssetConfig::script(
-            'tssg-bulk-send-bar', 'bulk-send-bar.js',
-            ['jquery', 'tssg-paginated-search'], root: 'crm'
         );
     }
 

@@ -38,6 +38,9 @@ use TSSG\Works\Utils\ValidationError;
  */
 final class VendorService
 {
+    /** The source of a vendor saved from an email's sender (Mail\Actions\SaveAsVendor), which its Created line names. */
+    public const SOURCE_MAIL = 'mail';
+
     private BillRepository $bills;
     private BillPaymentRepository $payments;
     private VendorCreditRepository $credits;
@@ -82,7 +85,11 @@ final class VendorService
             throw new LedgerException('The vendor could not be saved.');
         }
 
-        VendorActivityLog::recordFor($vendor, VendorActivityLog::ACTION_VENDOR_CREATED, 'Created ' . $vendor->displayTitle(), ['source' => $source], $actorId);
+        // A vendor saved from an email says so on its own activity, as
+        // a client saved as a lead does (core's MAIL.md, Part 16).
+        $created = 'Created ' . $vendor->displayTitle() . ($source === self::SOURCE_MAIL ? ' from an email' : '');
+
+        VendorActivityLog::recordFor($vendor, VendorActivityLog::ACTION_VENDOR_CREATED, $created, ['source' => $source], $actorId);
         Log::debug('[af] vendor ' . $vendor->id . ' created by ' . $source);
 
         return $vendor;

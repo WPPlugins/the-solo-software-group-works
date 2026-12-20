@@ -5,11 +5,13 @@
  * Client edit page UI -- residential + commercial.
  *
  * Sections:
- *   - Sidebar send notifier (gated by email/phone/SMS opt-in,
- *     delegated to TSSGNotifierDropdown)
+ *   - Sidebar Send Email and Send Text (gated by the address, its
+ *     bounce mark, the phone and SMS consent, each menu delegated
+ *     to TSSGNotifierDropdown)
  *   - Create proposal nav dropdown
  *   - Recipient state sync (server-computed gating attributes)
- *   - Resend verification / opt-in
+ *   - Resend verification / opt-in, and Try again beside a
+ *     bounced address
  *   - Field toggle (fax, DBA)
  *   - Related companies (search, add, remove)
  *   - Status pills on email/phone field save
@@ -39,29 +41,8 @@ jQuery(function ($) {
 
     var $sendWrap = $('#tssg-client-send-wrap');
 
-    // SIDEBAR -- Send notifier dropdown
-    // ==============================================================
-
-    if ($sendWrap.length) {
-        TSSGNotifierDropdown.init({
-            wrap:      $sendWrap,
-            btn:       $('#tssg-client-send-btn'),
-            dropdown:  $('#tssg-client-send-dropdown'),
-            search:    $('#tssg-send-search'),
-            list:      $('#tssg-send-list'),
-            optionSel: '.tssg-send-option',
-            gate:      applyNotifierGating,
-            buildPayload: function () {
-                return {
-                    model_class: $('#model-class').val(),
-                    model_id:    $('#model-id').val(),
-                };
-            },
-        });
-    }
-
     /**
-     * SMS consent is ordered, so an MMS option is gated by rank
+     * SMS consent is ordered, so a text notifier is gated by rank
      * rather than by a flag: written satisfies express, express
      * does not satisfy written. Each option carries the tier its
      * own notifier needs, so a promotional text is hidden from a
@@ -74,83 +55,113 @@ jQuery(function ($) {
         return TIER_RANK[tier] || 0;
     }
 
-    function applyNotifierGating($wrap, $options) {
-        // Verification is a deliverability signal, not consent:
-        // an address nobody has confirmed still takes mail. So an
-        // unverified address keeps its email options and gets a
-        // caution beside them, rather than losing them.
-        var emailOk         = $wrap.attr('data-has-email') === '1';
-        var emailUnverified = emailOk
-                           && $wrap.attr('data-email-verified') !== '1';
-        var hasPhone = $wrap.attr('data-has-phone') === '1';
-        var heldTier = tierRank($wrap.attr('data-sms-tier'));
-        var phoneOk  = hasPhone && heldTier > 0;
+    // SIDEBAR -- Send Email and Send Text
+    // ==============================================================
 
-        var hasEmailItems    = false;
-        var hasMmsItems      = false;
-        var visibleCount     = 0;
-        var mmsHiddenByTier  = 0;
+    // Each is one channel's menu (core's MAIL.md, decision 209), so a
+    // notifier picked opens the send on that channel's step. Write a
+    // new email is no notifier: it closes the menu and crm-mail.js
+    // opens the email modal on the client.
+    if ($sendWrap.length) {
+        $.each(['email', 'text'], function (i, channel) {
+            var $wrap = $('#tssg-client-' + channel + '-wrap');
+
+            if (!$wrap.length || !$('#tssg-client-' + channel + '-dropdown').length) return;
+
+            TSSGNotifierDropdown.init({
+                wrap:      $wrap,
+                btn:       $('#tssg-client-' + channel + '-btn'),
+                dropdown:  $('#tssg-client-' + channel + '-dropdown'),
+                search:    $('#tssg-client-' + channel + '-search'),
+                list:      $('#tssg-client-' + channel + '-list'),
+                optionSel: '[data-notifier-id]',
+                channel:   channel,
+                gate:      refreshSendMenus,
+                buildPayload: function () {
+                    return {
+                        model_class: $('#model-class').val(),
+                        model_id:    $('#model-id').val(),
+                    };
+                },
+            });
+        });
+
+        refreshSendMenus();
+    }
+
+    // The line under a send button that says why, by its key; shown
+    // where `on` holds, hidden otherwise.
+    function why(key, on, text) {
+        var $line = $('[data-send-why="' + key + '"]');
+
+        if (on && text !== undefined) $line.text(text);
+        $line.prop('hidden', !on);
+    }
+
+    /**
+     * What each send button offers now, and the one line under it
+     * that says why it is closed or what to know first. Read from
+     * the panel's attributes, which every save that changes the
+     * client's address, phone or consent rewrites
+     * (applyRecipientState), so the buttons follow the page.
+     *
+     * Verification is a deliverability signal, not consent: an
+     * address nobody has confirmed still takes mail, so it keeps
+     * Send Email open with a caution under it. A bounced address
+     * closes it: core refuses every email to it until Try again
+     * clears the mark.
+     */
+    function refreshSendMenus() {
+        var name = $sendWrap.attr('data-client-name') || 'This client';
+
+        $sendWrap.find('[data-send-name]').text(name);
+
+        // Email
+        var hasEmail = $sendWrap.attr('data-has-email') === '1';
+        var bounced  = String($sendWrap.attr('data-email-bounced') || '');
+        var emailOk  = hasEmail && bounced === '';
+        var $emailBtn = $('#tssg-client-email-btn');
+
+        $('#tssg-client-email-list [data-notifier-id]').each(function () {
+            $(this).data('gated', !emailOk).toggle(emailOk);
+        });
+
+        if (!$('[data-send-why="email-empty"]').length) {
+            $emailBtn.prop('disabled', !emailOk);
+        }
+
+        why('email-none', !hasEmail);
+        why('email-bounced', hasEmail && bounced !== '', bounced);
+        why('email-unverified', emailOk && $sendWrap.attr('data-email-verified') !== '1');
+
+        // Text
+        var $textGroup = $('#tssg-client-text-group');
+
+        if (!$textGroup.length || $textGroup.attr('data-texting-connected') !== '1') return;
+
+        var $options = $('#tssg-client-text-list [data-notifier-id]');
+        var hasPhone = $sendWrap.attr('data-has-phone') === '1';
+        var held     = tierRank($sendWrap.attr('data-sms-tier'));
+        var open     = 0;
+        var byTier   = 0;
 
         $options.each(function () {
             var $opt = $(this);
-            var type = $opt.data('notifier-type');
+            var ok   = hasPhone && held >= tierRank($opt.attr('data-notifier-tier'));
 
-            if (type === 'email') hasEmailItems = true;
-            if (type === 'mms')   hasMmsItems = true;
+            if (!ok && hasPhone && held > 0) byTier++;
 
-            var eligible = true;
-            if (type === 'email') eligible = emailOk;
-            if (type === 'mms') {
-                eligible = hasPhone
-                    && heldTier >= tierRank($opt.attr('data-notifier-tier'));
-
-                if (!eligible && hasPhone && heldTier > 0) mmsHiddenByTier++;
-            }
-
-            $opt.data('gated', !eligible).toggle(eligible);
-            if (eligible) visibleCount++;
+            $opt.data('gated', !ok).toggle(ok);
+            if (ok) open++;
         });
 
-        var $empty      = $('#tssg-send-empty');
-        var $gated      = $('#tssg-send-gated-msg');
-        var $gatedEmail = $('#tssg-send-gated-email');
-        var $gatedTier  = $('#tssg-send-gated-consent');
-        var $gatedNone  = $('#tssg-send-gated-noconsent');
-        var $mmsHint    = $('#tssg-send-mms-hint');
-
-        $empty.hide();
-        $gated.hide();
-        $gatedEmail.hide();
-        $gatedTier.hide();
-        $gatedNone.hide();
-        $mmsHint.hide();
-
-        if (!hasEmailItems && !hasMmsItems) {
-            $empty.show();
-            return;
+        if ($options.length) {
+            $('#tssg-client-text-btn').prop('disabled', open === 0);
         }
 
-        // Say which gate closed. Reporting one cause for three
-        // sends somebody to check their Twilio credentials when
-        // the real answer is that the client never consented to
-        // promotional texts.
-        if (visibleCount === 0) {
-            $gated.show();
-        }
-
-        if (hasEmailItems && emailUnverified) {
-            $gatedEmail.show();
-        }
-
-        if (hasMmsItems && !hasPhone) {
-            return;
-        }
-
-        if (hasMmsItems && heldTier === 0) {
-            $gatedNone.show();
-        } else if (hasMmsItems && mmsHiddenByTier > 0) {
-            $gatedTier.show();
-        }
+        why('text-nophone', $options.length > 0 && !hasPhone);
+        why('text-noconsent', $options.length > 0 && hasPhone && held === 0);
+        why('text-service', byTier > 0);
     }
 
     // RECIPIENT STATE -- Authoritative gating sync
@@ -160,10 +171,13 @@ jQuery(function ($) {
         if (!state || !$sendWrap.length) return;
 
         $sendWrap.attr('data-has-email',      state.has_email ? '1' : '0')
+                 .attr('data-email-bounced',  state.email_bounced || '')
                  .attr('data-email-verified', state.email_verified ? '1' : '0')
                  .attr('data-has-phone',      state.has_phone ? '1' : '0')
                  .attr('data-sms-tier',       state.sms_consent_tier || 'none')
                  .attr('data-client-name',    state.client_name || 'this client');
+
+        refreshSendMenus();
     }
 
     $(document).on('tssg:client-recipient-state', function (e, state) {
@@ -328,12 +342,16 @@ jQuery(function ($) {
 
         $wrap.find('.contact-status').remove();
 
+        if (!$sendWrap.length) return;
+
         if (field === 'email') {
             $sendWrap.attr('data-has-email', '0').attr('data-email-verified', '0');
         }
         if (field === 'phone') {
             $sendWrap.attr('data-has-phone', '0');
         }
+
+        refreshSendMenus();
     });
 
     $(document).on('blur', '[data-contact-field="email"], [data-contact-field="phone"]', function () {
@@ -344,20 +362,29 @@ jQuery(function ($) {
 
     // -- Status rows
 
+    // The order an address's rows stand in under its field.
+    var ROW_ORDER = ['email', 'envelope', 'marketing', 'sms'];
+
     /**
      * Swap in the rows the server rendered for this save.
      *
      * The rows come from the ContactStatus component so the labels,
      * classes, and the send-versus-resend rule live in exactly one
      * place. An empty string means the channel no longer applies,
-     * e.g. the address was cleared, so the row is removed.
+     * e.g. the address was cleared, so the row is removed. The field's
+     * groups are found before any row is swapped, since the element
+     * pressed may be inside the first row replaced (Try again).
      */
     function applyStatusHtml($el, statusHtml) {
         if (!statusHtml) return;
 
+        var wraps = {
+            email: $el.closest('.field-with-status[data-status-type="email"]'),
+            phone: $el.closest('.field-with-status[data-status-type="phone"]')
+        };
+
         $.each(statusHtml, function (channel, html) {
-            var $wrap = $el.closest('.field-with-status[data-status-type="'
-                + (channel === 'sms' ? 'phone' : 'email') + '"]');
+            var $wrap = wraps[channel === 'sms' ? 'phone' : 'email'];
             if (!$wrap.length) return;
 
             var $existing = $wrap.find('.contact-status[data-channel="' + channel + '"]');
@@ -370,9 +397,34 @@ jQuery(function ($) {
             if ($existing.length) {
                 $existing.replaceWith(html);
             } else {
-                $wrap.append(html);
+                placeRow($wrap, channel, html);
             }
         });
+    }
+
+    /**
+     * A row new to its field goes after the rows that come before it,
+     * so an envelope that arrives stands under the email row and not
+     * after the marketing row.
+     */
+    function placeRow($wrap, channel, html) {
+        var at = ROW_ORDER.indexOf(channel);
+        var $after = $();
+        var $before = $();
+
+        $wrap.find('.contact-status').each(function () {
+            var i = ROW_ORDER.indexOf(String($(this).attr('data-channel') || ''));
+            if (i > -1 && i < at) $after = $(this);
+            if (i > at && !$before.length) $before = $(this);
+        });
+
+        if ($after.length) {
+            $after.after(html);
+        } else if ($before.length) {
+            $before.before(html);
+        } else {
+            $wrap.append(html);
+        }
     }
 
     /**
@@ -391,9 +443,11 @@ jQuery(function ($) {
         if (field === 'phone') {
             $sendWrap.attr('data-has-phone', hasValue);
         }
+
+        refreshSendMenus();
     }
 
-    // RESEND -- Email verification + SMS opt-in
+    // RESEND -- Email verification, SMS opt-in, Try again
     // ==============================================================
 
     $(document).on('click', '.status-action', function (e) {
@@ -452,6 +506,15 @@ jQuery(function ($) {
 
         TSSGAjax.post('tssg_resend_verification', payload, { silentFail: true })
             .done(function (res) {
+                // Try again sends nothing. The rows the server
+                // answers say what the address is with its mark gone.
+                if (res && res.status_html) {
+                    applyStatusHtml($link, res.status_html);
+                    applyRecipientState(res.recipient_state);
+                    TSSGToast.show({ message: res.message });
+                    return;
+                }
+
                 $link.text('Sent!').addClass('resend-sent');
 
                 if (res && res.sent_message) {

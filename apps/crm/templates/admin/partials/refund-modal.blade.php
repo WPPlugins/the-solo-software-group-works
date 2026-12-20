@@ -112,18 +112,10 @@
         </div>
 
         {{-- Footer --}}
-        <div class="tssg-modal-footer">
-            <button type="button"
-                    class="tssg-modal-btn tssg-modal-btn-ghost"
-                    id="tssg-refund-cancel">
-                Cancel
-            </button>
-            <button type="button"
-                    class="tssg-modal-btn tssg-modal-btn-danger"
-                    id="tssg-refund-submit">
-                Issue Refund
-            </button>
-        </div>
+        <x-tssg.modal-footer>
+            <x-tssg.modal-button id="tssg-refund-cancel">Cancel</x-tssg.modal-button>
+            <x-tssg.modal-button tone="danger" id="tssg-refund-submit">Issue Refund</x-tssg.modal-button>
+        </x-tssg.modal-footer>
 
     </div>
 </div>

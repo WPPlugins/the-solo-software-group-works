@@ -3,8 +3,24 @@
 
 /**
  * Mail setup's own steps (MAIL.md, Part 5), on core's wizard shell.
- * wizard.js drives the rail, the panels and Next; this file owns
- * every press that is a request of its own.
+ * On screen it is Set up automatic email (decision 58); the code keeps
+ * Mail setup. wizard.js drives the rail, the panels and Next; this
+ * file owns every press that is a request of its own.
+ *
+ * The Domain step shows the domain as text with Change, which opens
+ * the field in its place with Look up and Cancel (decision 62). The
+ * field wears an @ before it, and an @ typed or pasted into it is
+ * dropped with whatever stands before it, since the domain is what an
+ * address ends in. Look up answers who handles the domain's email;
+ * the answer is marked for a moment and the line under it says it was
+ * looked up just now, and, for the same domain, whether the answer is
+ * the one it was.
+ *
+ * On the Mailbox step, where Create is offered, the ways to a mailbox
+ * are a choice (decision 65): Let Works make it, the make form
+ * (mail-create.js, paid), or Connect one you have, the connect form.
+ * Only the form of the way chosen shows; with no choice drawn the
+ * connect form stands alone.
  *
  * Connect is a walk. The page asks which servers are worth trying
  * for the address (tssg_mailbox_servers) and signs in to each in
@@ -27,13 +43,15 @@
  * (data-mail-body). Words that come from a mail server are set as
  * text, never as markup.
  *
- * Create (mail-create.js, paid) is the other way to a mailbox on the
- * Addresses step. The two talk by events on the step's root, as the
+ * Create and this file talk by events on the step's root, as the
  * move page's scripts do: tssg:mail-connected when either has
- * connected one, and tssg:mail-connect-with to hand this form an
- * address the host already has. Both ways (data-mail-way) are put
- * away together once a mailbox is connected. window.TSSGMailSetup
- * lends Create the password's encoding.
+ * connected a mailbox, and tssg:mail-connect-with to hand the connect
+ * form an address the host already has. The ways (data-mail-ways) are
+ * put away once a mailbox is connected, and Change mailbox brings
+ * them back with Keep under them, the way back to the mailbox as it
+ * was. A connect tells the page the mailbox changed
+ * (tssg:mail-changed), and the checkup runs again (mail-checkup.js).
+ * window.TSSGMailSetup lends Create the password's encoding.
  *
  * Requires: jQuery, TSSGAjax, TSSGWizard (wizard.js).
  */
@@ -46,7 +64,8 @@
 
     var Ajax = window.TSSGAjax;
 
-    var $ways     = $root.find('[data-mail-way]');
+    var $ways     = $root.find('[data-mail-ways]');
+    var $keep     = $root.find('[data-mail-keep]');
     var $connect  = $root.find('[data-mail-connect]');
     var $address  = $connect.find('[data-mail-address]');
     var $password = $connect.find('[data-mail-password]');
@@ -57,7 +76,6 @@
     var $tried    = $connect.find('[data-mail-connect-tried]');
     var $confirm  = $connect.find('[data-mail-confirm]');
     var $go       = $connect.find('[data-mail-connect-go]');
-    var $cancel   = $connect.find('[data-mail-connect-cancel]');
 
     // The server a person is asked to confirm a certificate's name
     // for, with that name; null while none is offered.
@@ -123,26 +141,85 @@
 
     window.TSSGMailSetup = { hexOf: hexOf };
 
-    // -- Where your email lives
+    // -- Domain
 
     var $where  = $root.find('[data-mail-where]');
     var $domain = $where.find('[data-mail-domain]');
+    var $name   = $where.find('[data-mail-domain-name]');
+
+    /** The domain setup reads, as the card shows it; '' while there is none. */
+    function knownDomain() {
+        return String($name.text() || '').trim();
+    }
+
+    /** The field in the domain's place, or the domain with Change; with no domain the field stays. */
+    function editing(on) {
+        var known = knownDomain() !== '';
+
+        on = on || !known;
+
+        $where.find('[data-mail-domain-view]').prop('hidden', on);
+        $where.find('[data-mail-domain-edit]').prop('hidden', !on);
+        $where.find('[data-mail-domain-cancel]').prop('hidden', !known);
+        say($where.find('[data-mail-domain-message]'), '');
+
+        if (on && known) {
+            $domain.val(knownDomain()).trigger('focus').trigger('select');
+        }
+    }
+
+    /** What the answer says, to tell an answer that changed from one that did not. */
+    function answerText() {
+        return String($where.find('[data-mail-found]').text() || '').replace(/\s+/g, ' ').trim();
+    }
+
+    /** Mark the answer for a moment, so a look-up that says the same is still seen to have happened. */
+    function freshen() {
+        var $box = $where.find('[data-mail-answer]');
+
+        $box.removeClass('is-fresh');
+        // Read a layout value so the class comes back as a new change
+        void $box.get(0).offsetWidth;
+        $box.addClass('is-fresh');
+
+        window.setTimeout(function () { $box.removeClass('is-fresh'); }, 1400);
+    }
 
     function locate() {
         var $button = $where.find('[data-mail-locate]');
         var $line   = $where.find('[data-mail-domain-message]');
+        var typed   = String($domain.val() || '').trim();
+        var before  = { domain: knownDomain(), answer: answerText() };
 
         say($line, '');
 
-        Ajax.withBusy($button, 'Checking...', function () {
-            return Ajax.post('tssg_mail_setup_locate', { domain: String($domain.val() || '').trim() }, { silentFail: true })
+        Ajax.withBusy($button, 'Looking up...', function () {
+            return Ajax.post('tssg_mail_setup_locate', { domain: typed }, { silentFail: true })
                 .done(function (data) {
+                    var domain = String(data.domain || '');
+                    var create = !!(data.html && data.html.create);
+
                     // Where Create is offered the suggested address is
-                    // its to make, and this form leaves it alone
-                    var suggested = data.html && data.html.create ? '' : String(data.suggested || '');
+                    // its to make, and the connect form leaves it alone
+                    var suggested = create ? '' : String(data.suggested || '');
 
                     paint(data.html);
-                    $domain.val(data.domain);
+                    ways();
+                    nextHint(create);
+
+                    $name.text(domain);
+                    $domain.val(domain);
+                    editing(false);
+
+                    var same = domain !== '' && domain === before.domain;
+
+                    $where.find('[data-mail-looked]')
+                        .text(same
+                            ? 'Looked up again just now.' + (answerText() === before.answer ? ' Same answer as before.' : '')
+                            : 'Looked up just now.')
+                        .prop('hidden', domain === '');
+
+                    freshen();
 
                     // The suggested address follows the domain while
                     // the person has typed no address of their own.
@@ -152,21 +229,67 @@
                     $address.attr('data-suggested', suggested);
                 })
                 .fail(function (res) {
-                    say($line, Ajax.message(res, 'Works could not check that domain. Try again.'));
+                    say($line, Ajax.message(res, 'Works could not look that domain up. Try again.'));
                 });
         });
     }
 
+    $where.on('click', '[data-mail-domain-change]', function () {
+        editing(true);
+    });
+
+    $where.on('click', '[data-mail-domain-cancel]', function () {
+        $domain.val(knownDomain());
+        editing(false);
+    });
+
     $where.on('click', '[data-mail-locate]', locate);
 
     $where.on('keydown', '[data-mail-domain]', function (event) {
-        if (event.key !== 'Enter') return;
-
-        event.preventDefault();
-        locate();
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            locate();
+        } else if (event.key === 'Escape' && knownDomain() !== '') {
+            event.preventDefault();
+            $domain.val(knownDomain());
+            editing(false);
+        }
     });
 
-    // -- Addresses: the walk
+    // The domain is what follows the last @: one typed or pasted goes,
+    // with whatever stands before it.
+    $where.on('input', '[data-mail-domain]', function () {
+        var value = String($domain.val() || '');
+        var at    = value.lastIndexOf('@');
+
+        if (at !== -1) $domain.val(value.slice(at + 1));
+    });
+
+    // -- Mailbox: the ways
+
+    /** Show the form of the way chosen; with no choice drawn, the connect form stands alone. */
+    function ways() {
+        var $chosen = $root.find('input[data-mail-way]:checked');
+        var way     = $chosen.length ? String($chosen.val()) : 'connect';
+
+        $root.find('[data-mail-make]').prop('hidden', way !== 'make');
+        $connect.prop('hidden', way !== 'connect');
+    }
+
+    /** The hint over Next names the ways the step has. */
+    function nextHint(create) {
+        var $hint = $root.find('[data-mail-next-hint]');
+
+        $hint.text(String($hint.attr(create ? 'data-make' : 'data-connect') || $hint.text()));
+    }
+
+    $root.on('change', 'input[data-mail-way]', ways);
+
+    // A browser that puts a reloaded form back may bring the other way
+    // back chosen.
+    $(ways);
+
+    // -- Mailbox: the walk
 
     function clearAnswer() {
         offered = null;
@@ -177,10 +300,15 @@
         $confirm.prop('hidden', true);
     }
 
-    /** One refusal: the sentence, and the server's own words under it. */
+    /** One refusal: the sentence, and the server's own words under it, said to be the server's. */
     function refusal(sentence, words) {
         say($message, sentence);
-        say($words, words);
+        say($words, serverSaid(words));
+    }
+
+    /** A server's own words, said to be its own, or '' where it gave none. */
+    function serverSaid(words) {
+        return words ? 'The server said: ' + words : '';
     }
 
     function openServerFields(open) {
@@ -195,7 +323,7 @@
         var $line = $('<li>').text(attempt.error);
 
         if (attempt.detail) {
-            $line.append($('<span class="tssg-mail-words">').text(attempt.detail));
+            $line.append($('<span class="tssg-mail-words">').text(serverSaid(attempt.detail)));
         }
 
         return $line;
@@ -215,18 +343,22 @@
         $connect.find('[data-mail-body="guide"]').prop('hidden', !!markup);
     }
 
+    /** The ways to a mailbox, or the mailbox as it stands; Keep only while one is being changed. */
+    function changing(on) {
+        $ways.prop('hidden', !on);
+        $keep.prop('hidden', !on);
+        $root.find('[data-mail-body="mailbox"]').prop('hidden', on);
+    }
+
     /** A mailbox is connected, by this form or by Create: redraw what shows it and put the ways to one away. */
     function connected() {
         clearAnswer();
         $password.val('');
-        $ways.prop('hidden', true);
-        $cancel.prop('hidden', true);
+        changing(false);
         showAddressGuide('');
 
-        // The checkup was read against the mailbox before this one,
-        // so it runs afresh when its step is next opened
-        // (mail-checkup.js)
-        $root.find('[data-mail-checkup]').attr('data-mail-checkup-run', '');
+        // The checkup was read against the mailbox before this one
+        $(document).trigger('tssg:mail-changed');
 
         refresh(['mailbox', 'test', 'done'])
             .done(function () {
@@ -399,7 +531,7 @@
 
                     if (data.closed) {
                         say($status, '');
-                        say($message, data.closed + ' A mailbox somewhere else can still send your automatic mail.');
+                        say($message, data.closed + ' A mailbox somewhere else can still send your automatic emails.');
                         over.resolve();
                         return;
                     }
@@ -491,26 +623,29 @@
     $root.on('tssg:mail-connected', connected);
 
     // An address the host already has, handed over by Create, to
-    // connect with its own password.
+    // connect with its own password under Connect one you have.
     $root.on('tssg:mail-connect-with', function (event, address) {
         clearAnswer();
         $address.val(String(address || ''));
         $password.val('');
     });
 
-    // Connect a different mailbox, and the way back from it.
+    // Change mailbox, and Keep, the way back to the mailbox as it was.
     $root.on('click', '[data-mail-change]', function () {
+        var address = String($root.find('[data-mail-connected]').attr('data-address') || '');
+
         clearAnswer();
-        $ways.prop('hidden', false);
-        $cancel.prop('hidden', false);
+        $keep.find('[data-mail-keep-go]').text('Keep ' + address);
+        changing(true);
+        ways();
         $ways.find('input').filter(':visible').first().trigger('focus');
     });
 
-    $connect.on('click', '[data-mail-connect-cancel]', function () {
+    $root.on('click', '[data-mail-keep-go]', function () {
         clearAnswer();
         $password.val('');
-        $ways.prop('hidden', true);
-        $cancel.prop('hidden', true);
+        changing(false);
+        $root.find('[data-mail-change]').trigger('focus');
     });
 
     // The line under Reply-To names where replies go while it is empty.
@@ -523,6 +658,7 @@
     $root.on('click', '[data-mail-test-go]', function () {
         var $button = $(this);
         var $body   = $button.closest('[data-mail-body]');
+        var $sent   = $body.find('[data-mail-test-sent]');
         var $line   = $body.find('[data-mail-test-message]');
         var $words  = $body.find('[data-mail-test-words]');
         var to      = String($body.find('[data-mail-test-to]').val() || '').trim();
@@ -539,12 +675,17 @@
             return Ajax.post('tssg_mailbox_test', { id: $button.data('mailbox'), to: to }, { silentFail: true })
                 .done(function (data) {
                     if (data.sent) {
-                        say($body.find('[data-mail-test-sent]'), 'A test went to ' + data.to + ' just now.');
+                        say($sent, 'Sent to ' + data.to + ' at ' + data.at + '.');
+
+                        // The last step's list names the test too, and a
+                        // person may have moved on to it while this sent.
+                        refresh(['done']);
                         return;
                     }
 
+                    say($sent, '');
                     say($line, data.error);
-                    say($words, data.detail);
+                    say($words, serverSaid(data.detail));
                 })
                 .fail(function (res) {
                     say($line, Ajax.message(res, 'The test could not be sent. Try again.'));
@@ -589,6 +730,18 @@
     // A row's way back to the step that changes it.
     $root.on('click', '[data-mail-go]', function () {
         window.TSSGWizard.show(String($(this).data('mail-go')));
+    });
+
+    // A link to one of these steps, a checkup row's Connect a mailbox
+    // among them, opens the step in place, so the page keeps where it
+    // leads back to.
+    $root.on('click', 'a[href*="page=tssg-mail-setup"]', function (event) {
+        var step = new window.URL(this.href, window.location.href).searchParams.get('step') || '';
+
+        if (step === '' || !$root.find('[data-step-key="' + step + '"]').length) return;
+
+        event.preventDefault();
+        window.TSSGWizard.show(step);
     });
 
 }(window, jQuery));

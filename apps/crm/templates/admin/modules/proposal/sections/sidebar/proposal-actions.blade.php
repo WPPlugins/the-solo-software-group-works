@@ -183,6 +183,9 @@
     {{-- Global --}}
     <div class="tssg-action-tier tssg-action-tier-global">
 
+        {{-- Send Email: the email modal with the proposal named (MAIL.md, Part 11) --}}
+        <x-tssg.record-send-email :record="$model" />
+
         {{-- Save as Preset --}}
         @includeIf('admin.partials.save-as-preset-slot')
 

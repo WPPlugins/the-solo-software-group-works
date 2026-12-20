@@ -8,6 +8,7 @@ defined('ABSPATH') || exit;
 
 use TSSG\Works\Crm\Database\Tables\ClientTable;
 use TSSG\Works\Crm\Model\Contact;
+use TSSG\Works\Database\Tables\MailItemTable;
 use TSSG\Works\Repository\AbstractRepository;
 
 /**
@@ -32,6 +33,26 @@ final class ContactRepository extends AbstractRepository
                 ->excludeDeleted()
                 ->filter('client_id', $clientId)
                 ->sortBy('is_primary', 'DESC')
+        );
+    }
+
+    /**
+     * Every contact that keeps an address, whichever client it is
+     * on, with trashed ones left out.
+     *
+     * @return Contact[]
+     */
+    public function findByEmail(string $email): array
+    {
+        // An empty address is nobody's; '' would read as "is null".
+        if ($email === '') {
+            return [];
+        }
+
+        return $this->execute(
+            $this->query()
+                ->excludeDeleted()
+                ->filter('email', $email)
         );
     }
 
@@ -244,6 +265,117 @@ final class ContactRepository extends AbstractRepository
     }
 
     /**
+     * The contacts who keep one of these addresses, each with the
+     * client it is on, as the few columns Mail asks for
+     * (Mail\ClientParties). A contact is known through its client,
+     * so one on a trashed client is left out with the trashed
+     * contacts, and one on a client draft is in.
+     *
+     * @param list<string> $emails
+     * @return list<array{client_id: string, type: string, title: ?string, first_name: ?string, last_name: ?string, email: string}>
+     */
+    public function mailRowsByEmails(array $emails): array
+    {
+        $emails = array_values(array_unique(array_filter($emails, static fn($email): bool => (string) $email !== '')));
+
+        if ($emails === []) {
+            return [];
+        }
+
+        return $this->db->get_results(
+            $this->db->prepare(
+                'SELECT ct.client_id, cl.type, cl.title, ct.first_name, ct.last_name, ct.email
+                 FROM %i ct
+                 INNER JOIN %i cl ON cl.id = ct.client_id
+                 WHERE ct.deleted_at IS NULL
+                   AND cl.deleted_at IS NULL
+                   AND ct.email IN (' . implode(',', array_fill(0, count($emails), '%s')) . ')
+                 ORDER BY ct.is_primary DESC, ct.id ASC',
+                $this->table,
+                ClientTable::tableName(),
+                ...$emails
+            ),
+            ARRAY_A
+        ) ?: [];
+    }
+
+    /**
+     * The contacts whose name holds what was typed, with an address
+     * or without, at a live client: how the assistant finds the
+     * client a person works for when no client goes by their name
+     * (FindClientByNameTool).
+     *
+     * @return list<array{client_id: string, first_name: ?string, last_name: ?string}>
+     */
+    public function namedLike(string $term, int $limit): array
+    {
+        $term = trim($term);
+
+        if ($term === '' || $limit <= 0) {
+            return [];
+        }
+
+        $like = '%' . $this->db->esc_like($term) . '%';
+
+        return $this->db->get_results(
+            $this->db->prepare(
+                "SELECT ct.client_id, ct.first_name, ct.last_name
+                 FROM %i ct
+                 INNER JOIN %i cl ON cl.id = ct.client_id
+                 WHERE ct.deleted_at IS NULL
+                   AND cl.deleted_at IS NULL
+                   AND cl.draft = 0
+                   AND CONCAT_WS(' ', ct.first_name, ct.last_name) LIKE %s
+                 ORDER BY ct.is_primary DESC, ct.first_name ASC, ct.id ASC
+                 LIMIT %d",
+                $this->table,
+                ClientTable::tableName(),
+                $like,
+                $limit
+            ),
+            ARRAY_A
+        ) ?: [];
+    }
+
+    /**
+     * The same columns for the contacts with an address whose name
+     * or address holds what was typed, for the To field of an email.
+     *
+     * @return list<array{client_id: string, type: string, title: ?string, first_name: ?string, last_name: ?string, email: string}>
+     */
+    public function mailRowsLike(string $term, int $limit): array
+    {
+        $term = trim($term);
+
+        if ($term === '' || $limit <= 0) {
+            return [];
+        }
+
+        $like = '%' . $this->db->esc_like($term) . '%';
+
+        return $this->db->get_results(
+            $this->db->prepare(
+                "SELECT ct.client_id, cl.type, cl.title, ct.first_name, ct.last_name, ct.email
+                 FROM %i ct
+                 INNER JOIN %i cl ON cl.id = ct.client_id
+                 WHERE ct.deleted_at IS NULL
+                   AND cl.deleted_at IS NULL
+                   AND ct.email IS NOT NULL AND ct.email <> ''
+                   AND (ct.email LIKE %s
+                        OR CONCAT_WS(' ', ct.first_name, ct.last_name) LIKE %s)
+                 ORDER BY ct.is_primary DESC, ct.first_name ASC, ct.id ASC
+                 LIMIT %d",
+                $this->table,
+                ClientTable::tableName(),
+                $like,
+                $like,
+                $limit
+            ),
+            ARRAY_A
+        ) ?: [];
+    }
+
+    /**
      * Primary contact per client for export rows, one query per
      * batch: the is_primary contact when one exists, else the
      * lowest-id contact.
@@ -251,6 +383,42 @@ final class ContactRepository extends AbstractRepository
      * @param int[] $clientIds
      * @return array<int, Contact> keyed by client_id
      */
+    /**
+     * Every contact of each client named, primary first, as
+     * findByClientId() reads one client's: for a page of clients at
+     * once (the clients list, ClientListController).
+     *
+     * @param int[] $clientIds
+     * @return array<int, Contact[]> by client id; a client with none is absent
+     */
+    public function forClients(array $clientIds): array
+    {
+        $clientIds = array_values(array_unique(array_filter(array_map('intval', $clientIds))));
+
+        if ($clientIds === []) {
+            return [];
+        }
+
+        $contacts = $this->execute(
+            $this->query()
+                ->excludeDeleted()
+                ->wherePrepared(
+                    'client_id IN (' . implode(',', array_fill(0, count($clientIds), '%d')) . ')',
+                    ...$clientIds
+                )
+                ->sortBy('is_primary', 'DESC')
+                ->thenBy('id', 'ASC')
+        );
+
+        $byClient = [];
+
+        foreach ($contacts as $contact) {
+            $byClient[(int) $contact->client_id][] = $contact;
+        }
+
+        return $byClient;
+    }
+
     public function primaryForClients(array $clientIds): array
     {
         $clientIds = array_values(array_filter(array_map('intval', $clientIds)));
@@ -285,5 +453,31 @@ final class ContactRepository extends AbstractRepository
         }
 
         return $map;
+    }
+
+    /**
+     * The contacts with an unverified address that one of the newest
+     * $recent emails to arrive was sent from and passed its server's
+     * sender check, as AbstractClientRepository::unverifiedWritingIn()
+     * reads the clients.
+     *
+     * @return list<int>
+     */
+    public function unverifiedWritingIn(int $recent): array
+    {
+        return array_map('intval', $this->db->get_col(
+            $this->db->prepare(
+                "SELECT DISTINCT c.id
+                 FROM (SELECT from_address FROM %i
+                       WHERE direction = 'in' AND auth = 'pass'
+                       ORDER BY id DESC LIMIT %d) AS recent
+                 JOIN %i c ON c.email = recent.from_address
+                 WHERE c.deleted_at IS NULL
+                   AND c.email_verified_at IS NULL",
+                MailItemTable::tableName(),
+                max(1, $recent),
+                $this->table
+            )
+        ) ?: []);
     }
 }

@@ -7,12 +7,16 @@ namespace TSSG\Works\Bootstrap\Enqueue;
 defined('ABSPATH') || exit;
 
 use TSSG\Works\Bootstrap\Access;
+use TSSG\Works\Controllers\Admin\MailboxesListController;
 use TSSG\Works\Controllers\Admin\SettingsController;
 use TSSG\Works\Handlers\AiConnectionTestHandler;
 use TSSG\Works\Handlers\AiConnectorHandler;
 use TSSG\Works\Handlers\AiUsageRefreshHandler;
 use TSSG\Works\Handlers\LicenseHandler;
+use TSSG\Works\Handlers\MailCheckupFixHandler;
+use TSSG\Works\Handlers\MailExportHandler;
 use TSSG\Works\Handlers\MailHostHandler;
+use TSSG\Works\Mail\Alerts;
 use TSSG\Works\Mail\MailSetup;
 use TSSG\Works\Crm\Handlers\ServiceRenewalHandler;
 use TSSG\Works\Handlers\StaffOptinHandler;
@@ -266,13 +270,14 @@ final class SettingsAssets
             );
         }
 
-        // Team tab role assignment: access select per user
-        // row, immediate save on change through TSSGAjax and
-        // the global nonce map, so no localization is needed.
+        // Team tab: the people a page at a time with their search and
+        // filter, the access select per user row saved on change, and
+        // Make owner with Mail's undo toast, through TSSGAjax and the
+        // global nonce map, so no localization is needed.
         if (class_exists(TeamRoleHandler::class)) {
             AssetConfig::script(
                 'tssg-team-roles', 'team-roles.js',
-                ['jquery', 'tssg-ajax-core']
+                ['jquery', 'tssg-ajax-core', 'tssg-toast-core']
             );
         }
 
@@ -346,6 +351,11 @@ final class SettingsAssets
             );
             self::mailCheckup();
 
+            // Your team, the paid edition's step (MailSetup::steps()).
+            if (isset(MailSetup::steps()[MailSetup::STEP_TEAM])) {
+                self::mailboxes();
+            }
+
             // Create, where the build carries it: paid, and stripped
             // from the free build with its handler.
             if (class_exists(MailHostHandler::class)) {
@@ -361,12 +371,77 @@ final class SettingsAssets
         if ($page === SettingsController::SLUG && Access::can(Access::CAP_ADMIN)) {
             SharedAssets::listCards();
             AssetConfig::style('tssg-mail', 'mail.css', ['tssg-settings']);
-            AssetConfig::script(
-                'tssg-mailboxes', 'mailboxes.js',
-                ['jquery', 'tssg-ajax-core']
-            );
+            self::mailboxes();
             self::mailCheckup();
+
+            return;
         }
+
+        // My Profile's work email and its phone setup, for anyone.
+        if ($page === SettingsController::SLUG) {
+            self::mailboxes();
+        }
+    }
+
+    /**
+     * The mailboxes' own script, on every page that draws a mailbox or
+     * a person's work email: Settings (the Mail tab, the Team tab and My
+     * Profile's phone setup), Mail setup's Your team step, the Mailboxes
+     * list and a mailbox's page. The sheet and the password prompt it
+     * opens are global. Its stylesheet is the paid edition's, beside the
+     * pages it styles: the free edition's Mail tab is mail.css alone.
+     * mail.css comes too, whose rules draw a mailbox's standing (how
+     * reading it stands, why it was not reached and the server's own
+     * words) wherever the mailbox is; a page that enqueued it first
+     * keeps its own.
+     */
+    public static function mailboxes(): void
+    {
+        if (class_exists(MailboxesListController::class)) {
+            AssetConfig::style('tssg-mailboxes', 'mailboxes.css', ['tssg-components']);
+        }
+
+        AssetConfig::style('tssg-mail', 'mail.css', ['tssg-components']);
+
+        AssetConfig::script('tssg-copy-button', 'copy-button.js', ['jquery', 'tssg-dom-core']);
+        AssetConfig::script(
+            'tssg-mailboxes', 'mailboxes.js',
+            ['jquery', 'tssg-ajax-core', 'tssg-copy-button']
+        );
+
+        self::mailExport();
+        self::mailExtras();
+    }
+
+    /**
+     * The after-hours reply's hours on Settings > Mail and the alerts
+     * on My Profile (MAIL.md, Part 14). Paid, and stripped from the
+     * free build with what draws them.
+     */
+    private static function mailExtras(): void
+    {
+        if (!class_exists(Alerts::class)) {
+            return;
+        }
+
+        AssetConfig::style('tssg-mail-extras', 'mail-extras.css', ['tssg-components']);
+        AssetConfig::script('tssg-mail-extras-settings', 'mail-extras-settings.js', ['jquery', 'tssg-ajax-core', 'tssg-toast-core']);
+    }
+
+    /**
+     * Export, auto-clean and the change-host assistant (MAIL.md, Part
+     * 15), wherever they are drawn: Settings > Mail, a mailbox's page,
+     * My Profile and a record's Conversation panel (EditAssets). Paid,
+     * and stripped from the free build with their handler.
+     */
+    public static function mailExport(): void
+    {
+        if (!class_exists(MailExportHandler::class)) {
+            return;
+        }
+
+        AssetConfig::style('tssg-mail-export', 'mail-export.css', ['tssg-components']);
+        AssetConfig::script('tssg-mail-export', 'mail-export.js', ['jquery', 'tssg-ajax-core']);
     }
 
     private static function mailCheckup(): void
@@ -375,6 +450,15 @@ final class SettingsAssets
             'tssg-mail-checkup', 'mail-checkup.js',
             ['jquery', 'tssg-ajax-core', 'tssg-copy-button']
         );
+
+        // The presses under a row, where the build carries them:
+        // paid, and stripped from the free build with their handler.
+        if (class_exists(MailCheckupFixHandler::class)) {
+            AssetConfig::script(
+                'tssg-mail-checkup-fixes', 'mail-checkup-fixes.js',
+                ['jquery', 'tssg-ajax-core', 'tssg-mail-checkup']
+            );
+        }
     }
 
     /**

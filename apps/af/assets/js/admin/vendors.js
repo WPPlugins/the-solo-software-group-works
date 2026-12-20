@@ -9,7 +9,9 @@
  *   the Vendors list: the Live / Archived toggle, a GET form of radios
  *     submitted on change
  *   the vendor page: Archive through its modal, which shows a refusal
- *     in place, and Restore through the confirm modal; the Tax ID
+ *     in place, and Restore through the confirm modal; Send Email,
+ *     which opens core's email modal to the address in the Email
+ *     field as it stands; the Tax ID
  *     field's Save, Replace and Clear, which post the number on their
  *     own action and never through the autosave; the Also known as
  *     rows, added and removed in place; and a draft with details and
@@ -22,7 +24,7 @@
  *
  * Requires: jQuery; on the vendor page and the picker's hosts
  * TSSGAjax, TSSGDom, TSSGFormModal, TSSGToast, TSSGValidation,
- * TSSGSearchable
+ * TSSGSearchable; TSSGMail where the person may send
  */
 
 (function ($, window) {
@@ -152,6 +154,22 @@
         if (detail.key === 'vendor-payee') {
             $select.trigger('tssg:vendor-keep-as-typed', [{ text: typed, select: $select[0] }]);
         }
+    });
+
+    // -- The vendor page: Send Email
+
+    // The email modal is core's (TSSGMail.compose(), mail-compose.js),
+    // drawn on every page for a person who may send. To starts with
+    // the address in the Email field as it stands now, saved or a
+    // moment from saving, under the vendor's name.
+    $(document).on('click', '.tssg-vendor-email-btn', function () {
+        if (!window.TSSGMail || typeof window.TSSGMail.compose !== 'function') return;
+
+        var $btn    = $(this);
+        var address = String($('#email').val() || $btn.attr('data-vendor-email') || '').trim();
+        var name    = String($('#name').val() || $btn.attr('data-vendor-name') || '').trim();
+
+        window.TSSGMail.compose({ to: address !== '' ? [{ address: address, name: name }] : [] });
     });
 
     // -- The vendor page: Archive and Restore

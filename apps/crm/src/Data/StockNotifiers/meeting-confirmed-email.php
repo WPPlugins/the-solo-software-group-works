@@ -8,7 +8,8 @@ use TSSG\Works\Utils\NotifierHtml;
 
 /**
  * Sent to the client when the admin accepts the alternative time
- * the client proposed.
+ * the client proposed, and when a meeting is kept as one the client
+ * already agreed to (MeetingService::sendConfirmation()).
  */
 return [
     'subject'   => 'Confirmed: {meeting_title}',

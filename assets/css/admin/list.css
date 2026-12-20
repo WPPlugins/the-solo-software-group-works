@@ -237,60 +237,15 @@
     pointer-events: none;
 }
 
-/* -- Search */
+/* -- Search
+      The search box itself (x-tssg.paginated-search) is drawn in
+      components.css, as are a filter's label and select and the show
+      select, since Settings draws them with this sheet on a phone
+      alone. What stays here places them on a list page. */
 
 .tssg-search-container {
     margin-bottom: 16px;
     margin-right: 20px;
-}
-
-.search-box {
-    margin: 10px 0;
-    display: flex;
-    gap: 8px;
-}
-
-.search-input-wrapper {
-    position: relative;
-    flex: 1;
-}
-
-#paginated-search-input {
-    width: 100%;
-    padding: 8px 32px 8px 12px;
-    border: 1.5px solid var(--control-border);
-    border-radius: var(--radius);
-    font-size: 14px;
-    color: var(--text-primary);
-    background: var(--white);
-    transition: border-color var(--t-slow), box-shadow var(--t-slow);
-}
-
-#paginated-search-input:focus {
-    border-color: var(--navy-mid);
-    box-shadow: var(--shadow-focus);
-    outline: none;
-}
-
-.search-clear-icon {
-    position: absolute;
-    right: 8px;
-    top: 50%;
-    transform: translateY(-50%);
-    background: none;
-    border: none;
-    font-size: 24px;
-    font-weight: 300;
-    color: var(--text-faint);
-    cursor: pointer;
-    padding: 0 8px;
-    line-height: 1;
-    transition: color var(--t-slow);
-    z-index: 10;
-}
-
-.search-clear-icon:hover {
-    color: var(--error);
 }
 
 /* -- Filters - legacy component styles */
@@ -301,63 +256,6 @@
     gap: 16px;
     align-items: flex-end;
     margin-bottom: 16px;
-}
-
-.filter-dropdown {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-}
-
-.filter-label {
-    font-weight: 500;
-    font-size: 12px;
-    color: var(--text-secondary);
-    letter-spacing: 0.02em;
-}
-
-.filter-select {
-    padding: 8px 32px 8px 12px;
-    border: 1.5px solid var(--control-border);
-    border-radius: var(--radius);
-    background: var(--white);
-    font-size: 14px;
-    color: var(--text-primary);
-    min-width: 160px;
-    cursor: pointer;
-    appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%235E6F87' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 12px center;
-    background-size: 12px;
-    transition: border-color var(--t-slow), box-shadow var(--t-slow);
-}
-
-.filter-select:focus {
-    border-color: var(--navy-mid);
-    outline: none;
-    box-shadow: var(--shadow-focus);
-}
-
-/* -- The show select (x-tssg.show-select): a page's own choice of
-      what it shows, a year, drawn as a filter is and sized to what
-      it holds, on a phone too. */
-
-.tssg-show-select {
-    display: flex;
-    align-items: flex-end;
-    gap: 8px;
-    margin: 0;
-}
-
-.tssg-show-select .filter-dropdown {
-    width: auto;
-}
-
-.tssg-show-select .filter-select {
-    width: auto;
-    min-width: 120px;
-    font-variant-numeric: tabular-nums;
 }
 
 /* -- A held first column (x-tssg.report-table, LISTS.md). A table
@@ -932,7 +830,8 @@
         flex-direction: column;
     }
 
-    #paginated-search-input {
+    #paginated-search-input,
+    .search-input-wrapper .tssg-search-input {
         width: 100%;
     }
 

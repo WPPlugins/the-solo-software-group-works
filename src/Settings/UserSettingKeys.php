@@ -35,6 +35,17 @@ final class UserSettingKeys
     const LEGAL_ACK_AT      = 'legal_ack_at';
     const LEGAL_ACK_VERSION = 'legal_ack_version';
 
+    // The notice every user of a business mailbox accepts before
+    // they first open one (MAIL.md, Part 4): when, and which
+    // wording, so a changed wording asks again. Stored as the legal
+    // acknowledgement is, and written by MailPrefsHandler alone.
+    const MAIL_NOTICE_AT      = 'mail_notice_at';
+    const MAIL_NOTICE_VERSION = 'mail_notice_version';
+
+    // Where a person left the Mail page: the mailbox, the view and
+    // the tab, as one array. MailPrefsHandler is its only writer.
+    const MAIL_PREFS = 'mail_prefs';
+
     // SMS consent for a team member. Staff are subscribers under
     // TCPA, so consent is an affirmative record: the stamp is the
     // whole test and its absence means no texting. A saved work

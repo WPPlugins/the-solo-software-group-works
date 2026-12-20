@@ -76,7 +76,7 @@ class Campaign extends AbstractModel
         return [
             'title'          => 'text',
             'email_subject'  => 'text',
-            'body_html'      => 'html',
+            'body_html'      => 'email_body',
             'body_text'      => 'plaintext',
             'personal_note'  => 'plaintext',
             'recipient_count' => 'count',

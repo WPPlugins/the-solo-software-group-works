@@ -1284,6 +1284,22 @@ class InvoiceService
     }
 
     /**
+     * The sentence that refuses a person's Send while the address
+     * this invoice goes to is marked bounced, or null where it may
+     * go (core's MAIL.md, Part 8, Bounces). The page's Send and the
+     * assistant's ask before send() changes anything. An invoice
+     * that goes out by itself, a recurring bill or a deposit, is not
+     * asked: it is issued as it would be, and its email is logged as
+     * skipped.
+     */
+    public static function bounceRefusal(Invoice $invoice): ?string
+    {
+        return NotificationService::bounceRefusal(
+            self::resolveRecipient($invoice, self::resolveClient($invoice->client_id))
+        );
+    }
+
+    /**
      * Look up card detail string ("Visa ending in 4242") from
      * the most recent Stripe receipt on this invoice.
      */

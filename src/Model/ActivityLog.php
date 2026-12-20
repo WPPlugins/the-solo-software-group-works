@@ -435,13 +435,17 @@ class ActivityLog extends AbstractModel implements RowScoped
     }
 
     /**
+     * Core's own scoped log, Mail's, then each app's.
+     *
      * @return array<class-string, list<class-string>> scoped log class => its loggable classes, built once
      */
     private static function scopes(): array
     {
         static $scopes = null;
 
-        return $scopes ??= Apps::merged('activityScopes');
+        return $scopes ??= Apps::merged('activityScopes', [
+            MailActivityLog::class => [Mailbox::class],
+        ]);
     }
 
     protected static function repositoryClass(): string

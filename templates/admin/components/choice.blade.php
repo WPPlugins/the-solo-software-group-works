@@ -6,9 +6,12 @@
     draws the radio in the product's skin and the row's edge in navy
     while it is the one chosen.
 
+    A badge, where the page gives one, stands beside the label, in a
+    line of its own with it so the label's text stays the label's.
+
     Variables from Choice.php:
       $name, $value, $label, $note, $checked, $inputAttr, $inputId,
-      $disabled
+      $disabled, $badge
 --}}
 
 <label {{ $attributes->merge(['class' => 'tssg-choice']) }}>
@@ -21,7 +24,14 @@
            {{ $checked ? 'checked' : '' }}
            {{ $disabled ? 'disabled' : '' }}>
     <span class="tssg-choice__body">
-        <span class="tssg-choice__label" data-choice-label>{{ $label }}</span>
+        @if($badge !== null)
+            <span class="tssg-choice__head">
+                <span class="tssg-choice__label" data-choice-label>{{ $label }}</span>
+                <span class="tssg-badge tssg-choice__badge">{{ $badge }}</span>
+            </span>
+        @else
+            <span class="tssg-choice__label" data-choice-label>{{ $label }}</span>
+        @endif
         @if($note !== null)
             <span class="tssg-choice__note" data-choice-note>{{ $note }}</span>
         @endif

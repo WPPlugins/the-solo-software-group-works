@@ -107,18 +107,10 @@
         </div>
 
         {{-- Footer --}}
-        <div class="tssg-modal-footer">
-            <button type="button"
-                    class="tssg-modal-btn tssg-modal-btn-ghost"
-                    id="tssg-save-preset-cancel">
-                Cancel
-            </button>
-            <button type="button"
-                    class="tssg-modal-btn tssg-modal-btn-primary"
-                    id="tssg-save-preset-submit">
-                Save
-            </button>
-        </div>
+        <x-tssg.modal-footer>
+            <x-tssg.modal-button id="tssg-save-preset-cancel">Cancel</x-tssg.modal-button>
+            <x-tssg.modal-button tone="primary" id="tssg-save-preset-submit">Save</x-tssg.modal-button>
+        </x-tssg.modal-footer>
 
     </div>
 </div>

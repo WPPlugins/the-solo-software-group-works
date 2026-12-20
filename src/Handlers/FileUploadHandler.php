@@ -12,6 +12,8 @@ defined('ABSPATH') || exit;
 
 use TSSG\Works\Bootstrap\Access;
 use TSSG\Works\Crm\Model\ServiceLog;
+use TSSG\Works\Mail\Drafts;
+use TSSG\Works\Model\MailItem;
 use TSSG\Works\Utils\ImageProcessor;
 use TSSG\Works\Utils\UploadProtection;
 
@@ -39,9 +41,10 @@ final class FileUploadHandler extends AbstractAjaxHandler
     /**
      * Allowed mime types for model (gallery) attachments. Keep in sync
      * with the accept attribute on the file input in
-     * file-upload.blade.php.
+     * file-upload.blade.php. Utils\FileStore holds bytes kept on a
+     * record to the same list.
      */
-    private const ALLOWED_TYPES = [
+    public const ALLOWED_TYPES = [
         'image/jpeg',
         'image/png',
         'image/gif',
@@ -50,6 +53,16 @@ final class FileUploadHandler extends AbstractAjaxHandler
         'application/msword',
         'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     ];
+
+    /**
+     * What an email's own files may be besides ALLOWED_TYPES: plain
+     * text, which a person sends as readily as a PDF, and which the
+     * email modal refused until 3.1.1 (Grok's receipt of rc.1).
+     * Only a file put on an email (MailItem) takes it: it leaves with
+     * the email, and FileStreamController serves it as the text it is
+     * (nosniff), so its words are never read as a page.
+     */
+    public const MAIL_TYPES = ['text/plain'];
 
     /**
      * Allowed mime types for branding uploads (company logo, profile
@@ -128,6 +141,10 @@ final class FileUploadHandler extends AbstractAjaxHandler
         $hasModelContext = self::optionalString('model_class') !== '';
         $allowed = $hasModelContext ? self::ALLOWED_TYPES : self::BRANDING_TYPES;
 
+        if ($hasModelContext && is_a(trim(self::optionalString('model_class')), MailItem::class, true)) {
+            $allowed = array_merge($allowed, self::MAIL_TYPES);
+        }
+
         if (!in_array($mimeType, $allowed, true)) {
             throw new AjaxException('File type not allowed.');
         }
@@ -183,6 +200,12 @@ final class FileUploadHandler extends AbstractAjaxHandler
                 // receipt or a trip takes a file from the Servicer it
                 // belongs to, and from nobody else below the core tier.
                 $model = self::requireEditable($modelClass, $modelId);
+            }
+
+            // An email's files together are held to what one email
+            // may carry (MAIL.md, Part 10), before a byte is stored.
+            if ($model instanceof MailItem && Drafts::bytesOf($model) + (int) $file['size'] > Drafts::MOST_BYTES) {
+                throw new AjaxException('The files on this email would come to more than 25 MB. This one was not added.');
             }
         }
 

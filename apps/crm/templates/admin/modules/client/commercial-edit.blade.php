@@ -22,6 +22,7 @@
 @section('sidebar')
     @include('admin.modules.client.sections.sidebar.client-info')
     @include('admin.modules.client.sections.sidebar.client-actions')
+    <x-tssg.record-conversation :record="$model" />
     <x-tssg.related-records-panel :groups="$relatedGroups ?? []" />
     @include('admin.modules.client.sections.sidebar.client-activity')
 @endsection

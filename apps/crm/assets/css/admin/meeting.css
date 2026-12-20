@@ -199,6 +199,50 @@
 }
 
 /* ============================================================================
+   THE CLIENT ALREADY AGREED
+   The switch that turns the request into a confirmation, under a rule
+   that parts it from the fields it is not one of. It stands outside
+   .tssg-meeting-field, whose input rule would draw it as a text box.
+   ============================================================================ */
+
+.tssg-meeting-modal .tssg-meeting-agreed {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: var(--border-card);
+}
+
+.tssg-meeting-modal .tssg-meeting-agreed .tssg-switch-field {
+    margin: 0;
+}
+
+.tssg-meeting-modal .tssg-meeting-agreed .tssg-switch {
+    min-height: 36px;
+}
+
+.tssg-meeting-modal .tssg-meeting-agreed .tssg-switch__label {
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.tssg-meeting-modal .tssg-meeting-agreed .field-hint {
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+/* What the assistant read, where Mail's Book the meeting opened the box */
+.tssg-meeting-modal .tssg-meeting-note {
+    margin: 0 0 14px;
+    padding: 10px 12px;
+    border-left: 3px solid var(--gold);
+    border-radius: var(--radius);
+    background: var(--gold-pale);
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-primary);
+}
+
+/* ============================================================================
    FEEDBACK
    ============================================================================ */
 
@@ -269,6 +313,10 @@
     }
 
     .tssg-meeting-modal .tssg-meeting-active-open {
+        min-height: 44px;
+    }
+
+    .tssg-meeting-modal .tssg-meeting-agreed .tssg-switch {
         min-height: 44px;
     }
 }

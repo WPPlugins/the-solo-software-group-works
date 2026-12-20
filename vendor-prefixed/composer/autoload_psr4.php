@@ -7,6 +7,7 @@ $baseDir = dirname($vendorDir);
 
 return array(
     'TSSG\\Works\\Vendor\\voku\\' => array($vendorDir . '/voku/portable-ascii/src/voku'),
+    'TSSG\\Works\\Vendor\\Symfony\\Polyfill\\Time\\' => array($vendorDir . '/symfony/polyfill-time'),
     'TSSG\\Works\\Vendor\\Symfony\\Polyfill\\Php86\\' => array($vendorDir . '/symfony/polyfill-php86'),
     'TSSG\\Works\\Vendor\\Symfony\\Polyfill\\Php85\\' => array($vendorDir . '/symfony/polyfill-php85'),
     'TSSG\\Works\\Vendor\\Symfony\\Polyfill\\Php84\\' => array($vendorDir . '/symfony/polyfill-php84'),

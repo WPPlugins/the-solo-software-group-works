@@ -28,6 +28,7 @@
         @include('admin.modules.proposal.sections.sidebar.proposal-info')
     </div>
     @include('admin.modules.proposal.sections.sidebar.proposal-actions')
+    <x-tssg.record-conversation :record="$model" />
     @include('admin.modules.proposal.sections.sidebar.proposal-version-history')
     @include('admin.modules.proposal.sections.sidebar.proposal-activity')
 @endsection

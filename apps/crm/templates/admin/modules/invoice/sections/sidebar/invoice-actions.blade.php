@@ -103,6 +103,9 @@
         {{-- Save as Preset (stable; component embeds its own modal) --}}
         @includeIf('admin.partials.save-as-preset-slot')
 
+        {{-- Send Email: the email modal with the invoice named (MAIL.md, Part 11) --}}
+        <x-tssg.record-send-email :record="$model" />
+
         {{-- Send Notifier (stable; init-based dropdown) --}}
         @if($model->id && $model->client_id && !empty($notifiers))
             <div class="tssg-send-wrap" id="tssg-invoice-notifier-wrap"

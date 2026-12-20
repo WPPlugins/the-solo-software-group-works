@@ -52,6 +52,11 @@
  *   TSSGSearchable.addOption(). Both survive the search filter, since a term
  *   that matches nothing is exactly when creating is the answer.
  *
+ *   A row marked typed creates from the words in the box: it is offered
+ *   only while a term is typed (one its pattern accepts, where it carries
+ *   one), %s in its label reads as the term, and the event carries the
+ *   term beside the key, so the page makes the record from it.
+ *
  * Order:
  *   An open list with nothing typed leads with the create rows and Clear,
  *   so each is in reach before any scrolling. Once a term is typed the
@@ -66,7 +71,21 @@
  *   blank header and the chosen one, so a saved value survives a new search,
  *   and the list shows the answer whole, since the server already filtered:
  *   a chosen option the answer does not hold stays in the select and out of
- *   the list. A reply that arrives after a newer request is discarded.
+ *   the list. A reply to a term the box no longer holds is discarded: one
+ *   that arrives after more was typed, or after refresh().
+ *
+ *   A quiet remote list (data-remote-quiet) offers nothing until there is
+ *   something to offer: focus and the chevron open no list and no hint,
+ *   the list opens once the term is long enough to ask about, and a term
+ *   cut back below that closes it and forgets the answer, so a field
+ *   that is only clicked into stays out of the way (x-tssg.recipients,
+ *   the email modal's To, Cc and Bcc).
+ *
+ *   Each answered option is kept whole on its <option> (data 'remote'), so
+ *   a page reads more of a pick than its label. An action that answers in
+ *   a shape of its own is mapped by the page: tssg:searchable-answer fires
+ *   on the select with {data, options} before the list is drawn, and a
+ *   listener sets options to the [{value, label}] the answer means.
  *
  * Set from outside:
  *   A script that sets the select's value or disables it (a modal's form
@@ -98,7 +117,7 @@
      * label and either a url or an event.
      *
      * @param  {*} raw
-     * @returns {Array<{label: string, url?: string, event?: string}>}
+     * @returns {Array<{label: string, url?: string, event?: string, typed?: boolean, pattern?: string}>}
      */
     function normalizeAddNew(raw) {
         var list = raw;
@@ -146,6 +165,7 @@
         // A remote list asks the server for the term and shows its answer
         // whole; the status row says what the list is waiting for.
         var remoteAction = $select.data('remote-action') || '';
+        var remoteQuiet  = remoteAction !== '' && $select.data('remote-quiet') === true;
         var remoteMin    = parseInt($select.data('remote-min'), 10) || 2;
         var remoteHint   = $select.data('empty-text') || ('Type ' + remoteMin + ' or more letters to search');
         var remoteSeq    = 0;
@@ -241,9 +261,41 @@
                 : parts.length > 0;
         }
 
+        /**
+         * True when a typed create row has a term to create from: any
+         * words where the row asks no shape of them, otherwise words
+         * its pattern accepts. A pattern that does not compile accepts
+         * nothing, so a mistake in one offers no row rather than a
+         * row for everything.
+         *
+         * @param  {{pattern?: string}} item
+         * @param  {string}             term
+         * @returns {boolean}
+         */
+        function typedFits(item, term) {
+            if (term === '') return false;
+            if (!item.pattern) return true;
+
+            try {
+                return new RegExp(item.pattern).test(term);
+            } catch (e) {
+                return false;
+            }
+        }
+
         function appendAddNew() {
+            var term = String($input.val() || '').trim();
+
             addNew.forEach(function (item) {
-                var $row = $('<li role="option" tabindex="-1" class="searchable-add-new"></li>').text(item.label);
+                var label = item.label;
+
+                if (item.typed) {
+                    if (!typedFits(item, term)) return;
+
+                    label = label.replace('%s', function () { return term; });
+                }
+
+                var $row = $('<li role="option" tabindex="-1" class="searchable-add-new"></li>').text(label);
 
                 if (item.url) {
                     $row.attr('data-url', item.url);
@@ -374,11 +426,14 @@
          * Hand an in-place create to the page. The row closes the list
          * and announces its key on the select; whoever opens the modal
          * answers with TSSGSearchable.addOption() once the record exists.
+         * The words in the box go with it, for a typed row's page.
          */
         function fireAddNew(key) {
+            var term = String($input.val() || '').trim();
+
             closeList();
             $input.val(lastConfirmedText);
-            $select.trigger('tssg:searchable-add-new', [{ key: key, select: $select[0] }]);
+            $select.trigger('tssg:searchable-add-new', [{ key: key, select: $select[0], term: term }]);
         }
 
         // A modal's body scrolls, so a list that opens past its edge
@@ -434,6 +489,17 @@
             term = String(term || '').trim();
             window.clearTimeout(remoteTimer);
 
+            // Whatever was asked before answers a term the box no
+            // longer holds, sent or not.
+            var seq = ++remoteSeq;
+
+            if (term.length < remoteMin && remoteQuiet) {
+                remoteStatus = '';
+                replaceOptions([]);
+                closeList();
+                return;
+            }
+
             if (term.length < remoteMin) {
                 remoteStatus = remoteHint;
                 openList('');
@@ -444,12 +510,16 @@
             openList('');
 
             remoteTimer = window.setTimeout(function () {
-                var seq = ++remoteSeq;
-
                 window.TSSGAjax.post(remoteAction, { term: term }, { silentFail: true })
                     .done(function (d) {
                         if (seq !== remoteSeq) return;
-                        var options = (d && d.options) || [];
+
+                        // An action with a shape of its own is mapped
+                        // by the page before the list is drawn.
+                        var answer = { data: d, options: (d && d.options) || [] };
+                        $select.trigger('tssg:searchable-answer', [answer]);
+
+                        var options = Array.isArray(answer.options) ? answer.options : [];
                         replaceOptions(options);
                         remoteStatus = options.length ? '' : 'No results';
                         openList('');
@@ -478,7 +548,7 @@
                 remoteAnswer[val] = true;
 
                 if (val === current) return;
-                $select.append($('<option></option>').attr('value', val).text(option.label));
+                $select.append($('<option></option>').attr('value', val).text(option.label).data('remote', option));
             });
         }
 
@@ -502,11 +572,13 @@
         }
 
         // On focus: clear the input so the user can type immediately.
-        // Open with the full list so they can also scroll without typing.
+        // Open with the full list so they can also scroll without typing,
+        // unless the list is quiet and waits for a term.
         $input.on('focus', function () {
             if (returning) return;
 
             $input.val('');
+            if (remoteQuiet) return;
             if (remoteAction) remoteStatus = remoteHint;
             openList('');
         });
@@ -523,10 +595,15 @@
         // On blur: if no new selection was made, restore the last
         // confirmed text. Focus that only moved into the list (the
         // arrow keys) leaves it open; it closes once focus is out of
-        // the combobox, from the input or from a row.
+        // the combobox, from the input or from a row, and a search
+        // still under way is dropped with it, or its answer would
+        // open the list again over whatever has the focus now.
         function settleBlur() {
             setTimeout(function () {
                 if ($wrap.has(document.activeElement).length) return;
+
+                window.clearTimeout(remoteTimer);
+                remoteSeq++;
 
                 $input.val(lastConfirmedText);
                 closeList();
@@ -541,6 +618,8 @@
             e.preventDefault(); // prevent input blur
             if ($list.is(':visible')) {
                 closeList();
+            } else if (remoteQuiet) {
+                $input.trigger('focus');
             } else {
                 $input.val('');
                 if (remoteAction) remoteStatus = remoteHint;
@@ -558,6 +637,8 @@
             // agree on it; a list with none starts at its first row.
             if (e.key === 'ArrowDown') {
                 e.preventDefault();
+
+                if (remoteQuiet && !$list.is(':visible')) return;
 
                 $input.removeAttr('aria-activedescendant');
                 ($active.length ? $active : $items.first()).addClass('is-active').trigger('focus');
@@ -669,6 +750,10 @@
             var $now  = $select.find('option:selected');
             var label = $now.val() ? $now.text().trim() : '';
             var off   = $select.prop('disabled');
+
+            // A search under way answers a term the box no longer holds.
+            window.clearTimeout(remoteTimer);
+            remoteSeq++;
 
             $input.val(label).prop('disabled', off).toggleClass('is-disabled', off);
             $chevron.prop('disabled', off);

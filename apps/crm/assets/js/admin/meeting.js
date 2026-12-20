@@ -22,22 +22,55 @@
  * A ?meeting_respond=N deep link (from the rescheduled admin email)
  * opens respond mode directly.
  *
- * TSSGMeeting.open({clientId, jobId, title, location, date, onSent})
- * opens schedule mode from script. date (Y-m-d) prefills the Date
- * field. With no clientId (the calendar's New meeting) a client
- * picker leads the form, filled once per page from the clients
- * route. A picked client who already has an open meeting is offered
- * that meeting instead of a second request, since send does not
- * refuse one and the client's pages show only the newest: Send is
- * disabled, and Review it opens respond mode in place on a client's
- * counter, or closes the modal for the cancel confirm on a pending or
- * accepted one. onSent(data) replaces the reload after a change: the
- * modal closes and the caller refreshes in place.
+ * The form ends in one switch, The client already agreed. With it
+ * on, Send reads Confirm Meeting and the same request carries
+ * agreed: the meeting is saved as accepted, the client is sent the
+ * confirmation with its calendar link in place of a request, and
+ * the calendar file is handed over as it is after Accept.
+ *
+ * TSSGMeeting.open({clientId, jobId, title, location, date, time,
+ * duration, details, agreed, note, onSent}) opens schedule mode from
+ * script. Every key is optional. date (Y-m-d) and time (H:i) prefill
+ * the Date and Time fields, duration is the length in minutes (one
+ * that is not on the list is added for that open), details fills
+ * Details, agreed opens with the switch on, and note is a line over
+ * the form to check the time against (the assistant's reading, from
+ * Mail's Book the meeting). With no clientId (the calendar's New
+ * meeting) a client picker leads the form, filled once per page from
+ * the clients route. A picked client who already has an open meeting
+ * is offered that meeting instead of a second request, since send
+ * does not refuse one and the client's pages show only the newest:
+ * Send is disabled, and Review it opens respond mode in place on a
+ * client's counter, or closes the modal for the cancel confirm on a
+ * pending or accepted one. onSent(data) replaces the reload after a
+ * change: the modal closes and the caller refreshes in place.
+ *
+ * TSSGMeeting.openRespond(m, when, note) opens respond mode on a
+ * fetched meeting; with when ({date, time}) it goes straight to Send
+ * a New Time with that time, the way a time a client wrote in an
+ * email is answered (MAIL.md, Part 26), with note over it as open()
+ * draws it.
+ *
+ * From Mail: the CRM's Schedule a meeting answers with the event
+ * tssg:meeting:open, which core's Mail page triggers on document with
+ * {client_id, job_id, title, start, date, time, meeting_id, note},
+ * note where the assistant read the time (core's MAIL.md, decision
+ * 164). It opens
+ * schedule mode for the client, or, where the conversation is about
+ * one of their meetings (meeting_id), that meeting's Respond with the
+ * time. The press on the client card beside a conversation
+ * ([data-meeting-respond]) opens the same on the meeting as it
+ * stands: Respond, the client's own new time to accept, where they
+ * proposed one, and Change time, Send a New Time on the meeting's own
+ * time, where it waits on the client or is confirmed (core's MAIL.md,
+ * decision 169).
  *
  * Both modals join the overlay stack (history: true), so Back and
  * Escape close them. A reload, or the next modal, waits for close()
  * to pop the entry, so none is left behind and none is taken by the
- * step back of the one before.
+ * step back of the one before. The meeting box closes as the Mail
+ * page's sheets do: its X, a press outside it at a desk and a swipe
+ * down on a phone (core's MAIL.md, decision 157).
  *
  * Requires: jQuery, TSSGAjax, TSSGModal, TSSGFormModal
  * Optional: TSSGSearchable (the client picker), TSSGToast
@@ -69,6 +102,18 @@ jQuery(function ($) {
     var $duration    = $('#tssg-meeting-duration');
     var $location    = $('#tssg-meeting-location');
     var $description = $('#tssg-meeting-description');
+    var $agreed      = $('#tssg-meeting-agreed');
+    var $note        = $('#tssg-meeting-note');
+
+    // True while the form is a counter on an existing meeting, which
+    // names its button Send New Time.
+    var countering = false;
+
+    // How long what was done stays up before the page reloads: a
+    // beat for two words, longer for the sentence that says what a
+    // confirmation went by.
+    var SETTLED_BEAT_MS   = 1200;
+    var CONFIRMED_BEAT_MS = 2600;
 
     var $modalTitle   = $('#tssg-meeting-modal-title');
     var $review       = $('#tssg-meeting-review');
@@ -116,6 +161,7 @@ jQuery(function ($) {
         modal:       $modal,
         backdrop:    $('#tssg-meeting-backdrop'),
         closeBtn:    $('#tssg-meeting-close'),
+        swipe:       $modal.find('.tssg-meeting-card'),
         submitBtn:   $sendBtn,
         feedback:    $feedback,
         resetForm:   resetForm,
@@ -160,11 +206,17 @@ jQuery(function ($) {
             opts = opts || {};
             modal.open();
             setScheduleMode();
+            sayNote(opts.note);
             $clientId.val(opts.clientId || '');
             $jobId.val(opts.jobId || '');
             $title.val(opts.title || '');
             $location.val(opts.location || '');
             $date.val(opts.date || '');
+            $time.val(opts.time || '');
+            setLength(opts.duration);
+            $description.val(opts.details || '');
+            $agreed.prop('checked', !!opts.agreed);
+            drawSend();
             onSent = typeof opts.onSent === 'function' ? opts.onSent : null;
 
             if (opts.clientId) {
@@ -179,8 +231,17 @@ jQuery(function ($) {
          * client's time with Accept / Reschedule. Fields are seeded so
          * Reschedule starts from the client's suggestion.
          */
-        openRespond: function (m) {
+        openRespond: function (m, when, note) {
             openRespondWith(m, null);
+            sayNote(note);
+
+            if (when && when.date) {
+                respondMeeting = $.extend({}, m, {
+                    client_proposed_date: when.date,
+                    client_proposed_time: when.time || '',
+                });
+                enterRescheduleSubmode();
+            }
         },
 
         close: modal.close,
@@ -189,7 +250,14 @@ jQuery(function ($) {
     function openRespondWith(m, done) {
         modal.open();
         onSent = done;
+        sayNote('');
         showRespond(m || {});
+    }
+
+    // The line over the form, the assistant's reading of the time
+    // where Book the meeting opened the box; empty on every other open.
+    function sayNote(text) {
+        $note.text(text || '').toggle(!!text);
     }
 
     // Respond mode on a meeting, in a modal that is already open.
@@ -248,6 +316,60 @@ jQuery(function ($) {
         }
     });
 
+    // -- From a conversation (Schedule a meeting, the client card)
+
+    $(document).on('tssg:meeting:open', function (e, data) {
+        var d = data || {};
+
+        if (Number(d.meeting_id)) {
+            respondTo(d.meeting_id, d.date ? { date: d.date, time: d.time || '' } : null, d.note || '');
+            return;
+        }
+
+        window.TSSGMeeting.open({
+            clientId: d.client_id || '',
+            jobId:    d.job_id || '',
+            title:    d.title || '',
+            date:     d.date || '',
+            time:     d.time || '',
+            duration: d.duration || '',
+            note:     d.note || '',
+        });
+    });
+
+    $(document).on('click', '[data-meeting-respond]', function () {
+        respondTo($(this).attr('data-meeting-respond'), null);
+    });
+
+    // Respond on a meeting still open: the client's own new time to
+    // accept where they proposed one, else a new time to send, the
+    // one given or the meeting's own to start from.
+    function respondTo(meetingId, when, note) {
+        if (!Number(meetingId)) return;
+
+        TSSGAjax.post('tssg_meeting_send', {
+            action_type: 'fetch',
+            meeting_id:  meetingId,
+        }, { silentFail: true })
+            .done(function (m) {
+                if (!m || !m.meeting_id) return;
+
+                if (['pending', 'rescheduled', 'accepted'].indexOf(m.status) === -1) {
+                    TSSGModal.alert({
+                        title:   'Meeting Resolved',
+                        message: 'This meeting has already been resolved.',
+                    });
+                    return;
+                }
+
+                if (!when && m.status !== 'rescheduled') {
+                    when = { date: m.proposed_date || '', time: m.proposed_time || '' };
+                }
+
+                window.TSSGMeeting.openRespond(m, when, note || '');
+            });
+    }
+
     // -- Respond deep link (?meeting_respond=N)
 
     openFromUrlParam();
@@ -303,20 +425,7 @@ jQuery(function ($) {
         }, { silentFail: true })
             .done(function (res) {
                 $(document).trigger('tssg:activity-refresh');
-
-                // Hand the admin the calendar file right where they
-                // confirmed. The endpoint sends the .ics as an
-                // attachment, so this downloads without navigating.
-                var icsUrl = res && res.ics_url;
-                if (icsUrl) {
-                    var a = document.createElement('a');
-                    a.href = icsUrl;
-                    a.rel  = 'noopener';
-                    document.body.appendChild(a);
-                    a.click();
-                    document.body.removeChild(a);
-                }
-
+                handCalendarFile(res);
                 settled(res, 'Meeting confirmed!');
             })
             .fail(function (res) {
@@ -326,11 +435,64 @@ jQuery(function ($) {
             });
     });
 
+    // Hand the admin the calendar file right where they confirmed.
+    // The endpoint sends the .ics as an attachment, so this downloads
+    // without navigating.
+    function handCalendarFile(res) {
+        var icsUrl = res && res.ics_url;
+        if (!icsUrl) return;
+
+        var a = document.createElement('a');
+        a.href = icsUrl;
+        a.rel  = 'noopener';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+    }
+
     // -- Reschedule: reveal editable form, switch to counter send
 
     $rescheduleBtn.on('click', function () {
         enterRescheduleSubmode();
     });
+
+    // -- The client already agreed
+
+    $agreed.on('change', drawSend);
+
+    // What Send is called: a confirmation while the switch is on,
+    // else a request, or a new time on a counter.
+    function drawSend() {
+        var label = countering ? 'Send New Time' : 'Send Request';
+        $sendBtn.text($agreed.prop('checked') ? 'Confirm Meeting' : label);
+    }
+
+    // The length, in minutes. One that is not on the list (a time
+    // found in an email need not be a round one) is added for this
+    // open, and taken off again by the next.
+    function setLength(minutes) {
+        minutes = parseInt(minutes, 10) || 0;
+        $duration.find('option[data-added]').remove();
+
+        if (minutes > 0 && !$duration.find('option[value="' + minutes + '"]').length) {
+            $duration.append(
+                $('<option></option>').val(String(minutes)).attr('data-added', '1').text(lengthLabel(minutes))
+            );
+        }
+
+        $duration.val(minutes > 0 ? String(minutes) : '');
+    }
+
+    function lengthLabel(minutes) {
+        var hours = Math.floor(minutes / 60);
+        var rest  = minutes % 60;
+        var parts = [];
+
+        if (hours) parts.push(hours + (hours === 1 ? ' hour' : ' hours'));
+        if (rest)  parts.push(rest + ' minutes');
+
+        return parts.join(' ');
+    }
 
     // -- Client picker and the open-meeting offer
 
@@ -472,7 +634,8 @@ jQuery(function ($) {
         $review.hide();
         $form.show();
         $footer.show();
-        $sendBtn.text('Send Request');
+        countering = false;
+        drawSend();
     }
 
     function setRespondMode(proposalLabel) {
@@ -494,7 +657,7 @@ jQuery(function ($) {
         $title.val(m.title || '');
         $date.val(m.client_proposed_date || m.proposed_date || '');
         $time.val(m.client_proposed_time || m.proposed_time || '');
-        $duration.val(m.duration_minutes || '');
+        setLength(m.duration_minutes);
         $location.val(m.location || '');
         $description.val(m.description || '');
 
@@ -502,7 +665,8 @@ jQuery(function ($) {
         $review.hide();
         $form.show();
         $footer.show();
-        $sendBtn.text('Send New Time');
+        countering = true;
+        drawSend();
     }
 
     function setReviewBusy(busy) {
@@ -517,20 +681,23 @@ jQuery(function ($) {
         $title.val('');
         $date.val('');
         $time.val('');
-        $duration.val('');
+        setLength(0);
         $location.val('');
         $description.val('');
+        $agreed.prop('checked', false);
         // Default visible state is the schedule form; respond mode
         // overrides after open. This prevents the review card from
         // bleeding in on a fresh schedule open.
         $review.hide();
         $form.show();
         $footer.show();
-        $sendBtn.text('Send Request');
+        countering = false;
+        drawSend();
         resetPicker();
     }
 
-    // -- Submit (schedule create, or counter on reschedule)
+    // -- Submit (schedule create, or counter on reschedule; a
+    // confirmation in place of either while the switch is on)
 
     function submit(api) {
         var clientId = $clientId.val();
@@ -543,7 +710,9 @@ jQuery(function ($) {
             return;
         }
 
-        api.busy('Sending...');
+        var agreed = $agreed.prop('checked');
+
+        api.busy(agreed ? 'Confirming...' : 'Sending...');
 
         TSSGAjax.post('tssg_meeting_send', {
             action_type:      'send',
@@ -556,17 +725,31 @@ jQuery(function ($) {
             duration_minutes: $duration.val(),
             location:         $location.val(),
             description:      $description.val(),
+            agreed:           agreed ? 1 : 0,
         }, { silentFail: true })
             .done(function (res) {
                 $(document).trigger('tssg:activity-refresh');
+
+                // The server says what the confirmation went by, or
+                // that none went out: a sentence, so it stays up
+                // longer than the two words of a request.
+                if (res && res.status === 'accepted') {
+                    handCalendarFile(res);
+                    settled(res, res.message || 'Meeting confirmed.', CONFIRMED_BEAT_MS);
+                    return;
+                }
+
                 settled(res, 'Meeting request sent!');
             })
             .fail(function (res, textStatus) {
                 var msg = textStatus === 'error'
-                    ? TSSGAjax.message(res, 'Send failed.')
+                    ? TSSGAjax.message(res, agreed ? 'Could not confirm the meeting.' : 'Send failed.')
                     : 'Network error. Try again.';
                 api.feedback(msg, 'error');
+                // busy(false) puts back the label the button was drawn
+                // with, so the one for this mode is drawn again.
                 api.busy(false);
+                drawSend();
             });
     }
 
@@ -685,11 +868,18 @@ jQuery(function ($) {
 
     // -- Shared feedback helpers (manual: our CSS uses is-success/is-error)
 
+    // The message sits under the form, which on a phone is taller
+    // than the modal's body, so it is brought into view: what was
+    // sent, or why not, is not left below the fold.
     function showFeedback($wrap, $msg, text, type) {
         $msg.text(text)
             .removeClass('is-success is-error')
             .addClass(type === 'success' ? 'is-success' : 'is-error');
         $wrap.show();
+
+        if ($wrap[0] && $wrap[0].scrollIntoView) {
+            $wrap[0].scrollIntoView({ block: 'nearest' });
+        }
     }
 
     function hideFeedback($wrap, $msg) {
@@ -699,9 +889,10 @@ jQuery(function ($) {
 
     // A send or accept has landed. Opened with onSent (the calendar),
     // the modal closes and the caller refreshes in place. Otherwise
-    // the confirmation shows for a beat, then the modal closes and the
-    // page reloads once its history entry is popped.
-    function settled(res, text) {
+    // the confirmation shows for a beat (SETTLED_BEAT_MS unless one
+    // is handed in), then the modal closes and the page reloads once
+    // its history entry is popped.
+    function settled(res, text, beat) {
         var done = onSent;
 
         if (done) {
@@ -711,7 +902,7 @@ jQuery(function ($) {
         }
 
         showFeedback($feedback, $feedbackMsg, text, 'success');
-        setTimeout(function () { closeThen(reloadPage); }, 1200);
+        setTimeout(function () { closeThen(reloadPage); }, beat || SETTLED_BEAT_MS);
     }
 
     function toast(text) {

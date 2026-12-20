@@ -62,19 +62,10 @@
 
         </div>
 
-        <div class="tssg-modal-footer">
-            <button type="button"
-                    class="tssg-modal-btn tssg-modal-btn-ghost"
-                    id="tssg-apply-deposit-cancel">
-                Cancel
-            </button>
-            <button type="button"
-                    class="tssg-modal-btn tssg-modal-btn-primary"
-                    id="tssg-apply-deposit-submit"
-                    disabled>
-                Apply Deposit
-            </button>
-        </div>
+        <x-tssg.modal-footer>
+            <x-tssg.modal-button id="tssg-apply-deposit-cancel">Cancel</x-tssg.modal-button>
+            <x-tssg.modal-button tone="primary" id="tssg-apply-deposit-submit" disabled>Apply Deposit</x-tssg.modal-button>
+        </x-tssg.modal-footer>
 
     </div>
 </div>

@@ -13,10 +13,12 @@ use TSSG\Works\Contracts\Items;
 use TSSG\Works\Contracts\Party;
 use TSSG\Works\Contracts\Recipient;
 use TSSG\Works\Controllers\Admin\DashboardController;
+use TSSG\Works\Controllers\Admin\MailController;
 use TSSG\Works\Crm\Database\CampaignSeeder;
 use TSSG\Works\Crm\Database\PromoCodeSeeder;
 use TSSG\Works\Crm\Database\SurveySeeder;
 use TSSG\Works\Crm\Database\Tables as T;
+use TSSG\Works\Events\Mail\MailBounced;
 use TSSG\Works\ImportExport\Move\Move;
 use TSSG\Works\Settings\SettingKeys;
 use TSSG\Works\Settings\Settings as CoreSettings;
@@ -38,7 +40,7 @@ final class CrmApp extends AbstractApp
     public const LABEL        = 'CRM';
     public const ICON         = 'client';
     public const PITCH        = 'Clients, proposals, jobs and invoices, with the messages between them.';
-    public const VERSION      = '3.0.3';
+    public const VERSION      = '3.1.1';
     public const TABLE_MODULE = 'crm';
     public const REQUIRES     = [];
     public const GRANT        = 'tssg_works_app_crm';
@@ -63,6 +65,8 @@ final class CrmApp extends AbstractApp
             Bootstrap\Enqueue\EditAssets::creditNoteView();
         } elseif ($page === Move::PAGE) {
             Bootstrap\Enqueue\EditAssets::move();
+        } elseif (class_exists(MailController::class) && $page === MailController::SLUG) {
+            Bootstrap\Enqueue\EditAssets::mail();
         } else {
             Bootstrap\Enqueue\EditAssets::load($page);
         }
@@ -226,7 +230,7 @@ final class CrmApp extends AbstractApp
 
     public static function aiIdentity(): string
     {
-        return 'You are working in ' . self::displayName() . ', the client app: clients, proposals, jobs, invoices, meetings, campaigns, surveys and testimonials, and the messages between them.';
+        return 'You are working in ' . self::displayName() . ', the client app: clients, proposals, jobs, invoices, meetings, campaigns, surveys and testimonials, and the messages between them. An email to a client, or to a person at one, goes through create_email_draft and send_email, with find_recipient for the address, and the same email to many clients, each their own copy, is a campaign (create_campaign_draft, send_campaign), which leaves out whoever opted out.';
     }
 
     // -- Reports
@@ -310,6 +314,58 @@ final class CrmApp extends AbstractApp
         return [Privacy\CrmPersonalData::class];
     }
 
+    /**
+     * Whose an email address is among the clients, their contacts
+     * and client drafts (core's Mail\Parties).
+     */
+    public static function mailParties(): array
+    {
+        return [Mail\ClientParties::class];
+    }
+
+    /**
+     * The CRM's records an email can be about, each with its client,
+     * and a meeting also with its job (Mail\MailRecords). A client is
+     * one too, so Send Email on a client's page names the client. A
+     * proposal and a job name their search for Link to... (core's
+     * fileFind()), since their families' repositories are abstract.
+     */
+    public static function mailRecords(): array
+    {
+        $client = Mail\MailRecords::class . '::clientOf';
+
+        // logged: the notifiers whose sends the record's own Activity
+        // lists, which its Conversation panel leaves out (decision 212)
+        return [
+            'client'   => ['label' => 'Client', 'model' => Model\AbstractClient::class, 'client' => $client, 'logged' => ['sms-service-optin', 'sms-marketing-optin', 'email-marketing-optin']],
+            'proposal' => ['label' => 'Proposal', 'model' => Model\AbstractProposal::class, 'client' => $client, 'search' => Mail\MailRecords::class . '::proposalsFound', 'logged' => ['proposal-sent']],
+            'invoice'  => ['label' => 'Invoice', 'model' => Model\Invoice::class, 'client' => $client, 'logged' => ['invoice-sent']],
+            'job'      => ['label' => 'Job', 'model' => Model\AbstractJob::class, 'client' => $client, 'search' => Mail\MailRecords::class . '::jobsFound', 'logged' => ['task-completed', 'service-log-complete']],
+            'meeting'  => ['label' => 'Meeting', 'model' => Model\Meeting::class, 'client' => $client, 'also' => Mail\MailRecords::class . '::alsoOf'],
+        ];
+    }
+
+    /**
+     * What a person can do with a conversation for the CRM (MAIL.md,
+     * Part 11). Paid, as conversations are: the free build strips
+     * the classes and core's reader passes over a missing one.
+     */
+    public static function mailActions(): array
+    {
+        return [
+            Mail\Actions\SaveAsLead::class,
+            Mail\Actions\ScheduleMeeting::class,
+            Mail\Actions\PhotosToRecord::class,
+            Mail\Actions\AddToJob::class,
+        ];
+    }
+
+    /** The client card at the head of a conversation with a client (Components\ClientMailCard, decision 102). */
+    public static function mailPanels(): array
+    {
+        return ['client' => ['admin.modules.client.partials.client-mail-panel']];
+    }
+
     // -- Messaging
 
     /** The CRM's merge tag groups, contexts and values (CrmMergeTags). */
@@ -338,10 +394,35 @@ final class CrmApp extends AbstractApp
         return Data\CrmMergeTags::sample($channel);
     }
 
+    public static function sentTags(): array
+    {
+        return Data\CrmMergeTags::SENT_TAGS;
+    }
+
     /** The CRM's stock notifiers, bodies under src/Data/StockNotifiers/ (CrmStockNotifiers). */
     public static function stockNotifiers(): array
     {
         return Data\CrmStockNotifiers::all();
+    }
+
+    /**
+     * The CRM's kinds of send: Send on a campaign, the testimonials
+     * list's Send Testimonial Requests and Send on a survey, each
+     * opening core's one way to send on its own page (MAIL.md, Part 25).
+     */
+    public static function sends(): array
+    {
+        return [
+            Sending\CampaignSend::class,
+            Sending\TestimonialRequestSend::class,
+            Sending\SurveyRequestSend::class,
+        ];
+    }
+
+    /** The clients a picked list is drawn from (decision 111). */
+    public static function sendAudiences(): array
+    {
+        return [Sending\ClientsAudience::class];
     }
 
     // -- Dashboard
@@ -728,7 +809,6 @@ final class CrmApp extends AbstractApp
             Handlers\ItemHandler::class                 => Access::CAP_CORE,
 
             // Features: marketing and feedback
-            Handlers\BulkSendHandler::class             => Access::CAP_FEATURES,
             Handlers\QuickCreatePromoHandler::class     => Access::CAP_FEATURES,
             Handlers\TestimonialActionHandler::class    => Access::CAP_FEATURES,
             Handlers\SurveyActionHandler::class         => Access::CAP_FEATURES,
@@ -815,7 +895,7 @@ final class CrmApp extends AbstractApp
             ],
             Access::FEATURE_BULK_SEND => [
                 'tier'  => Access::TIER_PREMIUM,
-                'class' => Handlers\BulkSendHandler::class,
+                'class' => Sending\ClientsAudience::class,
                 'title' => 'Bulk Send',
                 'line'  => 'Pick an audience and send to everyone at once.',
             ],
@@ -933,8 +1013,6 @@ final class CrmApp extends AbstractApp
             // Promo code handlers
             Handlers\QuickCreatePromoHandler::class,
             Handlers\PromoCodeApplyHandler::class,
-            // Campaign / bulk send
-            Handlers\BulkSendHandler::class,
             // Public, token authenticated. The consent box on a
             // proposal, invoice, verification result, or subscription
             // page posts here; the page's own public_token stands in
@@ -1056,9 +1134,6 @@ final class CrmApp extends AbstractApp
             'tssg_apply_promo_code'   => 'tssg_promo_code_apply',
             'tssg_remove_promo_code'  => 'tssg_promo_code_apply',
 
-            // -- Campaigns (multi-action, shared nonce)
-            'tssg_bulk_send' => 'tssg_bulk_send',
-
             // -- Feedback modules
             // TestimonialActionHandler dispatches 7 actions under one nonce.
             'tssg_testimonial_action'               => 'tssg_testimonial_action',
@@ -1092,6 +1167,7 @@ final class CrmApp extends AbstractApp
             Tasks\SendSurveyRequests::class,
             Tasks\SendTestimonialRequests::class,
             Tasks\CleanupPastMeetings::class,
+            Tasks\ProveWrittenAddresses::class,
         ];
     }
 
@@ -1103,6 +1179,7 @@ final class CrmApp extends AbstractApp
             Tasks\GenerateServiceVisits::class     => Access::FEATURE_SERVICES,
             Tasks\SendSurveyRequests::class        => Access::FEATURE_SURVEYS,
             Tasks\SendTestimonialRequests::class   => Access::FEATURE_TESTIMONIALS,
+            Tasks\ProveWrittenAddresses::class     => Access::FEATURE_MAIL,
         ];
     }
 
@@ -1141,7 +1218,9 @@ final class CrmApp extends AbstractApp
      * SMS opt-in triggers on a draft's promotion, and campaign
      * completion on the queue's terminal hooks. Events::listen()
      * skips a callable whose class the build does not carry, so the
-     * free build binds no campaign tracking.
+     * free build binds no campaign tracking. One event of core's is
+     * listened for, an address marked bounced (core's MAIL.md, Part
+     * 8, Bounces), in both editions.
      */
     public static function listeners(): array
     {
@@ -1152,6 +1231,7 @@ final class CrmApp extends AbstractApp
             'tssg_queue_row_sent'      => [$campaign],
             'tssg_queue_row_failed'    => [$campaign],
             'tssg_queue_row_cancelled' => [$campaign],
+            MailBounced::class         => [Events\CrmListeners::class . '::onMailBounced'],
         ];
     }
 
@@ -1471,19 +1551,6 @@ final class CrmApp extends AbstractApp
                 'testimonials'   => 'testimonial',
                 'credit_notes'   => 'credit-note',
             ],
-        ];
-    }
-
-    /** The bulk send modal's six dismissible bullets (BULK_SEND.md). */
-    public static function dismissibles(): array
-    {
-        return [
-            'bulk_send_repeat_clients',
-            'bulk_send_unreachable',
-            'bulk_send_previously_sent',
-            'bulk_send_already_scheduled',
-            'bulk_send_no_sms_reachable',
-            'bulk_send_unverified_email',
         ];
     }
 

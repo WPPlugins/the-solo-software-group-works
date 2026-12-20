@@ -10,6 +10,7 @@ use Throwable;
 use TSSG\Works\Apps\Apps;
 use TSSG\Works\Bootstrap\Access;
 use TSSG\Works\ImportExport\CalendarExportService;
+use TSSG\Works\Mail\AddressBookExport;
 use TSSG\Works\Reports\ReportExportService;
 use TSSG\Works\Utils\Crypt;
 use TSSG\Works\Utils\Log;
@@ -393,10 +394,17 @@ class ExportStreamHandler extends AbstractPublicAjaxHandler
 
     // -- Exporters --------------------------------------------------------------
 
-    /** Core's datasets; each installed app's exportPresets() add theirs. */
+    /**
+     * Core's datasets; each installed app's exportPresets() add
+     * theirs. The address book's exporter is the paid edition's:
+     * exporter() passes over a class this build does not carry. It
+     * answers its own tier (capabilityFor()), one person's vCard for
+     * a Works User and the book for a Works Admin.
+     */
     private const EXPORTERS = [
-        'calendar' => CalendarExportService::class,
-        'report'   => ReportExportService::class,
+        'calendar'     => CalendarExportService::class,
+        'report'       => ReportExportService::class,
+        'address_book' => AddressBookExport::class,
     ];
 
     /** The exporter class a dataset streams through, or null for a dataset nothing exports. */

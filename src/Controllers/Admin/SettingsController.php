@@ -7,6 +7,7 @@ namespace TSSG\Works\Controllers\Admin;
 defined('ABSPATH') || exit;
 
 use TSSG\Works\AI\AISettings;
+use TSSG\Works\AI\Drivers\DirectHttpDriver;
 use TSSG\Works\Apps\Apps;
 use TSSG\Works\AI\Mcp\McpSettingsView;
 use TSSG\Works\AI\ManagedUsage;
@@ -19,6 +20,7 @@ use TSSG\Works\Settings\Settings;
 use TSSG\Works\Settings\SettingKeys;
 use TSSG\Works\Settings\UserSettings;
 use TSSG\Works\Settings\UserSettingKeys;
+use TSSG\Works\Settings\TeamList;
 use TSSG\Works\Data\Countries;
 use TSSG\Works\Data\SmsConsentCopy;
 use TSSG\Works\Data\SmsConsentTier;
@@ -36,8 +38,11 @@ use TSSG\Works\Tasks\Scheduler;
 use TSSG\Works\Handlers\ExportStreamHandler;
 use TSSG\Works\Handlers\FileUploadHandler;
 use TSSG\Works\ImportExport\Move\Move;
+use TSSG\Works\Mail\Correspondence;
+use TSSG\Works\Mail\HostCaps;
 use TSSG\Works\Mail\Mailboxes;
 use TSSG\Works\Mail\MailSetup;
+use TSSG\Works\Sending\Sends;
 use TSSG\Works\Crm\Repository\ContactRepository;
 use TSSG\Works\Crm\Repository\ResidentialClientRepository;
 
@@ -74,9 +79,12 @@ class SettingsController
 
     public function register(): void
     {
+        // Settings is core's and every app's, and a Servicer's holds
+        // My Profile alone, so the browser's tab says Settings too,
+        // where it said CRM Settings (Grok's receipt of 3.1.1-rc.2)
         add_submenu_page(
             AbstractController::HIDDEN_PARENT,
-            'CRM Settings',
+            'Settings',
             'Settings',
             Access::CAP_FIELD,
             self::SLUG,
@@ -156,6 +164,8 @@ class SettingsController
             'ownUsageNote'   => $this->ownUsageNote(),
             'aiManagedMode'  => $hasAi && AISettings::providerMode() === AISettings::MODE_MANAGED,
             'uploadHint'   => 'PNG or JPG up to ' . size_format(FileUploadHandler::maxBytes()),
+            // My Profile's mail lines, for a person who holds a work email
+            'userMail'     => class_exists(MailboxesListController::class) ? MailboxesListController::userMail(get_current_user_id()) : null,
         ];
 
         if ($isAdmin) {
@@ -173,10 +183,24 @@ class SettingsController
                 'integrationSettings'   => $this->getIntegrationSettings(),
                 'mailSettings'          => $this->getMailSettings(),
                 'mailDefault'           => Mailboxes::automaticDescribed(),
+                'mailSender'            => self::mailSender(),
                 'mailOthers'            => Mailboxes::others(),
                 'mailSetupUrl'          => MailSetup::url(),
                 'mailChangeUrl'         => MailSetup::url('addresses'),
+                'mailTestUrl'           => MailSetup::url('test'),
                 'mailCapNote'           => Mailboxes::capNote(),
+                'mailLimitLine'         => self::mailLimitLine(),
+                'mailLimitNote'         => HostCaps::note(Mailboxes::automatic()),
+                'mailMoreAnHour'        => HostCaps::hint(Mailboxes::automatic()),
+                // The Mailboxes card in the list's place, where the build has the Mailboxes pages
+                'mailCard'              => class_exists(MailboxesListController::class) && MailboxesListController::cardApplies()
+                    ? MailboxesListController::card()
+                    : null,
+                // Work email for new teammates, its own section, where Create is possible (MAIL.md, decision 192)
+                'mailTeammates'         => class_exists(MailboxesListController::class) && MailboxesListController::cardApplies()
+                    ? MailboxesListController::teammates()
+                    : null,
+                'teamSheet'             => class_exists(MailboxesListController::class) ? MailboxesListController::sheet(false) : null,
                 'systemSettings'        => $this->getSystemSettings(),
                 'proxyModeOptions'      => ClientIp::MODES,
                 'proxyStatus'           => ClientIp::status(),
@@ -188,6 +212,7 @@ class SettingsController
                 'aiModeDescription'     => $this->aiProviderView()['modeDescription'],
                 'aiKeysProvider'        => $this->aiProviderView()['keysProvider'],
                 'aiProviderOptions'     => $hasAi ? AISettings::PROVIDER_OPTIONS : [],
+                'aiDefaultModels'       => class_exists(DirectHttpDriver::class) ? DirectHttpDriver::defaultModels() : [],
                 'aiManagedLine'         => $this->aiProviderView()['managedLine'],
             'aiManagedPending'      => Acknowledgements::managedPending(),
             'legalAcceptedOn'       => Acknowledgements::legalAcceptedOn(),
@@ -212,7 +237,9 @@ class SettingsController
                 'tfvKit'                => $this->tollFreeVerificationKit(),
                 'staffOptinPending'     => $staffOptin['pending'] > 0,
                 'staffOptinSummary'     => $this->staffOptinSummary($staffOptin),
-                'teamUsers'             => $this->getTeamUsers(),
+                // The Team tab's first page, its search and filter answered by TeamRoleHandler as the person scrolls (MAIL.md, decision 197)
+                'team'                  => class_exists(TeamList::class) ? TeamList::page() : null,
+                'teamFilters'           => class_exists(TeamList::class) ? TeamList::filters() : [],
                 'setupWizardUrl'        => admin_url('admin.php?page=tssg-setup'),
                 'appSetups'             => $this->appSetups(),
                 // Offered while an installed app hands the move a card.
@@ -333,75 +360,6 @@ class SettingsController
     }
 
     /**
-     * WordPress users with their CRM access for the Team tab.
-     * Names resolve through UserSettings (CRM display name with
-     * WordPress fallback) and rows sort by the resolved name.
-     * WordPress administrators are flagged so the assignment
-     * control renders them read-only.
-     */
-    private function getTeamUsers(): array
-    {
-        $tssgRoles = array_keys(Access::ROLE_LABELS);
-        $roleNames = wp_roles()->role_names;
-        $ownerId   = Settings::int(SettingKeys::OWNER_USER_ID, 0);
-
-        $users = get_users();
-
-        $rows = [];
-        foreach ($users as $user) {
-            $crmRole = '';
-            foreach ($user->roles as $role) {
-                if (in_array($role, $tssgRoles, true)) {
-                    $crmRole = $role;
-                    break;
-                }
-            }
-
-            $wpLabels = [];
-            foreach (array_diff($user->roles, $tssgRoles) as $role) {
-                $wpLabels[] = translate_user_role($roleNames[$role] ?? ucfirst($role));
-            }
-
-            $rows[] = [
-                'smsConsent' => $this->smsConsentLabel((int) $user->ID),
-                'id'        => (int) $user->ID,
-                'name'      => UserSettings::displayName((int) $user->ID),
-                // CRM profile address first, the WordPress account
-                // address otherwise. Reading user_email directly
-                // showed the login address even for someone who
-                // had set a CRM one, so the column disagreed with
-                // where their mail actually goes.
-                'email'     => UserSettings::email((int) $user->ID),
-                'wpRole'    => $wpLabels ? implode(', ', $wpLabels) : 'None',
-                'crmRole'   => $crmRole,
-                'isWpAdmin' => user_can($user, 'manage_options'),
-                'isOwner'   => $ownerId === (int) $user->ID,
-            ];
-        }
-
-        usort($rows, static fn (array $a, array $b) => strcasecmp($a['name'], $b['name']));
-
-        return $rows;
-    }
-
-    /**
-     * Work-text consent for one team member, as the Team tab
-     * reports it. Read-only: consent is theirs to give.
-     */
-    private function smsConsentLabel(int $userId): string
-    {
-        if (trim(UserSettings::phone($userId)) === '') {
-            return 'No phone';
-        }
-
-        if (!class_exists(StaffSmsConsent::class)) {
-            return 'Not available';
-        }
-
-        return StaffSmsConsent::optedIn($userId) ? 'Opted in' : 'Not opted in';
-    }
-
-    /**
      * Per-user CRM overrides for the logged-in user.
      *
      * Empty strings mean "no override" -- the typed UserSettings
@@ -493,14 +451,124 @@ class SettingsController
         return $hint;
     }
 
-    /** Mail tab values: the sender, and what one mailbox sends in an hour. */
+    /**
+     * The sender's fields and the lines around them, which the top of
+     * Settings > Mail draws under the default mailbox, in the one box
+     * that covers automatic email (MAIL.md, decision 190). The tab
+     * draws it and so does MailboxHandler::standing(), which answers
+     * every action on a mailbox with the top drawn again, so both read
+     * it here. automaticUrl is the Notifiers list, '' where the person
+     * may not open it (decision 152). covers is the box's own line,
+     * for a default mailbox and for none (mailCovers()).
+     *
+     * @return array{name: string, from: string, replyTo: string, businessLine: string,
+     *         reply: array{replyTo: string, team: string, main: bool}, automaticUrl: string,
+     *         covers: array{mailbox: string, none: string}}
+     */
+    public static function mailSender(): array
+    {
+        return [
+            'name'         => (string) Settings::get(SettingKeys::EMAIL_FROM_NAME, ''),
+            'from'         => (string) Settings::get(SettingKeys::EMAIL_FROM_ADDRESS, ''),
+            'replyTo'      => (string) Settings::get(SettingKeys::EMAIL_REPLY_TO, ''),
+            'covers'       => self::mailCovers(),
+            'businessLine' => self::mailBusinessLine(),
+            'reply'        => self::mailReply(),
+            'automaticUrl' => Apps::opens('tssg-messaging-list') && Access::can(Access::capabilityForNavSlug('tssg-messaging-list'))
+                ? admin_url('admin.php?page=tssg-messaging-list')
+                : '',
+        ];
+    }
+
+    /**
+     * The line under the box's title, Automatic emails send from: what
+     * leaves through the default mailbox, or how email leaves while
+     * there is none. Where the site has the Mail page a second
+     * sentence says the emails written there are another matter. The
+     * free edition has no Mail page and one mailbox, so it says the
+     * first sentence alone (MAIL.md, decision 219).
+     *
+     * @return array{mailbox: string, none: string}
+     */
+    private static function mailCovers(): array
+    {
+        $written = Correspondence::reads() ? ' Emails your team writes in Mail send from the mailbox they pick.' : '';
+
+        return [
+            'mailbox' => 'Invoices, proposals, reminders and notices go out from this mailbox.' . $written,
+            'none'    => 'Invoices, proposals, reminders and notices go out through this website\'s own mailer until a mailbox is set up.' . $written,
+        ];
+    }
+
+    /**
+     * What the hourly limit's field says under it. A fifth of each
+     * hour is kept from a send to a list (Mailboxes::keptFromLists()),
+     * which is said only where the build sends to lists: the free
+     * edition sends one email to one record (decision 219).
+     */
+    private static function mailLimitLine(): string
+    {
+        $line = 'Leave it empty and Works keeps under your host\'s own limit.';
+
+        return Sends::toLists()
+            ? $line . ' Single emails go first, and a send to a list leaves a fifth of each hour for every other email.'
+            : $line;
+    }
+
+    /**
+     * The line under the From or Backup From address that says which
+     * address clients are given as the business's, wherever Works
+     * gives one (EmailService::businessAddress()): the main mailbox's
+     * once one is named, else this field's. It stands where the line
+     * named the merge tag, which meant nothing to a person who had
+     * not met one (MAIL.md, decision 122).
+     */
+    private static function mailBusinessLine(): string
+    {
+        $main    = method_exists(Mailboxes::class, 'main') ? Mailboxes::main() : null;
+        $address = $main !== null ? (string) $main->address : '';
+
+        return $address !== '' && is_email($address)
+            ? 'Wherever Works gives clients your business\'s email address, it gives the main mailbox\'s, ' . $address . '.'
+            : 'Wherever Works gives clients your business\'s email address, it gives this one.';
+    }
+
+    /** Mail tab values beside the sender's (mailSender()): what one mailbox sends in an hour. */
     private function getMailSettings(): array
     {
         return [
-            SettingKeys::EMAIL_FROM_NAME    => Settings::get(SettingKeys::EMAIL_FROM_NAME, ''),
-            SettingKeys::EMAIL_FROM_ADDRESS => Settings::get(SettingKeys::EMAIL_FROM_ADDRESS, ''),
-            SettingKeys::EMAIL_REPLY_TO     => Settings::get(SettingKeys::EMAIL_REPLY_TO, ''),
-            SettingKeys::MAIL_HOURLY_LIMIT  => Settings::int(SettingKeys::MAIL_HOURLY_LIMIT, Mailboxes::HOURLY_LIMIT),
+            // Empty while Works keeps under the host's own limit (MAIL.md, Pacing)
+            SettingKeys::MAIL_HOURLY_LIMIT => Settings::int(SettingKeys::MAIL_HOURLY_LIMIT, 0) ?: '',
+        ];
+    }
+
+    /**
+     * What the Mail tab, and Mail setup's Mailbox step beside the same
+     * field, say under Reply-To and under the sender's rows. Once a
+     * Works Admin names the main mailbox, a reply to automatic email
+     * goes there whoever sent it (EmailService::replyTo(), decisions
+     * 46 and 95), so neither line says the setting or a person's own
+     * address decides, as both did until 3.1.1. `main` says
+     * whether one is named.
+     *
+     * @return array{replyTo: string, team: string, main: bool}
+     */
+    public static function mailReply(): array
+    {
+        $main = Mailboxes::main();
+
+        if ($main === null) {
+            return [
+                'replyTo' => 'Where client replies go.',
+                'team'    => 'Emails a team member sends carry their own name and reply address from My Profile.',
+                'main'    => false,
+            ];
+        }
+
+        return [
+            'replyTo' => 'Replies go to the main mailbox, ' . $main->address . ', while one is named. This address takes them if none is.',
+            'team'    => 'Emails a team member sends carry their own name from My Profile, and replies to them land in the main mailbox.',
+            'main'    => true,
         ];
     }
 

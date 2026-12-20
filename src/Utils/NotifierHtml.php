@@ -39,6 +39,9 @@ final class NotifierHtml
     /** Inline anchor. */
     private const LINK = '#2D4470';
 
+    /** The line a divider draws. */
+    private const RULE = '#D9DFE8';
+
     /**
      * Variant to [background, text, border], mirroring
      * .tssg-btn-* in components.css.
@@ -199,6 +202,70 @@ final class NotifierHtml
             '<p style="font-size:13px;color:' . self::MUTED . ';">'
             . $text . '</p>'
         );
+    }
+
+    /**
+     * A section heading inside a body: one size, set in ink.
+     *
+     * @param string $text Markup, already escaped by the caller
+     */
+    public static function heading(string $text): RawHtml
+    {
+        return RawHtml::from('<h2 style="font-size:20px;line-height:1.3;'
+            . 'color:' . self::INK . ';margin:28px 0 12px;">' . $text . '</h2>');
+    }
+
+    /** A thin rule between two parts of a body. */
+    public static function divider(): RawHtml
+    {
+        return RawHtml::from('<hr style="border:0;border-top:1px solid '
+            . self::RULE . ';margin:28px 0;">');
+    }
+
+    /**
+     * A centered picture that never draws wider than the email.
+     * The address may be a merge tag, as a button's may.
+     *
+     * @param string $alt Plain text, escaped here
+     */
+    public static function image(string $url, string $alt = ''): RawHtml
+    {
+        return RawHtml::from('<p style="text-align:center;margin:24px 0;">'
+            . '<img src="' . self::url($url) . '" alt="' . esc_attr($alt) . '" '
+            . 'style="max-width:100%;height:auto;border:0;"></p>');
+    }
+
+    /**
+     * A bulleted list.
+     *
+     * @param string[] $items Markup, already escaped by the caller
+     */
+    public static function bullets(array $items): RawHtml
+    {
+        if (!$items) {
+            return RawHtml::none();
+        }
+
+        return RawHtml::from('<ul style="margin:16px 0;padding-left:24px;">'
+            . '<li>' . implode('</li><li>', $items) . '</li></ul>');
+    }
+
+    /** @return string[] The keys button() and callout() take as a variant. */
+    public static function variants(): array
+    {
+        return array_keys(self::VARIANTS);
+    }
+
+    /**
+     * Each variant's [background, text, border], for the email
+     * editor to draw a button and a callout in the colors they are
+     * sent in.
+     *
+     * @return array<string, array{0: string, 1: string, 2: string}>
+     */
+    public static function variantColors(): array
+    {
+        return self::VARIANTS;
     }
 
     /** Inline link for an entity reference inside a sentence. */

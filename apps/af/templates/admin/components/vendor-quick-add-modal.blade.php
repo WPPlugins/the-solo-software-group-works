@@ -57,11 +57,11 @@
             </div>
         </div>
 
-        <div class="tssg-modal-footer">
-            <button type="button" class="tssg-modal-btn tssg-modal-btn-ghost" id="tssg-vendor-quick-add-cancel">Cancel</button>
-            <a href="{!! esc_url($newUrl) !!}" class="tssg-modal-btn tssg-modal-btn-ghost" id="tssg-vendor-quick-add-more">More options</a>
-            <button type="button" class="tssg-modal-btn tssg-modal-btn-primary" id="tssg-vendor-quick-add-submit">Add vendor</button>
-        </div>
+        <x-tssg.modal-footer>
+            <x-tssg.modal-button id="tssg-vendor-quick-add-cancel">Cancel</x-tssg.modal-button>
+            <x-tssg.modal-button :href="$newUrl" id="tssg-vendor-quick-add-more">More options</x-tssg.modal-button>
+            <x-tssg.modal-button tone="primary" id="tssg-vendor-quick-add-submit">Add vendor</x-tssg.modal-button>
+        </x-tssg.modal-footer>
 
     </div>
 </div>

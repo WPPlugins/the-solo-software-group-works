@@ -63,6 +63,7 @@
     {{-- Actions panel holds its own refreshed inner region and the
          payment/refund/credit modals as siblings. --}}
     @include('admin.modules.invoice.sections.sidebar.invoice-actions')
+    <x-tssg.record-conversation :record="$model" />
 
     <div class="tssg-refresh-region" id="tssg-region-related">
         @include('admin.modules.invoice.sections.sidebar.invoice-related')

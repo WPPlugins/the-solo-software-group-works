@@ -25,6 +25,10 @@ use TSSG\Works\Vendor\Illuminate\View\Component;
  * data-choice-label and data-choice-note, for a script that
  * repaints them.
  *
+ * `badge` is a word or two drawn beside the label in a pale gold
+ * badge, for the answer a page recommends (Mail setup's Let Works
+ * make it). A row without one is drawn as it always was.
+ *
  * Usage:
  *   <x-tssg.choice name="start" value="2026-01-01"
  *       label="The start of this year" note="Jan 1, 2026"
@@ -41,6 +45,7 @@ class Choice extends Component
     public string  $inputAttr;
     public string  $inputId;
     public bool    $disabled;
+    public ?string $badge;
 
     public function __construct(
         string  $name,
@@ -50,7 +55,8 @@ class Choice extends Component
         bool    $checked   = false,
         string  $inputAttr = 'choice',
         ?string $inputId   = null,
-        bool    $disabled  = false
+        bool    $disabled  = false,
+        ?string $badge     = null
     ) {
         $this->name      = $name;
         $this->value     = $value;
@@ -60,6 +66,7 @@ class Choice extends Component
         $this->inputAttr = $inputAttr;
         $this->inputId   = $inputId ?? 'tssg-choice-' . $name . '-' . preg_replace('/[^a-z0-9]+/i', '-', $value);
         $this->disabled  = $disabled;
+        $this->badge     = $badge;
     }
 
     public function render()

@@ -6,6 +6,7 @@ namespace TSSG\Works\Mail;
 
 defined('ABSPATH') || exit;
 
+use TSSG\Works\Bootstrap\Access;
 use TSSG\Works\Mail\Hosts\HostGuides;
 use TSSG\Works\Model\Mailbox;
 use TSSG\Works\Service\EmailService;
@@ -30,22 +31,37 @@ final class MailSetup
 {
     public const PAGE = 'tssg-mail-setup';
 
-    /** The steps, key => the rail's label, in the order they are walked. */
+    /**
+     * The steps, key => the rail's label, in the order they are
+     * walked. The keys are the code's and the address's: the labels
+     * were Your email and Addresses until the owner's review of
+     * 8 December 2026 (MAIL.md, decision 60), and a link or a saved
+     * step still names where and addresses.
+     */
     public const STEPS = [
-        'where'     => 'Your email',
-        'addresses' => 'Addresses',
+        'where'     => 'Domain',
+        'addresses' => 'Mailbox',
         'test'      => 'Test',
         'checkup'   => 'Checkup',
         'done'      => 'Done',
     ];
 
+    /** Your team (MAIL.md, Part 5, The wizard): the paid edition's step, between Checkup and Done. */
+    public const STEP_TEAM = 'team';
+
     /** The install wizard, named in the address of Mail setup opened from its Connections step, which it leads back to. */
     public const FROM_SETUP = 'setup';
+
+    /** The dashboard, named in the address of Mail setup opened from the setup checklist's row, which it leads back to. */
+    public const FROM_DASHBOARD = 'dashboard';
+
+    /** Every page Mail setup leads back to by name; anywhere else it leads to Settings > Mail. */
+    public const FROM = [self::FROM_SETUP, self::FROM_DASHBOARD];
 
     /** Where Discovery's answer leaves the mailbox to be made at a host, so a name for it can be suggested. */
     private const AT_A_HOST = [Discovery::HERE, Discovery::HOST, Discovery::ELSEWHERE, Discovery::UNREAD];
 
-    /** Mail setup, at a step, and opened from a page it leads back to (FROM_SETUP). */
+    /** Mail setup, at a step, and opened from a page it leads back to (FROM). */
     public static function url(string $step = '', string $from = ''): string
     {
         $url = admin_url('admin.php?page=' . self::PAGE);
@@ -55,6 +71,26 @@ final class MailSetup
         }
 
         return $from !== '' ? $url . '&from=' . rawurlencode($from) : $url;
+    }
+
+    /**
+     * The steps this site walks: STEPS, with Your team before Done
+     * where the build carries the team's part of Mail and the license
+     * allows it, since it asks about mailboxes for each person, which
+     * the free edition, connecting one mailbox, has none of.
+     *
+     * @return array<string, string>
+     */
+    public static function steps(): array
+    {
+        if (!class_exists(TeamMail::class) || !Access::available(Access::FEATURE_MAIL)) {
+            return self::STEPS;
+        }
+
+        $steps = self::STEPS;
+        $done  = array_pop($steps);
+
+        return $steps + [self::STEP_TEAM => 'Your team', 'done' => $done];
     }
 
     // -- The wizard's state
@@ -80,7 +116,7 @@ final class MailSetup
     /** Records a step as the last one completed. False for a step the wizard does not have. */
     public static function saveStep(string $step): bool
     {
-        if (!isset(self::STEPS[$step])) {
+        if (!isset(self::steps()[$step])) {
             return false;
         }
 
@@ -96,7 +132,7 @@ final class MailSetup
     public static function finish(): ?string
     {
         if (Mailboxes::automatic() === null) {
-            return 'Connect a mailbox first. Setup is finished once automatic mail has one to leave through.';
+            return 'Connect a mailbox first. Automatic email is set up once it has a mailbox to leave through.';
         }
 
         Settings::set(SettingKeys::MAIL_SETUP_COMPLETED, current_time('mysql'));
@@ -176,11 +212,17 @@ final class MailSetup
     // -- What the steps say
 
     /**
-     * What the first step says of a domain: where its mail is
-     * delivered (Discovery::locate()), as a headline and the lines
-     * under it. The same answer picks the next step's guide.
+     * What the first step says of a domain: who handles its email,
+     * read from where its mail is delivered (Discovery::locate()), as
+     * a headline, a line under it, and what that means for the next
+     * step (MAIL.md, decision 61). tone colours the answer's dot: ok,
+     * warn where Works cannot sign in there, fail where the domain
+     * has no email, unread where DNS did not answer, '' with no
+     * domain. The same answer picks the next step's guide, and
+     * MailSetupController::located() puts Create in next where the
+     * host offers it.
      *
-     * @return array{where: string, key: string, server: string, title: string, lines: list<string>}
+     * @return array{where: string, key: string, server: string, tone: string, title: string, line: string, next: string}
      */
     public static function found(string $domain): array
     {
@@ -189,90 +231,105 @@ final class MailSetup
                 'where'  => '',
                 'key'    => '',
                 'server' => '',
+                'tone'   => '',
                 'title'  => 'Which domain is your email on?',
-                'lines'  => ['Type what your email addresses end in, such as yourbusiness.com.'],
+                'line'   => 'Type what your email addresses end in, such as yourbusiness.com, then look it up.',
+                'next'   => '',
             ];
         }
 
         $at = Discovery::locate($domain);
 
-        [$title, $lines] = match ($at['where']) {
+        return $at + match ($at['where']) {
             Discovery::HERE      => self::saysHere($domain),
             Discovery::PROVIDER  => self::saysProvider($domain, $at['key']),
             Discovery::HOST      => self::saysHost($domain, $at['key']),
-            Discovery::ELSEWHERE => [
-                'Your email is handled by ' . $at['server'] . '.',
-                [
-                    'Works does not know this mail host by name, and can still connect a mailbox there.',
-                    'Make or pick a mailbox where you manage your email, then give its address and password in the next step.',
-                ],
-            ],
-            Discovery::NOWHERE   => [
-                $domain . ' has no email yet.',
-                [
-                    'No mail server is named for ' . $domain . '.',
-                    'Set email up for it with your web host or an email provider, then check again. A mailbox at another address can be connected in the meantime.',
-                ],
-            ],
-            default              => [
-                'Works could not read where the email for ' . $domain . ' is.',
-                [
-                    'The server this website is on did not answer the lookup. Check again in a moment.',
-                    'A mailbox can still be connected in the next step, by its address and password.',
-                ],
-            ],
+            Discovery::ELSEWHERE => self::says(
+                'ok',
+                $at['server'] . ' handles it',
+                'Works does not know this mail host by name, and can still connect a mailbox there.',
+                'Make or pick a mailbox where you manage your email, then connect it with its address and password.'
+            ),
+            Discovery::NOWHERE   => self::says(
+                'fail',
+                'No email at this domain yet',
+                'No server takes email for ' . $domain . '.',
+                'Set email up with your web host or an email provider, then look it up again. A mailbox at another address can be connected meanwhile.'
+            ),
+            default              => self::says(
+                'unread',
+                'Could not look this up',
+                'This website\'s server got no answer about ' . $domain . '. Look it up again in a moment.',
+                'You can still connect a mailbox in the next step, by its address and password.'
+            ),
         };
-
-        return $at + ['title' => $title, 'lines' => $lines];
     }
 
-    /** @return array{0: string, 1: list<string>} */
+    /**
+     * What the first step says where the host can make the mailbox
+     * in one press (Create, Premium), in place of how to make it by
+     * hand.
+     */
+    public static function nextWithCreate(): string
+    {
+        return 'Works can make the mailbox for you there, or you connect one you already have.';
+    }
+
+    /** @return array{tone: string, title: string, line: string, next: string} */
+    private static function says(string $tone, string $title, string $line, string $next): array
+    {
+        return ['tone' => $tone, 'title' => $title, 'line' => $line, 'next' => $next];
+    }
+
+    /** @return array{tone: string, title: string, line: string, next: string} */
     private static function saysHere(string $domain): array
     {
-        $host = HostGuides::get((string) HostGuides::ofMachine((string) gethostname()));
-        $name = (string) ($host['name'] ?? '');
+        $name  = (string) (HostGuides::here()['name'] ?? '');
+        $panel = $name !== '' ? $name . '\'s control panel' : 'your web host\'s control panel';
 
-        return [
-            'Your email is on this server.',
-            [
-                'Mail for ' . $domain . ' is delivered to the server this website is on'
-                    . ($name !== '' ? ', at ' . $name . '.' : '.'),
-                'A mailbox is made in ' . ($name !== '' ? $name . '\'s' : 'your web host\'s')
-                    . ' control panel, and Works signs in to it.',
-            ],
-        ];
+        return self::says(
+            'ok',
+            'Your web host handles it',
+            'Email to @' . $domain . ' arrives at the server this website is on, at ' . ($name !== '' ? $name : 'your web host') . '.',
+            'You make a mailbox in ' . $panel . ', then connect it with its address and password. The next step shows how.'
+        );
     }
 
-    /** @return array{0: string, 1: list<string>} */
+    /** @return array{tone: string, title: string, line: string, next: string} */
     private static function saysProvider(string $domain, string $key): array
     {
         $preset = ServerPresets::get($key) ?? [];
         $label  = (string) ($preset['label'] ?? '');
-        $lines  = ['Mail for ' . $domain . ' is delivered to ' . $label . '.'];
 
         if (isset($preset['closed'])) {
-            $lines[] = $preset['closed'];
-            $lines[] = 'A mailbox somewhere else can send your automatic mail: one at your web host, or one at '
-                . self::listOf(array_column(ServerPresets::connectable(), 'label')) . '.';
-        } else {
-            $lines[] = 'Works signs in to a mailbox there with a password made for it. The next step shows how.';
+            return self::says(
+                'warn',
+                $label . ' handles it',
+                (string) $preset['closed'],
+                'Connect a mailbox somewhere else: one at your web host, or at '
+                    . self::listOf(array_column(ServerPresets::connectable(), 'label')) . '.'
+            );
         }
 
-        return ['Your email is at ' . $label . '.', $lines];
+        return self::says(
+            'ok',
+            $label . ' handles it',
+            'Email to @' . $domain . ' arrives at ' . $label . '.',
+            'You connect a mailbox there with a password made for Works in that account. The next step shows how.'
+        );
     }
 
-    /** @return array{0: string, 1: list<string>} */
+    /** @return array{tone: string, title: string, line: string, next: string} */
     private static function saysHost(string $domain, string $key): array
     {
         $name = (string) (HostGuides::get($key)['name'] ?? '');
 
-        return [
-            'Your email is at ' . $name . '.',
-            [
-                'Mail for ' . $domain . ' is delivered to ' . $name . '.',
-                'A mailbox is made in ' . $name . '\'s panel, and Works signs in to it.',
-            ],
-        ];
+        return self::says(
+            'ok',
+            $name . ' handles it',
+            'Email to @' . $domain . ' arrives at ' . $name . ', not at the server this website is on.',
+            'You make a mailbox in ' . $name . '\'s panel, then connect it with its address and password. The next step shows how.'
+        );
     }
 
     /**
@@ -291,7 +348,7 @@ final class MailSetup
         }
 
         $host = match ($found['where']) {
-            Discovery::HERE => HostGuides::get((string) HostGuides::ofMachine((string) gethostname())),
+            Discovery::HERE => HostGuides::here(),
             Discovery::HOST => HostGuides::get($found['key']),
             default         => null,
         };
@@ -300,8 +357,8 @@ final class MailSetup
         $name   = (string) $host['name'];
 
         return [
-            'title'  => 'Make the mailbox at ' . ($name !== '' ? $name : 'your web host'),
-            'intro'  => 'Automatic mail leaves through a mailbox of its own, so it arrives as mail from your business.',
+            'title'  => 'How to make a mailbox at ' . ($name !== '' ? $name : 'your web host'),
+            'intro'  => 'Your automatic emails leave through a mailbox of their own, so they arrive as mail from your business.',
             'steps'  => $host['steps'],
             'link'   => $host['link'],
             'closed' => '',
@@ -332,7 +389,7 @@ final class MailSetup
         }
 
         return [
-            'title'  => 'Get a password for Works at ' . ($preset['label'] ?? ''),
+            'title'  => 'How to get a password for Works at ' . ($preset['label'] ?? ''),
             'intro'  => (string) ($preset['intro'] ?? ''),
             'steps'  => $preset['steps'] ?? [],
             'link'   => $preset['link'] ?? null,
@@ -366,9 +423,9 @@ final class MailSetup
     /**
      * The last test email that went out through this mailbox, or
      * null: one sent through a mailbox since replaced says nothing
-     * of this one.
+     * of this one. on is the day it went and at the time.
      *
-     * @return array{to: string, on: string}|null
+     * @return array{to: string, on: string, at: string}|null
      */
     public static function tested(?Mailbox $mailbox): ?array
     {
@@ -378,7 +435,24 @@ final class MailSetup
             return null;
         }
 
-        return ['to' => (string) ($tested['to'] ?? ''), 'on' => FormatUtils::date((string) ($tested['at'] ?? ''))];
+        $when = (string) ($tested['at'] ?? '');
+
+        return ['to' => (string) ($tested['to'] ?? ''), 'on' => FormatUtils::date($when), 'at' => FormatUtils::time($when)];
+    }
+
+    /**
+     * What the Test step says while an SPF record Works set at the
+     * web host is new (CheckupPremium::settlingLine()): until when a
+     * mail server may still be using the old one, so a test that
+     * lands in spam before then is not taken for the last word. ''
+     * where none was set lately, and in a build or under a license
+     * without the checkup's presses.
+     */
+    public static function settling(): string
+    {
+        return class_exists(CheckupPremium::class) && Access::available(Access::FEATURE_MAIL)
+            ? CheckupPremium::settlingLine()
+            : '';
     }
 
     // -- The last step
@@ -402,11 +476,11 @@ final class MailSetup
         return [
             [
                 'key'    => 'mailbox',
-                'label'  => 'Automatic mail leaves through',
+                'label'  => 'Automatic emails send from',
                 'value'  => $mailbox !== null ? (string) $mailbox->address : 'No mailbox yet',
                 'state'  => $mailbox !== null ? 'done' : 'missing',
                 'step'   => 'addresses',
-                'action' => $mailbox !== null ? 'Change' : 'Connect',
+                'action' => $mailbox !== null ? 'Change' : 'Set up',
             ],
             [
                 'key'    => 'replies',

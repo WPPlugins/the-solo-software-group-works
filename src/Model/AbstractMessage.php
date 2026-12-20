@@ -44,7 +44,7 @@ abstract class AbstractMessage extends AbstractModel
     protected function fieldTypes(): array
     {
         return [
-            'body_html'      => 'html',
+            'body_html'      => 'email_body',
             'body_text'      => 'plaintext',
             'trigger_active' => 'bool',
             'is_promotional' => 'bool',
@@ -404,6 +404,7 @@ abstract class AbstractMessage extends AbstractModel
             'invoice'    => 'Invoice',
             'engagement' => 'Engagement',
             'attachment' => 'Attachment',
+            'reply'      => 'Saved reply',
             'custom'     => 'Custom',
         ];
 

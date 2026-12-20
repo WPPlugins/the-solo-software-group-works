@@ -6,6 +6,12 @@
       $model              (MessageLog)
       $sentAtFormatted    (string)  '' when not sent
       $loggedAtFormatted  (string)
+      $body               (string)  what the send carried; an email a
+                                    person wrote is drawn from its own row
+      $bodyLine           (string)  said in its place where it cannot be
+                                    shown, or ''
+      $headerActions      (array)   Resend, except on an email written in
+                                    Mail
 --}}
 
 @extends('admin.layouts.admin')
@@ -18,7 +24,7 @@
         :model="$model"
         :list-url="$listUrl ?? null"
         :is-deleted="false"
-        :header-actions="[['type' => 'resend']]"
+        :header-actions="$headerActions"
     />
 @endsection
 
@@ -68,11 +74,13 @@
                             <span class="field-hint">rendered as sent</span>
                         </label>
 
-                        @if($model->type === 'email')
-                            <x-tssg.html-preview :html="$model->body_rendered" />
+                        @if($bodyLine !== '')
+                            <div class="tssg-log-value">{{ $bodyLine }}</div>
+                        @elseif($model->type === 'email')
+                            <x-tssg.html-preview :html="$body" />
                         @else
                             <div class="tssg-log-value tssg-log-body-text">
-                                {{ $model->body_rendered }}
+                                {{ $body }}
                             </div>
                         @endif
                     </div>

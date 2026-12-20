@@ -7,6 +7,7 @@ namespace TSSG\Works\Data;
 defined('ABSPATH') || exit;
 
 use TSSG\Works\Apps\Apps;
+use TSSG\Works\Service\EmailService;
 use TSSG\Works\Settings\Settings;
 use TSSG\Works\Settings\SettingKeys;
 use TSSG\Works\Settings\UserSettings;
@@ -26,8 +27,9 @@ use TSSG\Works\Utils\PhotoHtmlBuilder;
  *
  * Test sends render against this map alone, never against
  * buildContext, so a tag missing here reaches the admin's inbox
- * as a literal. Every tag MergeTags::all() offers must have an
- * entry, including the ones that legitimately resolve to empty.
+ * as a literal. Every tag MergeTags::knownTagNames() names must
+ * have an entry, the ones a group offers and the ones a send fills
+ * at dispatch, including those that legitimately resolve to empty.
  *
  * A test renders one channel, as a real send does, and the blocks
  * buildContext shapes per channel are sampled for that channel
@@ -60,7 +62,7 @@ final class SampleContextProvider
             'company_phone'   => Settings::string(SettingKeys::COMPANY_PHONE, '(555) 000-0000'),
             'company_address' => Settings::companyAddress()
                 ?: '123 Main St, Columbia, SC, 29201',
-            'company_email'   => Settings::string(SettingKeys::EMAIL_FROM_ADDRESS, '')
+            'company_email'   => EmailService::businessAddress()
                 ?: (string) get_option('admin_email'),
             'company_logo'    => PhotoHtmlBuilder::fromLogoUrl(
                 Settings::string(SettingKeys::COMPANY_LOGO_URL, ''),
@@ -94,6 +96,20 @@ final class SampleContextProvider
             'unsubscribe_link'     => '',
             'sms_optin_link'           => '#sms-optin-test',
             'marketing_optin_link'     => '#marketing-optin-test',
+
+            // Mail's notifiers (MAIL.md, Part 14), set at dispatch by
+            // Mail\Alerts, Mail\Digest and Mail\AfterHours
+            'mail_from'          => 'Jordan Lee',
+            'mail_subject'       => 'Question about Tuesday',
+            'mail_mailbox'       => EmailService::businessAddress() ?: 'hello@example.com',
+            'mail_link'          => '#mail-test',
+            'mail_assigned_by'   => $senderName,
+            'mail_waiting'       => RawHtml::from(
+                '<ul><li><a href="#mail-test">Question about Tuesday</a> from Jordan Lee, since 8:12 am</li>'
+                . '<li><a href="#mail-test">Gutter quote</a> from Sam Rivera, since 12 Dec</li></ul>'
+            ),
+            'mail_waiting_count' => '2',
+            'mail_hours'         => 'Monday to Friday, 9:00 am to 5:00 pm',
         ];
 
         foreach (Apps::all() as $app) {

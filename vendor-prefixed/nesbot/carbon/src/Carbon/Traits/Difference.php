@@ -18,11 +18,13 @@ use TSSG\Works\Vendor\Carbon\CarbonImmutable;
 use TSSG\Works\Vendor\Carbon\CarbonInterface;
 use TSSG\Works\Vendor\Carbon\CarbonInterval;
 use TSSG\Works\Vendor\Carbon\CarbonPeriod;
+use TSSG\Works\Vendor\Carbon\DurationConverter;
 use TSSG\Works\Vendor\Carbon\Exceptions\UnknownUnitException;
 use TSSG\Works\Vendor\Carbon\Unit;
 use Closure;
 use DateInterval;
 use DateTimeInterface;
+use TSSG\Works\Vendor\Time\Duration;
 
 /**
  * Trait Difference.
@@ -61,6 +63,36 @@ trait Difference
     }
 
     /**
+     * Get the difference as a \TSSG\Works\Vendor\Time\Duration instance.
+     * Return relative interval (negative if $absolute flag is not set to true and the given date is before
+     * current one).
+     *
+     * @param \TSSG\Works\Vendor\Carbon\CarbonInterface|\DateTimeInterface|string|null $date
+     * @param bool                                                   $absolute Get the absolute of the difference
+     *
+     * @return Duration
+     */
+    public function diffAsDuration($date = null, bool $absolute = false): Duration
+    {
+        $other = $this->resolveCarbon($date);
+
+        // Work-around for https://bugs.php.net/bug.php?id=81458
+        // It was initially introduced for https://bugs.php.net/bug.php?id=80998
+        // The very specific case of 80998 was fixed in PHP 8.1beta3, but it introduced 81458
+        // So we still need to keep this for now
+        if ($other->tz !== $this->tz) {
+            $other = $other->avoidMutation()->setTimezone($this->tz);
+        }
+
+        $duration = DurationConverter::createDurationFromSeconds(
+            $other->getTimestamp() - $this->getTimestamp(),
+            ($other->microsecond - $this->microsecond) * 1000,
+        );
+
+        return $absolute && $duration->negative ? $duration->negate() : $duration;
+    }
+
+    /**
      * Get the difference as a CarbonInterval instance.
      * Return relative interval (negative if $absolute flag is not set to true and the given date is before
      * current one).
@@ -79,7 +111,7 @@ trait Difference
     /**
      * @alias diffAsCarbonInterval
      *
-     * Get the difference as a DateInterval instance.
+     * Get the difference as a CarbonInterval instance.
      * Return relative interval (negative if $absolute flag is not set to true and the given date is before
      * current one).
      *

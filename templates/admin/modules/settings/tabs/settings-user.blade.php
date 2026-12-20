@@ -19,6 +19,9 @@
 
     $calendarFeed: the personal calendar feed's state for the
     Calendar Feed panel (SettingsController::calendarFeedView()).
+
+    $userMail: the person's work email, for its section and phone
+    setup (MailboxesListController::userMail()), null for none.
 --}}
 
 <h2>My Profile</h2>
@@ -39,6 +42,9 @@
     :values="$userSettings"
     :include-signature="$profileSignature"
 />
+
+{{-- The person's work email, with phone setup, in a partial the free build strips. --}}
+@includeIf('admin.modules.settings.partials.settings-user-mail')
 
 {{-- Personal calendar feed and the .ics download; both editions. --}}
 @include('admin.modules.settings.partials.settings-calendar-feed')

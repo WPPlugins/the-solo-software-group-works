@@ -52,8 +52,11 @@ jQuery(function ($) {
     // writes, so the second of two overlapping saves would decide
     // the draft's promotion, the title and the totals on a record
     // that lacks the first.
+    // A part of the page that writes another record names it on its
+    // own scope (data-model-scope: the email modal's draft) and binds
+    // its own saves, so its fields are not the page's.
     TSSGSave.bindSaveListeners({
-        selector:   '[data-field]',
+        selector:   '[data-field]:not([data-model-scope] [data-field])',
         ajaxAction: 'tssg_autosave_field',
         serial:     'record',
 
@@ -78,8 +81,10 @@ jQuery(function ($) {
     $(document).on('tssg:field-saved', function (e, data) {
         if (!data || !data.responseData) return;
 
-        // Line item saves are handled by line-items-core.js.
+        // Line item saves are handled by line-items-core.js, and a
+        // field of another record's scope says nothing of this one.
         if (data.$field && data.$field.data('li-field')) return;
+        if (data.$field && data.$field.closest('[data-model-scope]').length) return;
 
         // Title auto-update. Only ModelSaveHandler sends title.
         var title = data.responseData.title;

@@ -41,10 +41,10 @@
             </div>
         </div>
 
-        <div class="tssg-modal-footer">
-            <button type="button" class="tssg-modal-btn tssg-modal-btn-danger" id="tssg-unnamed-discard">Discard</button>
-            <button type="button" class="tssg-modal-btn tssg-modal-btn-primary" id="tssg-unnamed-name">Add a name</button>
-        </div>
+        <x-tssg.modal-footer>
+            <x-tssg.modal-button tone="danger" id="tssg-unnamed-discard">Discard</x-tssg.modal-button>
+            <x-tssg.modal-button tone="primary" id="tssg-unnamed-name">Add a name</x-tssg.modal-button>
+        </x-tssg.modal-footer>
 
     </div>
 </div>

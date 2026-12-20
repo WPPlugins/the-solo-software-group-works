@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace TSSG\Works\Vendor\Carbon;
 
+use TSSG\Works\Vendor\Carbon\Constants\UnitValue;
 use TSSG\Works\Vendor\Carbon\Exceptions\InvalidCastException;
 use TSSG\Works\Vendor\Carbon\Exceptions\InvalidTimeZoneException;
 use TSSG\Works\Vendor\Carbon\Traits\LocalFactory;
@@ -44,7 +45,7 @@ class CarbonTimeZone extends DateTimeZone
             );
         }
 
-        return ($timezone >= 0 ? '+' : '').ltrim((string) $timezone, '+').':00';
+        return static::getOffsetNameFromMinuteOffset((float) $timezone * UnitValue::MINUTES_PER_HOUR);
     }
 
     protected static function getDateTimeZoneNameFromMixed(string|int|float $timezone): string
@@ -288,7 +289,7 @@ class CarbonTimeZone extends DateTimeZone
      */
     public static function createFromHourOffset(float $hourOffset)
     {
-        return static::createFromMinuteOffset($hourOffset * Carbon::MINUTES_PER_HOUR);
+        return static::createFromMinuteOffset($hourOffset * UnitValue::MINUTES_PER_HOUR);
     }
 
     /**

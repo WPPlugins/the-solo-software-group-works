@@ -19,7 +19,16 @@
       $categoryOptions, $countryOptions, $taxIdKinds, $aliases,
       $aliasKinds, $openBills, $openBillCount, $billsUrl,
       $recentPayments, $recentCredits, $recentExpenses, $expenseCount, $expensesUrl,
-      $canVoid, $canPay, $payHint, $canArchive, $canRestore, $activity
+      $canVoid, $canPay, $payHint, $canArchive, $canRestore, $activity,
+      $mailOffered
+
+    Send Email opens core's email modal (TSSGMail.compose(), vendors.js)
+    to the address in the Email field, for a person who may send. The
+    Conversation panel is core's x-tssg.correspondence, in both
+    editions, which draws nothing for a viewer who may not open the
+    vendor. Neither is drawn on a draft or a staff vendor's page: a
+    team member's mail is the team's, and Mail\VendorParties answers
+    for no staff vendor.
 --}}
 
 @extends('admin.layouts.admin-edit')
@@ -155,6 +164,18 @@
                 </button>
                 <span class="field-hint">{{ $canPay ? $payHelp : $payHint }}</span>
             </div>
+            @if($mailOffered)
+                <div class="tssg-action-item">
+                    <button type="button"
+                            class="tssg-send-btn tssg-btn-secondary tssg-vendor-email-btn"
+                            data-vendor-name="{{ $model->displayTitle() }}"
+                            data-vendor-email="{{ $model->email }}">
+                        <span class="dashicons dashicons-email-alt" aria-hidden="true"></span>
+                        Send Email
+                    </button>
+                    <span class="field-hint">Opens an email to the address above, from your mailbox.</span>
+                </div>
+            @endif
         </div>
         <div class="tssg-action-tier">
             @if($canArchive)
@@ -182,6 +203,10 @@
             @endif
         </div>
     </x-tssg.sidebar-panel>
+
+    @unless($isDraft || $isStaff)
+        <x-tssg.correspondence :record="$model" />
+    @endunless
 
     @include('admin.modules.vendors.partials.vendor-open-bills')
 

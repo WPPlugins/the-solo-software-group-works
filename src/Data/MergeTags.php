@@ -9,6 +9,7 @@ defined('ABSPATH') || exit;
 use TSSG\Works\Apps\Apps;
 use TSSG\Works\Bootstrap\Access;
 use TSSG\Works\Controllers\Public\GoController;
+use TSSG\Works\Service\EmailService;
 use TSSG\Works\Service\NotificationService;
 use TSSG\Works\Service\TssgUserRecipient;
 use TSSG\Works\Settings\SettingKeys;
@@ -69,6 +70,21 @@ final class MergeTags
     ];
 
     /**
+     * The tags core's own sends fill at dispatch that no group
+     * offers: the welcome's consent, verification and subscribe
+     * blocks, the retired unsubscribe link (it still resolves, to
+     * nothing), and Mail's notifiers (MAIL.md, Part 14), filled by
+     * Mail\Alerts, Mail\Digest and Mail\AfterHours. A stock body
+     * holds them, so the editor's warning knows them; the picker
+     * never offers them.
+     */
+    private const SENT_TAGS = [
+        'consent_block', 'verify_block', 'subscribe_block', 'unsubscribe_link',
+        'mail_from', 'mail_subject', 'mail_mailbox', 'mail_link', 'mail_assigned_by',
+        'mail_waiting', 'mail_waiting_count', 'mail_hours',
+    ];
+
+    /**
      * The groups every notifier category may use. The Client and
      * Links groups are the CRM's, since every notifier today speaks
      * to or about a client; an app's own categories list them too.
@@ -104,12 +120,30 @@ final class MergeTags
         return $names;
     }
 
+    /**
+     * Every tag a body may hold that resolves when it is sent: what
+     * the groups offer, and what a send fills at dispatch without
+     * offering it (core's SENT_TAGS, each app's sentTags()). The
+     * editor's warning reads this list, so a stock body's own tags
+     * are never called unrecognised. A test send resolves the same
+     * set (SampleContextProvider).
+     *
+     * @return list<string>
+     */
+    public static function knownTagNames(): array
+    {
+        return array_values(array_unique(array_merge(
+            self::allTagNames(),
+            Apps::merged('sentTags', self::SENT_TAGS)
+        )));
+    }
+
 
     /**
      * Tag groups available for each category.
      *
      * Universal groups are always in context. Core's categories
-     * (system, attachment) take the universal set alone; each
+     * (system, attachment, reply) take the universal set alone; each
      * installed app's mergeTagContexts() adds its own categories.
      * Custom / null = all groups (no restriction).
      *
@@ -120,6 +154,7 @@ final class MergeTags
         return Apps::merged('mergeTagContexts', [
             'system'     => self::UNIVERSAL_GROUPS,
             'attachment' => self::UNIVERSAL_GROUPS,
+            'reply'      => self::UNIVERSAL_GROUPS,
         ]);
     }
 
@@ -543,13 +578,13 @@ final class MergeTags
                 ?: Settings::companyName()
                 ?: Settings::siteTitle();
             $ctx['sender_email'] = UserSettings::emailOverride($userId)
-                ?: Settings::string(SettingKeys::EMAIL_FROM_ADDRESS, '')
+                ?: EmailService::businessAddress()
                 ?: (string) get_option('admin_email');
             $ctx['sender_photo'] = PhotoHtmlBuilder::fromUserPhoto($userId);
             $ctx['signoff']      = UserSettings::signoff($userId);
         } else {
             $ctx['sender_name']  = Settings::companyName() ?: Settings::siteTitle();
-            $ctx['sender_email'] = Settings::string(SettingKeys::EMAIL_FROM_ADDRESS, '')
+            $ctx['sender_email'] = EmailService::businessAddress()
                 ?: (string) get_option('admin_email');
             $ctx['sender_photo'] = '';
             $ctx['signoff']      = UserSettings::signoff();
@@ -561,13 +596,14 @@ final class MergeTags
             $channel
         );
 
-        // Company (from CRM Settings table). company_email rides
-        // the same chain as the email From address, so it always
-        // resolves and never trips the identity-tag send guard.
+        // Company (from CRM Settings table). company_email is the
+        // address a client writes to (EmailService::businessAddress()),
+        // so it always resolves and never trips the identity-tag send
+        // guard.
         $ctx['company_name']    = Settings::string(SettingKeys::COMPANY_NAME, '');
         $ctx['company_phone']   = Settings::string(SettingKeys::COMPANY_PHONE, '');
         $ctx['company_address'] = Settings::companyAddress();
-        $ctx['company_email']   = Settings::string(SettingKeys::EMAIL_FROM_ADDRESS, '')
+        $ctx['company_email']   = EmailService::businessAddress()
             ?: (string) get_option('admin_email');
         $ctx['company_logo']    = PhotoHtmlBuilder::fromLogoUrl(
             Settings::string(SettingKeys::COMPANY_LOGO_URL, ''),

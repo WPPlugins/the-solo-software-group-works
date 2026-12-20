@@ -9,6 +9,7 @@ defined('ABSPATH') || exit;
 use DateTimeImmutable;
 use DateTimeZone;
 use TSSG\Works\Bootstrap\Edition;
+use TSSG\Works\Mail\Mailboxes;
 use TSSG\Works\Model\CalendarEntry;
 use TSSG\Works\Crm\Model\Meeting;
 use TSSG\Works\Crm\Model\Service;
@@ -664,14 +665,25 @@ final class IcsService
     /**
      * Organizer email for the VEVENT.
      *
-     * Reads the My Profile override only. The invite lands in a
-     * client's calendar, so an account with no CRM email falls
-     * through to the business address rather than exposing the
-     * WordPress login address. Cron and public-context calls have
-     * no logged-in user and take the same fallback.
+     * The main mailbox, where a Works Admin has named one (MAIL.md,
+     * Part 26): a calendar app answers an invitation to its
+     * organizer, and the main mailbox is where the business reads
+     * its replies, whoever sent the invitation.
+     *
+     * With none named it reads the My Profile override only. The
+     * invite lands in a client's calendar, so an account with no CRM
+     * email falls through to the business address rather than
+     * exposing the WordPress login address. Cron and public-context
+     * calls have no logged-in user and take the same fallback.
      */
     private static function organizerEmail(): string
     {
+        $main = method_exists(Mailboxes::class, 'main') ? Mailboxes::main() : null;
+
+        if ($main !== null && is_email((string) $main->address)) {
+            return (string) $main->address;
+        }
+
         $user = wp_get_current_user();
 
         if ($user->ID) {

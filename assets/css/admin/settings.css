@@ -375,6 +375,87 @@
 
 /* -- Team tab --------------------------------------------- */
 
+/* The bar over the people (MAIL.md, decision 197): the list search
+   and the Works access filter, core's (components.css), side by side
+   at a desk with the search taking the room, stacked on a phone. */
+.tssg-team-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px 16px;
+    margin: 20px 0 0;
+}
+
+.tssg-team-search {
+    flex: 1 1 320px;
+    min-width: 0;
+    max-width: 520px;
+}
+
+.tssg-team-tools .search-box {
+    margin: 0;
+}
+
+.tssg-team-tools .tssg-show-select .filter-select {
+    min-width: 180px;
+}
+
+/* How many are shown, of how many: "Showing 25 of 70 people". */
+.tssg-team-count {
+    margin: 10px 0 0;
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+
+.tssg-team-count:empty,
+.tssg-team-table[hidden],
+.tssg-team-empty[hidden] {
+    display: none;
+}
+
+/* What the search or the filter says when it finds nobody. */
+.tssg-team-empty {
+    margin: 12px 0 0;
+    padding: 28px 16px;
+    border: var(--border-card);
+    border-radius: var(--radius-lg);
+    background: var(--white);
+    font-size: 14px;
+    text-align: center;
+    color: var(--text-secondary);
+}
+
+/* Where the next page is asked for, under the last row: a quiet
+   line of three dots while it comes. */
+.tssg-team-more {
+    height: 1px;
+}
+
+.tssg-team-more[data-loading] {
+    height: auto;
+    padding: 14px 0 4px;
+    text-align: center;
+}
+
+.tssg-team-more[data-loading]::before {
+    content: "\2022\2002\2022\2002\2022";
+    font-size: 14px;
+    letter-spacing: 1px;
+    color: var(--text-faint);
+    animation: tssg-team-more 1.2s ease-in-out infinite;
+}
+
+@keyframes tssg-team-more {
+    0%, 100% { opacity: 0.35; }
+    50%      { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tssg-team-more[data-loading]::before {
+        animation: none;
+    }
+}
+
 .tssg-team-table {
     width: 100%;
     border-collapse: collapse;
@@ -398,20 +479,89 @@
     vertical-align: top;
 }
 
+/* The tab's own table, at a desk: a card of rows on the fog head,
+   each person's row parted from the next by a hairline. */
+@media (min-width: 783px) {
+    .tssg-team-table[data-team-table] {
+        border: var(--border-card);
+        border-radius: var(--radius-lg);
+        border-collapse: separate;
+        border-spacing: 0;
+        overflow: hidden;
+        background: var(--white);
+    }
+
+    .tssg-team-table[data-team-table] th {
+        padding: 10px 16px;
+        background: var(--fog);
+        font-size: 11px;
+    }
+
+    .tssg-team-table[data-team-table] td {
+        padding: 16px;
+    }
+
+    .tssg-team-table[data-team-table] tbody tr:last-child td {
+        border-bottom: 0;
+    }
+
+    .tssg-team-table[data-team-table] .tssg-team-col-user {
+        width: 34%;
+    }
+
+    .tssg-team-table[data-team-table] .tssg-team-col-wp {
+        width: 13%;
+    }
+
+    .tssg-team-table[data-team-table] td.tssg-team-col-wp,
+    .tssg-team-table[data-team-table] td.tssg-team-col-sms {
+        padding-top: 18px;
+        font-size: 13px;
+        color: var(--text-secondary);
+    }
+
+    .tssg-team-table[data-team-table] .tssg-team-col-owner {
+        width: 1%;
+        white-space: nowrap;
+        text-align: center;
+    }
+
+    .tssg-team-table[data-team-table] td.tssg-team-col-owner {
+        padding-top: 18px;
+    }
+}
+
 .tssg-team-name {
-    display: block;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    font-size: 15px;
     font-weight: 600;
+    line-height: 1.35;
     color: var(--text-primary);
+}
+
+.tssg-team-name-text {
+    overflow-wrap: anywhere;
 }
 
 .tssg-team-email {
     display: block;
-    font-size: 12px;
+    margin-top: 2px;
+    font-size: 13px;
     color: var(--text-secondary);
+    overflow-wrap: anywhere;
 }
 
 .tssg-role-assignment {
     max-width: 360px;
+}
+
+/* Works access is as wide as the card's other fields, the search and
+   the filter over the list (MAIL.md, decision 207) */
+.tssg-team-role-select {
+    width: 100%;
 }
 
 .tssg-role-fixed {
@@ -457,8 +607,8 @@
 }
 
 /* "Calendar feed on · Turn off", only while a member's feed is on.
-   The button is the row's compact pill (Make owner), a little taller
-   so it is an easy tap on a phone. */
+   The button is a compact pill, a little taller so it is an easy tap
+   on a phone. */
 .tssg-role-feed {
     display: flex;
     flex-wrap: wrap;
@@ -500,7 +650,26 @@
 .tssg-team-status.is-success { color: var(--teal); }
 .tssg-team-status.is-error   { color: var(--error-text); }
 
+/* A phone: each person a card. The name leads, the email under it,
+   then each value after its column's label, and at the foot Make
+   owner over a hairline, centered, where it is offered. */
 @media (max-width: 782px) {
+    .tssg-team-tools {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .tssg-team-search {
+        flex: 0 0 auto;
+        max-width: none;
+    }
+
+    .tssg-team-tools .tssg-show-select,
+    .tssg-team-tools .tssg-show-select .filter-dropdown,
+    .tssg-team-tools .tssg-show-select .filter-select {
+        width: 100%;
+    }
+
     .tssg-team-table thead {
         display: none;
     }
@@ -515,24 +684,36 @@
 
     .tssg-team-table tr {
         box-sizing: border-box;
-        border: 1px solid var(--smoke);
-        border-radius: 8px;
-        padding: 12px;
+        border: var(--border-card);
+        border-radius: var(--radius-lg);
+        padding: 14px 16px;
         margin-bottom: 12px;
+        background: var(--white);
+        box-shadow: var(--shadow-sm);
     }
 
     .tssg-team-table td {
+        box-sizing: border-box;
         border-bottom: 0;
-        padding: 0 0 10px;
+        padding: 0 0 12px;
     }
 
     .tssg-team-table td:last-child {
         padding-bottom: 0;
     }
 
-    .tssg-team-table td.tssg-team-col-wp {
-        font-size: 12px;
-        color: var(--text-secondary);
+    .tssg-team-table td.tssg-team-col-user {
+        padding-bottom: 14px;
+    }
+
+    .tssg-team-table td.tssg-team-col-wp,
+    .tssg-team-table td.tssg-team-col-sms {
+        font-size: 13px;
+        color: var(--text-primary);
+    }
+
+    .tssg-team-name {
+        font-size: 16px;
     }
 
     /* The head is not drawn here, so each value after the member's
@@ -546,8 +727,35 @@
         color: var(--text-muted);
     }
 
+    .tssg-team-table td.tssg-team-col-access::before {
+        display: block;
+        margin: 0 0 6px;
+    }
+
     .tssg-role-assignment {
         max-width: none;
+    }
+
+    .tssg-team-table td.tssg-team-col-owner {
+        margin-top: 2px;
+        padding-top: 12px;
+        border-top: 1px solid var(--smoke);
+        text-align: center;
+    }
+
+    /* Make owner in the middle of the card's foot (decision 208) */
+    .tssg-team-owner-control {
+        justify-content: center;
+    }
+
+    .tssg-team-table tr.is-owner td.tssg-team-col-owner,
+    .tssg-team-table tr:not(.may-own) td.tssg-team-col-owner {
+        display: none;
+    }
+
+    .tssg-team-table tr.is-owner td.tssg-team-col-sms,
+    .tssg-team-table tr:not(.may-own) td.tssg-team-col-sms {
+        padding-bottom: 0;
     }
 }
 
@@ -576,20 +784,23 @@
     padding: 8px 12px;
 }
 
-/* -- Team ownership. The badge and Make owner control are
-   gated by the row's is-owner class, so team-roles.js only
-   re-classes rows after a designation change. -- */
+/* -- Team ownership (MAIL.md, decisions 199 and 200). The badge and
+   Make owner follow the row's is-owner and may-own classes, so
+   team-roles.js only re-classes rows after a change. Make owner is a
+   quiet link at the foot of a card, offered where the person may be
+   the owner, a Works Admin or a WordPress administrator, and is not
+   the owner; Undo comes in Mail's toast. -- */
 
 .tssg-owner-badge {
     display: none;
-    margin-left: 6px;
-    padding: 1px 8px;
-    border-radius: 10px;
-    background: var(--navy-mid);
-    color: #fff;
+    padding: 1px 9px;
+    border-radius: var(--radius-pill);
+    background: var(--navy);
+    color: var(--white);
     font-size: 11px;
     font-weight: 600;
-    vertical-align: middle;
+    letter-spacing: 0.02em;
+    line-height: 1.6;
 }
 
 tr.is-owner .tssg-owner-badge {
@@ -597,26 +808,30 @@ tr.is-owner .tssg-owner-badge {
 }
 
 .tssg-team-owner-control {
-    display: block;
-    margin-top: 2px;
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 8px;
 }
 
-tr.is-owner .tssg-make-owner {
+button.tssg-link.tssg-make-owner {
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+tr.is-owner .tssg-make-owner,
+tr:not(.may-own) .tssg-make-owner {
     display: none;
 }
 
 .tssg-owner-status {
-    margin-left: 6px;
+    margin-left: 0;
     font-size: 12px;
 }
 
-/* Compact pill for the set-owner row control. Overrides the
-   inline-button base it shares; declared after it on purpose. */
-.tssg-make-owner {
-    padding: 3px 12px;
-    border-radius: var(--radius-pill);
-    font-size: 11px;
-    font-weight: 600;
+.tssg-owner-status:empty {
+    display: none;
 }
 
 /* -- Usage meters ------------------------------------------------------ */

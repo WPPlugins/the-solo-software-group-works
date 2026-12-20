@@ -42,10 +42,10 @@
             </div>
         </div>
 
-        <div class="tssg-modal-footer">
-            <button type="button" class="tssg-modal-btn tssg-modal-btn-ghost" id="tssg-books-void-cancel">Cancel</button>
-            <button type="button" class="tssg-modal-btn tssg-modal-btn-danger" id="tssg-books-void-submit">Void</button>
-        </div>
+        <x-tssg.modal-footer>
+            <x-tssg.modal-button id="tssg-books-void-cancel">Cancel</x-tssg.modal-button>
+            <x-tssg.modal-button tone="danger" id="tssg-books-void-submit">Void</x-tssg.modal-button>
+        </x-tssg.modal-footer>
 
     </div>
 </div>

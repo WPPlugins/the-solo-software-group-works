@@ -4,7 +4,7 @@ Tags: crm, invoicing, bookkeeping, accounting, contractors
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 8.3
-Stable tag: 3.0.3
+Stable tag: 3.1.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -217,12 +217,14 @@ business mailbox under Settings > Mail. The plugin signs in to the
 server you choose, over TLS with its certificate checked, and hands
 it each email the site sends: the recipient, the subject and the
 message. The mailbox's password is stored encrypted in your
-database. To find that server, Mail setup looks up your email
-domain's mail records through your server's own DNS resolver and
-asks your domain for the settings file mail apps read (for
-example.com, https://autoconfig.example.com/mail/config-v1.1.xml); the checkup
-reads the same domain's SPF, DMARC and MX records the same way when
-you run it. If your mail is with a provider such as Google, Yahoo,
+database. To find that server, Set up automatic email looks up your
+email domain's mail records through your server's own DNS resolver
+and asks your domain for the settings file mail apps read (for
+example.com, https://autoconfig.example.com/mail/config-v1.1.xml);
+the checkup reads the same domain's SPF, DMARC, MX and name server
+records the same way when you run it, with the SPF records of the
+mail servers your domain's record names or your web host sends
+through. If your mail is with a provider such as Google, Yahoo,
 iCloud, Zoho Mail or Fastmail, the server is that provider's, under
 your own account and its terms. Nothing passes through The Solo
 Software Group.
@@ -242,9 +244,9 @@ from a font service.
   depend on, all MIT License: illuminate/bus, collections,
   conditionable, contracts, filesystem, macroable, pipeline,
   reflection and support; symfony/clock, finder, translation,
-  translation-contracts, deprecation-contracts, polyfill-mbstring
-  and polyfill-php83 through polyfill-php86; psr/clock, container
-  and simple-cache; doctrine/inflector; voku/portable-ascii;
+  translation-contracts, deprecation-contracts, polyfill-mbstring,
+  polyfill-time and polyfill-php83 through polyfill-php86; psr/clock,
+  container and simple-cache; doctrine/inflector; voku/portable-ascii;
   carbonphp/carbon-doctrine-types
 * openspout/openspout (spreadsheet import and export), MIT License;
   one component under the Apache License 2.0, whose licence text
@@ -358,6 +360,162 @@ site when the delete option is on.
     locking the month.
 
 == Changelog ==
+
+= 3.1.1 =
+* The email window opens with Sending as, the name and the address
+  the email leaves from, and the email step of Send Notifier says the
+  same, with where a reply will come. Send and Schedule stand side by
+  side across the foot, half each, with Discard under them, and a
+  field brought into view stops above them.
+* In the email window, To, Cc and Bcc put a name that matches ahead
+  of an address that does, a text file attaches, and a saved reply
+  greets someone with no name on record as "there".
+* Every email Works sends, the automatic ones included, carries a
+  plain-text copy beside its designed one, with a table's cells kept
+  apart, for the mail apps and filters that read only that.
+* A mailbox whose server refuses it says what went wrong in a plain
+  sentence first, then the server's own words under The server said,
+  on its row and over an email that did not leave.
+* An unsubscribe, and an opt-in given again, is written on the
+  client's activity. The Clients list shows a business's primary
+  contact's email and phone where the business has none of its own.
+* The email editor no longer calls unknown the tags only a sent email
+  fills, and a queued message's condition reads in words of its own
+  kind.
+* In the email window, To, Cc and Bcc search as a name is typed, and
+  a long To or Cc line folds between people. The email editor's +
+  opens Insert, which puts a block after the one the caret is in.
+* Settings > Mail opens with Automatic emails send from, which holds
+  the mailbox with the From name, From address, Reply-To and Backup
+  From. Hourly sending limit is a section of its own. Mail setup's
+  Test step says to look in spam too, and where a test that landed
+  there leads.
+* Every select and text field wears the same corner and rim. Every
+  window's X is a white cross on a circle, a window with a form can
+  be swiped away on a phone, and the buttons at the foot of every
+  window are one size. The gold W in WordPress's bar is hidden while
+  a window is open.
+* A client's page: Send Email leads the Actions, with a menu of Write
+  a new email and the email notifiers the client can be sent. It lists
+  only what can be sent now, and with nothing to send it stays greyed
+  with the reason under it. An envelope beside a home client's Email
+  Address and a business's Company Email writes to that address,
+  greyed while it reads Bounced.
+* An email a person wrote shows on a record's page only to the people
+  on the mailbox it went through, and what Works sent on its own shows
+  to whoever may open the record. A record's Conversation panel shows
+  the three newest emails and See all, with its automatic emails as
+  one row that opens in place.
+* On a phone a window, the email window among them, rests on the
+  keyboard, so no strip of the page shows under Send and Schedule.
+* On a phone the email window opens with the keyboard up and To
+  ready to type in, and the AI button waits in its top bar.
+* Fixed: the Default Email Signoff keeps its lines, and a saved reply
+  goes above the signature, one with an apostrophe or an ampersand in
+  it included. On a notifier's page, a change in Write followed at
+  once by a reload is kept. Settings' browser tab reads Settings, and
+  the saved replies list leaves no empty bar under the words while it
+  is closed.
+* Security: only a Works Admin or a WordPress administrator can be
+  the business's owner, and an owner who loses that role or whose
+  account is deleted no longer gets the business's notices. A
+  refusal that repeats an address no longer holds the domain's email
+  for an hour.
+
+= 3.1.0 =
+* Notifier emails are written in a block editor of Works' own, with
+  Write, HTML and Preview. The words on a button and in a table's
+  cells change in place, a paste from a word processor keeps its
+  bold, italic and links and nothing else, and Preview shows the
+  email as it will arrive. A stock email saved untouched stays
+  exactly as it was.
+* Send Email on a client, a quote, an invoice and a job opens one
+  email window with the client in To. It takes attachments, your
+  signature and saved replies. A draft saves as you type and waits
+  on the record it was started from. Send has ten seconds of Undo,
+  and Schedule sends at the day and time you pick. The record's
+  Conversation panel shows the emails Works sent.
+* Send Notifier on a record opens one box: pick the notifier, change
+  its words for this send if you like, and confirm before it goes.
+* This is promotional: an email to one client that sells is marked
+  with a switch in the email window, and it leaves with your postal
+  address, the client's own unsubscribe link and one-press
+  unsubscribe. A client who opted out of marketing email is named
+  under To, and a promotional email is not sent to them.
+* The meeting box takes a length and details, and The client already
+  agreed puts the meeting on the calendar at once and sends the
+  client its confirmation in place of a request.
+* Under the From address, Settings > Mail says in plain words which
+  address your clients are given as your business's.
+* Emails an hour starts empty, and Works keeps under your host's own
+  limit. On Bluehost it sends up to 160 an hour from your domain, a
+  fifth under the 200 Bluehost takes, so your phone and mail app keep
+  room. On another host it sends until the host says your domain has
+  sent enough for the hour, then waits out the hour with nothing lost,
+  and from then on stays a fifth under what the host allowed.
+  Settings > Mail says how to send more an hour: ask your host to
+  raise its limit, then type the new figure there.
+* Carbon, a date library the template engine brings, is updated to
+  3.15.2 for two reports of slow handling of crafted input, in
+  functions Works does not call.
+
+= 3.0.5 =
+* A bounced address is remembered. When the mail server your mailbox
+  is on refuses an email because the address does not exist, the
+  client or contact reads Bounced under that email, with the day,
+  and the client's activity keeps the server's own words.
+* Nothing is sent to a bounced address until someone presses Try
+  again beside it. An automatic email is listed in Messages as
+  skipped, and where it came of something you just did, a new
+  client's welcome or a payment's receipt, Works says so as it
+  answers. Send Invoice, Send Proposal, a meeting request, Send
+  Notifier and a resend say why nothing was sent. Try again clears
+  the mark and sends nothing itself. A full mailbox, or a server
+  that judged an email spam, marks nothing.
+* The checkup's SPF row knows a web host that sends its customers'
+  mail out through servers of its own, as Bluehost does. Those are
+  the servers a receiving server sees, so a record that names only
+  your website's server now reads Needs fixing, with the record
+  that names them.
+* The checkup knows Zoho Mail's SPF record in each of Zoho's regions:
+  the United States, the EU, India, Australia and Japan. Outside the
+  United States it used to say it could not tell. A record that
+  names one.zoho.com, which Zoho offers a business that uses several
+  of its services, now passes.
+
+= 3.0.4 =
+* Mail setup is now Set up automatic email, named for what it sets
+  up: the mailbox the emails Works sends on its own (invoices,
+  reminders and notices) leave through. Its steps are Domain,
+  Mailbox, Test, Checkup and Done, and it leads back to where you
+  opened it: the setup wizard, the dashboard or Settings.
+* The Domain step shows your domain with Change, and says who
+  handles its email and what that means for the next step. The
+  field has an @ in front of it, and an @ typed into it is dropped.
+* The Mailbox step shows the mailbox your email leaves through as
+  Settings > Mail does, with Change mailbox and Keep. Connect and
+  Send test email are one wide button across the card.
+* Test and Checkup say Optional beside their titles. Next goes on
+  without them, and Skip is gone.
+* The checkup: every row has What is this?, which says what it
+  checks. A record to paste says where your domain's DNS is
+  managed, with a link to the steps of Bluehost, Namecheap,
+  Hostinger, SiteGround, Cloudflare or GoDaddy where one of them
+  manages it. A domain with two SPF records is given one record to
+  put in their place, and one with two DMARC records, or a DMARC
+  record with no policy, the one record it should have. The checkup
+  runs again by itself when another mailbox becomes your default.
+* Settings > Mail shows Change mailbox, Disconnect and Send a test
+  email under the mailbox your email leaves from, and its checkup is
+  the one the Checkup step shows.
+* The steps stand on one line at a desk, where Done used to sit
+  alone under the other four; the setup wizard's nine stand as five
+  and four.
+* A From address at Gmail, Yahoo or Outlook is refused with the name
+  of the button that fixes it: Set up automatic email, or Change
+  mailbox once a mailbox is your default.
+* The Done step lists a test email as soon as it is sent, even when
+  you moved on while it was sending.
 
 = 3.0.3 =
 * Mail setup: your site's email (quotes, invoices, receipts and

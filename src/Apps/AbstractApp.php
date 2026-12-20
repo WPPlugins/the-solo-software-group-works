@@ -384,8 +384,14 @@ abstract class AbstractApp
         return [];
     }
 
-    /** Sample values for a test send, covering every tag the app registers. */
+    /** Sample values for a test send, covering every tag the app registers and every tag of sentTags(). */
     public static function sampleContext(string $channel): array
+    {
+        return [];
+    }
+
+    /** @return list<string> the tags the app's own sends fill at dispatch that no group offers (a skipped visit's reason): known to the editor's warning, never offered in the picker */
+    public static function sentTags(): array
     {
         return [];
     }
@@ -398,6 +404,32 @@ abstract class AbstractApp
 
     /** @return array<string, array> stock notifier slug => meta in StockMessages' shape, with 'file' (the content file base) and 'audience' ('internal' to staff, 'external' to a client); core adds 'app' */
     public static function stockNotifiers(): array
+    {
+        return [];
+    }
+
+    /**
+     * The app's kinds of send (MAIL.md, Part 25, One way to send): a
+     * campaign, a testimonial or survey request. Every send walks the
+     * same box, picker, steps and confirm, and SendHandler asks the
+     * app's grant as every handler does (Sending\Sends, read app by
+     * app as Mail\Parties reads its sources).
+     *
+     * @return list<class-string<\TSSG\Works\Sending\SendKind>>
+     */
+    public static function sends(): array
+    {
+        return [];
+    }
+
+    /**
+     * The people the app's picked lists are drawn from, by the key
+     * each answers: the CRM's clients for a campaign or Mail's bulk
+     * send (Sending\Sends).
+     *
+     * @return list<class-string<\TSSG\Works\Contracts\SendAudience>>
+     */
+    public static function sendAudiences(): array
     {
         return [];
     }
@@ -466,6 +498,83 @@ abstract class AbstractApp
      * @return list<class-string<\TSSG\Works\Privacy\PersonalData>>
      */
     public static function privacySources(): array
+    {
+        return [];
+    }
+
+    /**
+     * Who the app knows at an email address: the CRM's clients, their
+     * contacts and client drafts. Mail asks each source whose an
+     * arriving email's address is and who to offer in To, after
+     * core's own answer for the team (Mail\Parties).
+     *
+     * @return list<class-string<\TSSG\Works\Contracts\MailParties>>
+     */
+    public static function mailParties(): array
+    {
+        return [];
+    }
+
+    /**
+     * The app's records an email can be about, by type: a proposal,
+     * an invoice, a job. Mail files a conversation on such a record
+     * and on its client, a record's Conversation panel lists what was
+     * filed there, and Send Email on a record names it (Mail\Filing,
+     * which reads each type with the app that named it). client is a
+     * 'Class::method' that answers the client id of a record, or
+     * null; also, where a conversation about the record is filed on
+     * more, one that answers those records (a meeting's job).
+     *
+     * logged names the notifiers, by slug, whose sends the record's
+     * own Activity already lists (an invoice's Sent): the Conversation
+     * panel leaves those sends out, since the record says them once
+     * already, and lists every other send (MAIL.md, decision 212).
+     *
+     * @return array<string, array{label: string, model: class-string<\TSSG\Works\Model\AbstractModel>, client: string, also?: string, search?: string, logged?: list<string>}> client answers ?int, also list<array{model: class-string, id: int}>
+     */
+    public static function mailRecords(): array
+    {
+        return [];
+    }
+
+    /**
+     * What a person can do with a conversation for the app: Save as
+     * lead, Add to job. Core draws the actions a conversation offers
+     * in its Actions and on an address-book person's page, and runs
+     * them through MailActionHandler, which asks the app's grant as
+     * every handler does (Mail\Seams::actions()).
+     *
+     * @return list<class-string<\TSSG\Works\Mail\Actions\ThreadAction>>
+     */
+    public static function mailActions(): array
+    {
+        return [];
+    }
+
+    /**
+     * Views the client card beside a conversation draws, by the kind
+     * of party the conversation is with (Mail\Parties' kinds). Each is
+     * drawn through @includeIf and given $party, Parties' answer for
+     * the address, and $thread (Mail\Seams::panels()).
+     *
+     * @return array<string, list<string>>
+     */
+    public static function mailPanels(): array
+    {
+        return [];
+    }
+
+    /**
+     * Mail the app takes for itself, by key: each email that arrives
+     * in a mailbox marked with the key is handed to the class, and
+     * what it takes need not show in the Inbox (Mail\MailSync, the
+     * mailbox's consumer column, Mail\Seams::consumers()). A key is
+     * the app's slug, a dot and a word, at most 40 characters:
+     * 'af.receipts'.
+     *
+     * @return array<string, class-string<\TSSG\Works\Contracts\MailConsumer>>
+     */
+    public static function mailConsumers(): array
     {
         return [];
     }

@@ -40,7 +40,10 @@
  * the rest of the save-core validation pattern.
  *
  * Model attachments upload as private (served through the streaming
- * endpoint); settings branding uploads stay public.
+ * endpoint); settings branding uploads stay public. A gallery inside
+ * data-model-scope (the email modal) belongs to the record that scope
+ * names, and its wrapper hears tssg:files-changed when a file is
+ * added, removed or put back.
  *
  * Requires: jQuery, TSSGAjax, TSSGFile, TSSGUndo, TSSGFileUpload
  */
@@ -368,7 +371,7 @@ jQuery(function ($) {
         prepareUpload(job.file).then(function (uploadFile) {
             job.file = uploadFile;
 
-            var formData = buildUploadFormData(uploadFile, job.dir, true);
+            var formData = buildUploadFormData(uploadFile, job.dir, true, job.$wrapper);
             var xhr      = new XMLHttpRequest();
 
             xhr.open('POST', TSSGAjax.ajaxUrl(), true);
@@ -479,6 +482,7 @@ jQuery(function ($) {
         revokeTile(job.$tile);
         paintPreviewCard(job.$wrapper, data);
         job.$tile.fadeOut(200, function () { $(this).remove(); });
+        job.$wrapper.trigger('tssg:files-changed');
     }
 
     function failTile($tile, message, canRetry, job) {
@@ -539,7 +543,19 @@ jQuery(function ($) {
         updatePagination($wrapper);
     }
 
-    function buildUploadFormData(file, uploadDir, isPrivate) {
+    // The record a gallery's files belong to: the page's own, or the
+    // one a part of the page writes instead (data-model-scope: the
+    // email modal's draft).
+    function recordOf($el) {
+        var $scope = $el ? $el.closest('[data-model-scope]') : $();
+
+        return {
+            model_class: $scope.length ? ($scope.attr('data-model-class') || '') : ($('#model-class').val() || ''),
+            model_id:    $scope.length ? ($scope.attr('data-model-id') || '') : ($('#model-id').val() || ''),
+        };
+    }
+
+    function buildUploadFormData(file, uploadDir, isPrivate, $wrapper) {
         var fd = new FormData();
         fd.append('action',     'tssg_upload_file');
         fd.append('nonce',      TSSGAjax.nonce('tssg_upload_file'));
@@ -550,8 +566,10 @@ jQuery(function ($) {
         // Gallery uploads carry the model context so the upload and the
         // File-row link happen in one request.
         if (isPrivate) {
-            fd.append('model_class', $('#model-class').val() || '');
-            fd.append('model_id',    $('#model-id').val()    || '');
+            var record = recordOf($wrapper);
+
+            fd.append('model_class', record.model_class);
+            fd.append('model_id',    record.model_id);
         }
         return fd;
     }
@@ -735,8 +753,9 @@ jQuery(function ($) {
         var fileId     = $(this).data('file-id');
         var $item      = $(this).closest('.file-preview-item');
         var $wrapper   = $item.closest('.tssg-file-upload');
-        var modelClass = $('#model-class').val();
-        var modelId    = $('#model-id').val();
+        var record     = recordOf($wrapper);
+        var modelClass = record.model_class;
+        var modelId    = record.model_id;
 
         TSSGUndo.run({
             $nodes:  $item,
@@ -755,8 +774,8 @@ jQuery(function ($) {
                     file_id:     fileId,
                 });
             },
-            onRemoved:    function () { updatePagination($wrapper); },
-            onRestored:   function () { updatePagination($wrapper); },
+            onRemoved:    function () { updatePagination($wrapper); $wrapper.trigger('tssg:files-changed'); },
+            onRestored:   function () { updatePagination($wrapper); $wrapper.trigger('tssg:files-changed'); },
             onRemoveFail: function (res) {
                 showUploadError($wrapper, parseError(res && res.data));
             },

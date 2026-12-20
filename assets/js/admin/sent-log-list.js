@@ -52,12 +52,11 @@ jQuery(function ($) {
                         $btn.prop('disabled', false);
                     });
 
-                    var msg = d.sent + ' sent';
-                    if (d.failed) msg += ', ' + d.failed + ' failed';
-
+                    // The server's sentence: the counts, then why a
+                    // resend failed, which nothing else on the page says.
                     TSSGModal.alert({
                         title:   'Resend Complete',
-                        message: msg,
+                        message: d.message,
                         onClose: function () { $(document).trigger('tssg:list-refresh'); },
                     });
                 })

@@ -100,6 +100,7 @@ final class EditAssets
         self::loadCampaignAssets($page);
         self::loadTestimonialAssets($page);
         self::loadSurveyAssets($page);
+        self::loadRecordMailAssets($page);
     }
 
     /** Credit note detail: the read-only view plus its refund and void actions. */
@@ -130,7 +131,44 @@ final class EditAssets
         );
     }
 
+    /**
+     * Core's Mail page, where a conversation with a client shows the
+     * client card and the CRM's actions (MAIL.md, Part 11). The card
+     * is drawn in the related-records rows the client's page draws,
+     * and Schedule a meeting and the card's Respond open the meeting
+     * box, whose script answers tssg:meeting:open. The page is core's
+     * and draws none of the CRM's markup, and a conversation arrives
+     * on it by AJAX after meeting.js has bound its box, once, as the
+     * page loads; so the box is drawn once, at the page's foot.
+     */
+    public static function mail(): void
+    {
+        SharedAssets::meetingAssets();
+
+        AssetConfig::style(
+            'tssg-related-records', 'related-records.css',
+            ['tssg-components'], root: 'crm'
+        );
+
+        add_action('admin_footer', static function (): void {
+            tssg_works_display_view('admin.partials.meeting-modal');
+            tssg_works_display_view('admin.partials.meeting-cancel-modal');
+        });
+    }
+
     // Module loaders
+
+    /** Send Email on a client, a proposal, an invoice and a job (x-tssg.record-send-email). */
+    private static function loadRecordMailAssets(string $page): void
+    {
+        $pages = array_merge(self::ADDRESS_PAGES, self::PROPOSAL_PAGES, self::JOB_PAGES, self::INVOICE_PAGES);
+
+        if (!in_array($page, $pages, true)) {
+            return;
+        }
+
+        AssetConfig::script('tssg-crm-mail', 'crm-mail.js', ['jquery'], root: 'crm');
+    }
 
     private static function loadClientAssets(
         string $page
@@ -690,6 +728,9 @@ final class EditAssets
             ['jquery', 'tssg-model-save', 'tssg-searchable-select',
              'tssg-ajax-core', 'tssg-dom-core'], root: 'crm'
         );
+
+        // Send opens the one way to send on this page.
+        AssetConfig::script('tssg-send-buttons', 'send-buttons.js', ['jquery'], root: 'crm');
     }
     
     private static function loadTestimonialAssets(
@@ -776,6 +817,7 @@ final class EditAssets
             'tssg-survey-js', 'survey.js',
             ['jquery', 'tssg-model-save', 'tssg-ajax-core'], root: 'crm'
         );
+        AssetConfig::script('tssg-send-buttons', 'send-buttons.js', ['jquery'], root: 'crm');
 
         // Shared line-items-core for drag/toast utilities
         AssetConfig::script(

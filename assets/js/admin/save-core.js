@@ -53,12 +53,18 @@
  * whatever has not been sent when the page goes anyway (the back
  * button, a reload, a closed tab) is sent as a beacon. A page may
  * register one parting request (onLeave), sent after its saves by
- * either way out.
+ * either way out. A typed value sent as a beacon is also kept in the
+ * tab for a moment, and the page that loads next puts it back where
+ * it was drawn without it (see "Back after a reload" below).
  *
  * tssg:field-saved event shape:
  *   $(document).trigger('tssg:field-saved', [{
  *     field, value, addressId, $field, responseData
  *   }])
+ *
+ * tssg:field-restored is raised on a field a reload put a parted
+ * value back into, once its save is on its way: a script that draws
+ * the field another way draws it again (email-editor.js).
  *
  * bindSaveListeners config:
  *   selector     CSS selector for autosave fields
@@ -94,6 +100,13 @@
     var FLASH_MS    = 380;
     // The longest a link waits for the page's saves before it leaves.
     var LEAVE_MS    = 4000;
+
+    // A value a page sent as it went, kept in the tab for the page
+    // that loads next (Back after a reload): where it is kept, how
+    // long one is worth putting back, and the fields it is kept for.
+    var PARTED_KEY        = 'tssg-parted';
+    var PARTED_MS         = 30000;
+    var TYPED_INPUT_TYPES = ['text', 'email', 'url', 'tel', 'number', 'search'];
 
     // Idle state, shared by every binding on the page: requests in
     // flight, open holds, whenIdle() promises still waiting, and each
@@ -337,16 +350,26 @@
 
         // The page is going. A request started now would be dropped
         // with it, so the save goes as a beacon and has no answer;
-        // like any write, it makes the parting request due again.
+        // like any write, it makes the parting request due again. The
+        // value is kept for the page that loads next, which may be
+        // drawn before the beacon lands (Back after a reload).
         if (leaving) {
             partingSent = false;
             window.TSSGAjax.beacon(ajaxAction, payload);
+            keepParted(ajaxAction, payload, $field);
             return;
         }
 
         return track(window.TSSGAjax.post(ajaxAction, payload, { silentFail: true })
             .done(function (data, response) {
                 showSavedFlash($field);
+
+                // What the record holds now, as the server spelled it
+                // where it changed it, which a value parted later is
+                // put back over (keepParted())
+                $field.data('saved-value', data && typeof data.stored === 'string'
+                    ? data.stored.trim()
+                    : String(payload.value == null ? '' : payload.value));
 
                 // An error a refused save left under the field ends
                 // with the save that goes through. A date field has
@@ -756,6 +779,13 @@
             save($field);
             showSavedFlash($field);
         });
+
+        // What a page of this tab sent as it went, put back where this
+        // page was drawn without it, once every script has started
+        // (an editor that draws the field another way among them).
+        $(function () {
+            setTimeout(function () { restoreParted(ajaxAction, selector, buildPayload, save); }, 0);
+        });
     }
 
     // -- Leaving the page
@@ -898,15 +928,153 @@
         }
     });
 
-    // Back from the back-forward cache: the page saves as it did.
-    window.addEventListener('pageshow', function () {
+    // Back from the back-forward cache: the page saves as it did, and
+    // what it parted with is in its own fields again, so nothing kept
+    // for it is put back over a later save (Back after a reload).
+    window.addEventListener('pageshow', function (e) {
         leaving     = false;
         partingSent = false;
+
+        if (e.persisted) dropParted(null);
     });
 
     document.addEventListener('visibilitychange', function () {
         if (document.visibilityState === 'hidden' && !leaving) flushPending();
     });
+
+    // -- Back after a reload
+    //
+    // A beacon is delivered after the page has gone, and a reload's
+    // own request can be read first: the page comes back drawn from
+    // the record as it stood before the save, though the save lands
+    // a moment later, and the next edit made there saves the old
+    // value back over it. A body edited in the email editor's Write
+    // and reloaded inside the debounce came back without the edit,
+    // and an edit in HTML then saved the old body for good (Grok's
+    // receipt of 3.1.1-rc.1).
+    //
+    // So a typed value sent as a beacon is also kept in the tab's
+    // sessionStorage, PARTED_MS at most, with the page and the field
+    // it belongs to and what the record held before it. The page
+    // that loads next puts it back only where that page was drawn
+    // with what the record held before, which is a page drawn ahead
+    // of its beacon: a page that shows the value already, or shows
+    // something else (a later save, another sign-in's), lets it go.
+    // A password and a secret are never kept, and a choice saves on
+    // its change, so only typed text is.
+
+    function restorable($field) {
+        if (!$field || !$field.jquery || $field.is('[data-save-when-left]')) return false;
+
+        var tag  = ($field.prop('tagName') || '').toLowerCase();
+        var type = ($field.attr('type')    || 'text').toLowerCase();
+
+        return tag === 'textarea' || (tag === 'input' && TYPED_INPUT_TYPES.includes(type));
+    }
+
+    function pageName() {
+        return window.location.pathname + window.location.search;
+    }
+
+    // The field a payload saves into: its action and every key but
+    // the value, in one order.
+    function fieldName(action, payload) {
+        var keys = Object.keys(payload || {}).filter(function (key) { return key !== 'value'; }).sort();
+
+        return action + '?' + keys.map(function (key) {
+            return key + '=' + String(payload[key] == null ? '' : payload[key]);
+        }).join('&');
+    }
+
+    /** What the tab keeps, without anything kept too long ago. */
+    function parted() {
+        var list;
+
+        try {
+            list = JSON.parse(window.sessionStorage.getItem(PARTED_KEY) || '[]');
+        } catch (e) {
+            return [];
+        }
+
+        var now = Date.now();
+
+        return Array.isArray(list)
+            ? list.filter(function (entry) { return entry && now - entry.at < PARTED_MS; })
+            : [];
+    }
+
+    function writeParted(list) {
+        try {
+            if (list.length) {
+                window.sessionStorage.setItem(PARTED_KEY, JSON.stringify(list));
+            } else {
+                window.sessionStorage.removeItem(PARTED_KEY);
+            }
+        } catch (e) {
+            // A tab that keeps nothing (storage off or full) leaves
+            // the beacon to land on its own
+        }
+    }
+
+    function keepParted(action, payload, $field) {
+        if (!restorable($field)) return;
+
+        var page = pageName();
+        var name = fieldName(action, payload);
+        var held = $field.data('saved-value');
+        var from = held === undefined ? String($field.prop('defaultValue') || '').trim() : String(held);
+        var list = parted().filter(function (entry) { return entry.page !== page || entry.name !== name; });
+
+        list.push({
+            page:  page,
+            name:  name,
+            from:  from,
+            value: String(payload.value == null ? '' : payload.value),
+            at:    Date.now(),
+        });
+
+        writeParted(list);
+    }
+
+    /** Let one kept value go, or with null every one of this page. */
+    function dropParted(gone) {
+        var page = pageName();
+
+        writeParted(parted().filter(function (entry) {
+            return entry.page !== page || (gone !== null && entry.name !== gone.name);
+        }));
+    }
+
+    function restoreParted(action, selector, buildPayload, save) {
+        var page    = pageName();
+        var waiting = parted().filter(function (entry) {
+            return entry.page === page && entry.name.indexOf(action + '?') === 0;
+        });
+
+        if (!waiting.length) return;
+
+        $(selector).each(function () {
+            var $field = $(this);
+
+            if (!restorable($field)) return;
+
+            var name  = fieldName(action, buildPayload($field));
+            var entry = waiting.filter(function (one) { return one.name === name; })[0];
+
+            if (!entry) return;
+
+            dropParted(entry);
+
+            if (getFieldValue($field) !== entry.from || entry.from === entry.value) return;
+
+            // The save is on its way before anyone is told, so a
+            // script that waits for the page's saves waits for this one
+            $field.val(entry.value);
+            $field.data('original-value', getFieldValue($field));
+            save($field);
+            $field.trigger('tssg:field-restored');
+        });
+    }
 
     // -- Public API
 

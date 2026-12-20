@@ -437,9 +437,11 @@ jQuery(document).ready(function ($) {
         });
     }
 
+    // The clear button beside this script's own box: a page's own
+    // search (PaginatedSearch's inputId) keeps its button to itself.
     function updateClearIcon() {
-        const hasValue   = $searchInput.val().trim() !== '';
-        const $clearBtn  = $('.search-clear-icon');
+        const hasValue   = ($searchInput.val() || '').trim() !== '';
+        const $clearBtn  = $searchInput.siblings('.search-clear-icon');
 
         if (hasValue && $clearBtn.length === 0) {
             $searchInput.after(
@@ -475,6 +477,7 @@ jQuery(document).ready(function ($) {
     });
 
     $(document).on('click', '.search-clear-icon', function (e) {
+        if (!$(this).siblings('#paginated-search-input').length) return;
         e.preventDefault();
         $searchInput.val('').focus();
         clearTimeout(searchTimeout);

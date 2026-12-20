@@ -10,7 +10,8 @@ defined('ABSPATH') || exit;
  * What a transport answers for one email (MAIL.md, Part 8, What a
  * transport answers): one of four answers, the Message-ID the email
  * left under, and the server's own words. A transport only reports;
- * EmailService decides what an answer means for the send.
+ * EmailService decides what an answer means for an automatic send,
+ * and Mail\Outbox for an email a person wrote.
  *
  *   sent         the server took the email
  *   unreachable  the server could not be reached or signed in to,
@@ -18,6 +19,12 @@ defined('ABSPATH') || exit;
  *   retry        the server said not now
  *   refused      the server said no to the recipient or to the
  *                email itself, and trying again cannot help
+ *
+ * An email to several people is one email to the server, which
+ * answers for each of them before it takes the email. Sent then
+ * means it took the email for at least one, and $refusedRecipients
+ * names each person it would not take it for, with its words for
+ * that person. Refused means it took the email for nobody.
  */
 final class SendResult
 {
@@ -35,13 +42,24 @@ final class SendResult
         public readonly bool $certificateFailed = false,
         /** @var list<string> */
         public readonly array $certificateNames = [],
+        /** @var list<array{address: string, words: string, bounced: bool}> */
+        public readonly array $refusedRecipients = [],
+        public readonly string $message = '',
     ) {
     }
 
-    /** $internetId is the Message-ID header as sent, or '' where the transport cannot know it. */
-    public static function sent(string $internetId = ''): self
+    /**
+     * $internetId is the Message-ID header as sent, or '' where the
+     * transport cannot know it. $refused names each recipient the
+     * server would not take the email for, and $message is the email
+     * as it left, where it asked for its copy
+     * (OutgoingMail::$keepCopy).
+     *
+     * @param list<array{address: string, words: string, bounced: bool}> $refused
+     */
+    public static function sent(string $internetId = '', array $refused = [], string $message = ''): self
     {
-        return new self(self::SENT, '', $internetId);
+        return new self(self::SENT, '', $internetId, false, false, false, [], $refused, $message);
     }
 
     /**
@@ -76,11 +94,15 @@ final class SendResult
     /**
      * $addressRefused says which of the two the server refused: the
      * recipient's address, or the email itself. The Messages log
-     * calls the first a bounce and the second a failure.
+     * calls the first a bounce and the second a failure. $refused
+     * names each recipient it refused, where the email named several
+     * and the answer for one is not the answer for all.
+     *
+     * @param list<array{address: string, words: string, bounced: bool}> $refused
      */
-    public static function refused(string $words, bool $addressRefused = false): self
+    public static function refused(string $words, bool $addressRefused = false, array $refused = []): self
     {
-        return new self(self::REFUSED, $words, '', $addressRefused);
+        return new self(self::REFUSED, $words, '', $addressRefused, false, false, [], $refused);
     }
 
     public function isSent(): bool
@@ -96,5 +118,22 @@ final class SendResult
     public function isRefused(): bool
     {
         return $this->answer === self::REFUSED;
+    }
+
+    /**
+     * What the server said of one recipient it refused, or null for
+     * one it did not refuse by name.
+     *
+     * @return array{address: string, words: string, bounced: bool}|null
+     */
+    public function refusalOf(string $address): ?array
+    {
+        foreach ($this->refusedRecipients as $refusal) {
+            if (strcasecmp($refusal['address'], $address) === 0) {
+                return $refusal;
+            }
+        }
+
+        return null;
     }
 }

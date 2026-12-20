@@ -552,7 +552,7 @@ final class CrmStockNotifiers
                 'mms'   => true,
             ],
             'description'    =>
-                'Admin confirmed proposed meeting time',
+                'Admin confirmed a meeting: the client\'s proposed time, or one already agreed',
         ],
         'meeting-booked' => [
             'title'          =>

@@ -8,6 +8,7 @@ defined('ABSPATH') || exit;
 
 use TSSG\Works\Vendor\Illuminate\View\Component;
 use TSSG\Works\Data\SmsConsentTier;
+use TSSG\Works\Mail\Bounces;
 use TSSG\Works\Service\SmsOptinService;
 
 /**
@@ -43,6 +44,15 @@ use TSSG\Works\Service\SmsOptinService;
  * "Asked" drives Send opt-in versus Resend. Offering a first send for
  * a request that already went out is how a client ends up asked twice.
  *
+ * A bounced address (core's MAIL.md, Part 8, Bounces):
+ *   While the address is marked bounced the email row reads Bounced,
+ *   says the day, and offers Try again, which clears the mark. The
+ *   mark is the address's and is kept by core (Mail\Bounces), so the
+ *   row asks for it by the address and shows it on every record that
+ *   keeps the address. It stands in for Verified and Unverified:
+ *   nothing is sent to the address until it is cleared, a
+ *   verification included.
+ *
  * Usage:
  *   <x-tssg.contact-status channel="email"
  *       :record="$model"
@@ -65,6 +75,10 @@ class ContactStatus extends Component
 
     /** SMS only. The tier the record holds. */
     public string $tier;
+
+    /** Email only. What happened to a bounced address, said beside its pill. */
+    public ?string $note;
+
     public string  $pillLabel;
     public string  $pillClass;
     public ?string $actionLabel;
@@ -83,6 +97,7 @@ class ContactStatus extends Component
         [$this->value, $this->active, $this->asked] = $this->readRecord($record);
 
         $this->tier = SmsConsentTier::normalize($record?->sms_consent_tier);
+        $this->note = $this->bounceNote();
 
         [$this->pillLabel, $this->pillClass]    = $this->resolvePill();
         [$this->actionLabel, $this->actionType] = $this->resolveAction();
@@ -129,12 +144,35 @@ class ContactStatus extends Component
     }
 
     /**
+     * The sentence for an address marked bounced, or null. Only the
+     * email row says it: the marketing row beside it reads the same
+     * address and would repeat it. A row that is not drawn asks
+     * nothing.
+     */
+    private function bounceNote(): ?string
+    {
+        if ($this->channel !== 'email' || !$this->shouldRender()) {
+            return null;
+        }
+
+        $mark = Bounces::markOf($this->value);
+
+        return $mark !== null
+            ? 'Email to this address bounced on ' . Bounces::dayOf((string) $mark->bounced_at) . '.'
+            : null;
+    }
+
+    /**
      * Word shown in the pill and its state class.
      *
      * @return array{0: string, 1: string} [label, class]
      */
     private function resolvePill(): array
     {
+        if ($this->note !== null) {
+            return ['Bounced', 'is-off'];
+        }
+
         return match ($this->channel) {
             'email' => $this->active
                 ? ['Verified',   'is-on']
@@ -185,6 +223,12 @@ class ContactStatus extends Component
             };
         }
 
+        // A bounced address offers the one thing that helps it. A
+        // verification would be held back like any other email.
+        if ($this->note !== null) {
+            return ['Try again', 'bounce_clear'];
+        }
+
         if ($this->active) {
             return [null, null];
         }
@@ -205,8 +249,10 @@ class ContactStatus extends Component
      * Rendered rows for the channels a saved field touches, keyed by
      * channel. The save handlers return this so the browser swaps in
      * server markup rather than rebuilding the component from its own
-     * copy of the label rules. The email field owns two rows,
-     * verification and marketing.
+     * copy of the label rules. The email field owns three rows:
+     * verification, marketing, and the envelope that writes to the
+     * address, absent while the address is empty and greyed while it
+     * bounced (MAIL.md, decision 210).
      *
      * An empty string means the row does not apply, e.g. the address
      * was cleared. Callers remove the row rather than replacing it.
@@ -238,6 +284,12 @@ class ContactStatus extends Component
             $html[$channel] = $row->shouldRender()
                 ? tssg_works_render_view('admin.components.contact-status', $row->data())
                 : '';
+
+            // The envelope stands under the email row and follows the
+            // address as the rows do (core's MAIL.md, decision 210)
+            if ($channel === 'email') {
+                $html['envelope'] = RecordSendEmail::envelopeFor($record);
+            }
         }
 
         return $html;

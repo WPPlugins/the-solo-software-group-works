@@ -275,6 +275,87 @@ final class StockMessages
             'description'    =>
                 'Marketing email opt-in request sent to recipient',
         ],
+
+        // Mail's own (MAIL.md, Part 14). The alerts, the digest and
+        // the after-hours reply are the paid edition's: their content
+        // files are stripped from the free one, which seeds none.
+        'mail-alert' => [
+            'title'          => 'New Mail Alert',
+            'category'       => 'system',
+            'recipient_type' => 'admin',
+            'required_tags'  => ['mail_link'],
+            'defaults'       => [
+                'email' => true,
+                'mms'   => true,
+            ],
+            'description'    =>
+                'New mail in a mailbox a team member asked to hear of, by email or text: who wrote and the subject, never the words',
+        ],
+        'mail-assigned' => [
+            'title'          => 'Conversation Assigned',
+            'category'       => 'system',
+            'recipient_type' => 'admin',
+            'required_tags'  => ['mail_link'],
+            'defaults'       => [
+                'email' => true,
+            ],
+            'description'    =>
+                'A conversation assigned to a team member by someone else',
+        ],
+        'mail-digest' => [
+            'title'          => 'Morning Mail Digest',
+            'category'       => 'system',
+            'recipient_type' => 'admin',
+            'required_tags'  => ['mail_waiting'],
+            'defaults'       => [
+                'email' => true,
+            ],
+            'description'    =>
+                'The client conversations nobody has answered, to each team member at 7:00 am, while the digest is switched on',
+        ],
+        'mail-after-hours' => [
+            'title'          => 'After-Hours Reply',
+            'category'       => 'system',
+            'recipient_type' => 'client',
+            'required_tags'  => [],
+            'defaults'       => [
+                'email' => true,
+            ],
+            'description'    =>
+                'The reply to a client or stranger whose email arrives outside the business hours, once a day, while it is switched on',
+        ],
+
+        // The stock saved replies (Mail\SavedReplies), in both editions
+        'reply-on-my-way' => [
+            'title'          => 'On My Way',
+            'category'       => 'reply',
+            'recipient_type' => 'client',
+            'required_tags'  => [],
+            'defaults'       => [
+                'email' => true,
+            ],
+            'description'    => 'A saved reply: on the way to the client',
+        ],
+        'reply-quote-follow-up' => [
+            'title'          => 'Quote Follow-Up',
+            'category'       => 'reply',
+            'recipient_type' => 'client',
+            'required_tags'  => [],
+            'defaults'       => [
+                'email' => true,
+            ],
+            'description'    => 'A saved reply: following up on a quote sent',
+        ],
+        'reply-thanks' => [
+            'title'          => 'Thank You',
+            'category'       => 'reply',
+            'recipient_type' => 'client',
+            'required_tags'  => [],
+            'defaults'       => [
+                'email' => true,
+            ],
+            'description'    => 'A saved reply: thanks for the work',
+        ],
     ];
 
     /**

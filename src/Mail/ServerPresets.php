@@ -32,12 +32,16 @@ use TSSG\Works\Model\Mailbox;
  *   daily_business
  *            the same for a mailbox on a business's own domain,
  *            where that differs
+ *   keeps_sent
+ *            true where it keeps its own copy of what is sent
+ *            through it, so Works adds none to the Sent folder
  *   spf      a server it sends a business's mail from => the records
  *            of its own that a business's SPF record names with
  *            include, the one it asks for first. Only what the
- *            provider publishes for that server: one it publishes by
- *            region or account is left out, and the checkup says it
- *            cannot tell from here.
+ *            provider publishes for that server: a record it keeps
+ *            by region goes under that region's servers, and one it
+ *            keeps by account is left out, where the checkup says
+ *            it cannot tell from here.
  *   intro    one line on what its password for a mail app is
  *   steps    making that password, each ['text' =>, 'note' =>]
  *   link     its own page for those steps, ['label' =>, 'url' =>]
@@ -183,11 +187,13 @@ final class ServerPresets
      * mailbox is no way out, since Works cannot sign in there. Null
      * for an address on any other domain. The settings save refuses
      * such a From address with these words, and the checkup says them
-     * of one already saved.
+     * of one already saved. The way out names the button Settings >
+     * Mail shows: Set up automatic email, or Change mailbox while a
+     * mailbox is the default ($connected).
      *
      * @return array{why: string, way: string, closed: bool}|null
      */
-    public static function claimed(string $address): ?array
+    public static function claimed(string $address, bool $connected = false): ?array
     {
         $address = strtolower(trim($address));
         $domain  = (string) substr((string) strrchr($address, '@'), 1);
@@ -206,7 +212,8 @@ final class ServerPresets
             'why'    => $why,
             'way'    => $closed
                 ? 'Use an address on your own domain.'
-                : 'Connect this mailbox in Mail setup and Works sends through its own server, or use an address on your own domain.',
+                : 'Connect this mailbox with ' . ($connected ? 'Change mailbox' : 'Set up automatic email')
+                    . ' and Works sends through its own server, or use an address on your own domain.',
             'closed' => $closed,
         ];
     }
@@ -254,6 +261,17 @@ final class ServerPresets
         return intdiv($daily, 24);
     }
 
+    /**
+     * Whether the provider behind a sending server keeps its own copy
+     * of what is sent through it, as Gmail does (MAIL.md, Part 5,
+     * Connect). A second copy added by Works would show every sent
+     * email twice.
+     */
+    public static function keepsSent(string $server): bool
+    {
+        return (bool) (self::get((string) self::keyOfServer($server))['keeps_sent'] ?? false);
+    }
+
     /** @return string[] every server a preset names */
     private static function serversOf(array $preset): array
     {
@@ -293,6 +311,7 @@ final class ServerPresets
             // Gmail's figure, and Google Workspace's for a business's domain
             'daily'          => 500,
             'daily_business' => 2000,
+            'keeps_sent'     => true,
             'spf'     => [
                 'smtp.gmail.com' => ['_spf.google.com'],
             ],
@@ -400,10 +419,22 @@ final class ServerPresets
      * for a business's domain. So the server follows what the
      * address, or the business's mail server, ends in.
      *
+     * Its SPF record follows the region too, under three names in
+     * each: the one its setup asks a domain to name, the one it asked
+     * for before, and the one for a business that sends through
+     * several of its services. Zoho's pages name only the records of
+     * an account kept in the United States, so each region's are as
+     * its own DNS held them on 11 December 2026 (MAIL.md, Part 8,
+     * The checkup).
+     *
      * @return array<string, mixed>
      */
     private static function zoho(): array
     {
+        $us = ['zohomail.com', 'zoho.com', 'one.zoho.com'];
+        $eu = ['zohomail.eu', 'zoho.eu', 'one.zoho.eu'];
+        $in = ['zohomail.in', 'zoho.in', 'one.zoho.in'];
+
         return [
             'label'   => 'Zoho Mail',
             'server'  => 'smtppro.zoho.com',
@@ -421,10 +452,15 @@ final class ServerPresets
                 'zoho.com.au' => 'smtppro.zoho.com.au',
                 'zoho.jp'     => 'smtppro.zoho.jp',
             ],
-            // Zoho publishes its record by region and names only the
-            // one for accounts kept in the United States
             'spf'     => [
-                'smtppro.zoho.com' => ['zohomail.com', 'zoho.com'],
+                'smtppro.zoho.com'    => $us,
+                'smtp.zoho.com'       => $us,
+                'smtppro.zoho.eu'     => $eu,
+                'smtp.zoho.eu'        => $eu,
+                'smtppro.zoho.in'     => $in,
+                'smtp.zoho.in'        => $in,
+                'smtppro.zoho.com.au' => ['zohomail.com.au', 'zoho.com.au', 'one.zoho.com.au'],
+                'smtppro.zoho.jp'     => ['zohomail.jp', 'zoho.jp', 'one.zoho.jp'],
             ],
             'intro'   => 'Zoho signs a mail app in with an app password where the account has two-factor authentication on, and with the account\'s own password where it has not.',
             'steps'   => [

@@ -130,6 +130,20 @@
     color:      var(--warning-text);
 }
 
+/* A bounced address says what happened beside its pill, so the row
+   takes the field's whole width and its sentence wraps on a phone. */
+.contact-status--noted {
+    display:      flex;
+    flex-wrap:    wrap;
+    row-gap:      4px;
+    margin-right: 0;
+    line-height:  1.5;
+}
+
+.contact-status .status-note {
+    color: var(--text-secondary);
+}
+
 /* Action link: centered dot before, small chevron after, brand color,
    no underline. Overrides the WP admin anchor blue explicitly. */
 .contact-status .status-action {
@@ -157,10 +171,38 @@
     line-height: 1;
 }
 
+/* A bounced address's sentence ends in its own full stop, and on a
+   phone the link drops to a line of its own, where a dot would lead
+   nothing. */
+.contact-status--noted .status-action::before {
+    content: none;
+}
+
 .contact-status .status-action:hover,
 .contact-status .status-action:focus {
     color:           var(--navy);
     text-decoration: none;
+}
+
+/* The envelope of a bounced address is a disabled control: greyed,
+   with no chevron, and the Bounced row above it says why (MAIL.md,
+   decision 210). That row takes a line of its own, so the envelope
+   starts the next one and has no dot to lead it. */
+.contact-status .status-action[aria-disabled="true"],
+.contact-status .status-action[aria-disabled="true"]:hover {
+    color:  var(--text-faint);
+    cursor: default;
+}
+
+.contact-status .status-action[aria-disabled="true"]::before,
+.contact-status .status-action[aria-disabled="true"]::after {
+    content: none;
+}
+
+/* A row that waits in a draft gate for the save that keeps its
+   record stays hidden over the row's own display. */
+.contact-status[hidden] {
+    display: none;
 }
 
 .contact-status .status-action.resend-sent {
@@ -235,6 +277,81 @@
 select.widefat {
     height: auto;
     max-height: 200px;
+}
+
+/* -- Fields over WordPress's skin
+   wp-admin's forms.css dresses a text field at input[type="text"]
+   weight and a select at .wp-core-ui select weight, (0,1,1), above
+   any single class, so a Works field drew WordPress's corner and
+   grey rim whatever .autosave-field or .filter-select said, and a
+   select WordPress's arrow too: on WordPress 7.2 a 2px corner that
+   stood beside the 6px of every field that pins its own look. These
+   rules restate the house field at that same weight and win because
+   this sheet prints after forms.css. An app's sheet prints later
+   still, so its rule at that weight keeps the look it gives (a field
+   joined to its suffix, a field in a box that draws the rim), and a
+   rule of two classes outranks these outright. A disabled field
+   keeps WordPress's greys. Nothing here sizes a field but the room a
+   select's arrow takes. COMPONENTS.md, Fields. */
+
+.tssg-works select,
+.tssg-works input:where([type="text"], [type="email"], [type="tel"],
+        [type="url"], [type="number"], [type="search"], [type="password"],
+        [type="date"], [type="time"], [type="datetime-local"],
+        [type="month"], [type="week"]) {
+    border-width:  1.5px;
+    border-style:  solid;
+    border-radius: var(--radius);
+}
+
+.tssg-works select:where(:enabled),
+.tssg-works input:where([type="text"], [type="email"], [type="tel"],
+        [type="url"], [type="number"], [type="search"], [type="password"],
+        [type="date"], [type="time"], [type="datetime-local"],
+        [type="month"], [type="week"]):where(:enabled) {
+    border-color: var(--control-border);
+    color:        var(--text-primary);
+}
+
+/* The arrow is .filter-select's. A multiple select keeps none:
+   WordPress's [multiple] rule is two classes' weight. */
+.tssg-works select {
+    padding-right:       32px;
+    background-image:    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%235E6F87' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E");
+    background-repeat:   no-repeat;
+    background-position: right 12px center;
+    background-size:     12px;
+}
+
+.tssg-works select:disabled {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%239BA8BA' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E");
+}
+
+/* WordPress darkens a select's rim to near black on hover and greys
+   it again while pressed. */
+.tssg-works select:where(:enabled):hover {
+    border-color: var(--navy-mid);
+    color:        var(--text-primary);
+}
+
+.tssg-works select:is(:focus, :active),
+.tssg-works input:where([type="text"], [type="email"], [type="tel"],
+        [type="url"], [type="number"], [type="search"], [type="password"],
+        [type="date"], [type="time"], [type="datetime-local"],
+        [type="month"], [type="week"]):focus,
+:where(.tssg-works) textarea:focus {
+    border-color: var(--navy-mid);
+    box-shadow:   var(--shadow-focus);
+    outline:      none;
+}
+
+/* WordPress's textarea rule is a bare element, (0,0,1), so a class
+   already wins over it; this gives a textarea with no class of its
+   own the house rim at that same weight. */
+:where(.tssg-works) textarea {
+    border:        var(--border-input);
+    border-radius: var(--radius);
+    color:         var(--text-primary);
 }
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -588,6 +705,99 @@ tr.tssg-switch-row .tssg-switch__bell {
 }
 
 /* ────────────────────────────────────────────────────────────────────────────
+   TOGGLE PILLS
+   TogglePills: a set of on and off answers as the address block's role
+   pills are drawn, a capsule each, here navy while on (COMPONENTS.md,
+   Toggle pills). The checkbox stays the control, out of sight inside
+   its label, and the pill shows its state, its hover and its focus.
+   Restated at the global checkbox skin's weight, which would otherwise
+   draw the hidden box.
+──────────────────────────────────────────────────────────────────────────── */
+
+.tssg-toggle-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+}
+
+/* Spread over one row in equal widths: a short set that stays on one
+   line on a phone. */
+.tssg-toggle-pills--even {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    max-width: 440px;
+}
+
+.tssg-toggle-pill {
+    position: relative;
+    display: flex;
+    margin: 0;
+}
+
+body.wp-admin .tssg-toggle-pill input.tssg-toggle-pill__input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    border: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.tssg-toggle-pill__word {
+    display: inline-flex;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    height: 32px;
+    padding: 0 14px;
+    border: 1.5px solid var(--smoke);
+    border-radius: var(--radius-pill);
+    background: var(--smoke);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--text-secondary);
+    user-select: none;
+    transition: background var(--t-fast), border-color var(--t-fast), color var(--t-fast);
+}
+
+.tssg-toggle-pills--even .tssg-toggle-pill__word {
+    padding: 0 4px;
+}
+
+.tssg-toggle-pill:hover .tssg-toggle-pill__word {
+    border-color: var(--navy-light);
+    color: var(--navy);
+}
+
+.tssg-toggle-pill__input:checked + .tssg-toggle-pill__word {
+    border-color: var(--navy);
+    background: var(--navy);
+    color: var(--white);
+}
+
+.tssg-toggle-pill:hover .tssg-toggle-pill__input:checked + .tssg-toggle-pill__word {
+    border-color: var(--navy-mid);
+    background: var(--navy-mid);
+}
+
+.tssg-toggle-pill__input:focus-visible + .tssg-toggle-pill__word {
+    outline: 2px solid var(--navy-mid);
+    outline-offset: 2px;
+}
+
+.tssg-toggle-pill__input:disabled + .tssg-toggle-pill__word {
+    opacity: 0.55;
+}
+
+/* ────────────────────────────────────────────────────────────────────────────
    CHOICE LIST
    ChoiceList and Choice: one answer of several, each a row of its own
    with a note under it. The row is the label. The radio is drawn here
@@ -690,6 +900,21 @@ body.wp-admin input[type="radio"].tssg-choice__input:disabled {
     font-weight: 600;
     line-height: 1.35;
     color: var(--text-primary);
+}
+
+/* A label with a badge beside it, which wraps under the label on a
+   narrow row. */
+.tssg-choice__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 8px;
+}
+
+.tssg-badge.tssg-choice__badge {
+    background: var(--gold-pale);
+    color: var(--gold-text);
+    font-weight: 600;
 }
 
 .tssg-choice__note {
@@ -835,6 +1060,200 @@ textarea.widefat {
     font-size: 16px;
     width: 16px;
     height: 16px;
+}
+
+/* ────────────────────────────────────────────────────────────────────────────
+   SEARCH BOX, FILTER FIELD AND SHOW SELECT
+   x-tssg.paginated-search, a filter's label and select (x-tssg.filter-
+   dropdown) and x-tssg.show-select, drawn the same on every page that
+   carries them. They stood in list.css until Settings > Team drew a
+   search and a filter (MAIL.md, decision 197): Settings loads list.css
+   for a phone alone, and at a desk the box had no rim and its clear
+   icon no place. list.css still places them on a list page and says
+   how they stack on a phone. COMPONENTS.md, PaginatedSearch.
+──────────────────────────────────────────────────────────────────────────── */
+
+.search-box {
+    margin: 10px 0;
+    display: flex;
+    gap: 8px;
+}
+
+.search-input-wrapper {
+    position: relative;
+    flex: 1;
+}
+
+#paginated-search-input,
+.search-input-wrapper .tssg-search-input {
+    width: 100%;
+    padding: 8px 32px 8px 12px;
+    border: 1.5px solid var(--control-border);
+    border-radius: var(--radius);
+    font-size: 14px;
+    color: var(--text-primary);
+    background: var(--white);
+    transition: border-color var(--t-slow), box-shadow var(--t-slow);
+}
+
+#paginated-search-input:focus,
+.search-input-wrapper .tssg-search-input:focus {
+    border-color: var(--navy-mid);
+    box-shadow: var(--shadow-focus);
+    outline: none;
+}
+
+.search-clear-icon {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    font-size: 24px;
+    font-weight: 300;
+    color: var(--text-faint);
+    cursor: pointer;
+    padding: 0 8px;
+    line-height: 1;
+    transition: color var(--t-slow);
+    z-index: 10;
+}
+
+.search-clear-icon:hover {
+    color: var(--error);
+}
+
+.filter-dropdown {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.filter-label {
+    font-weight: 500;
+    font-size: 12px;
+    color: var(--text-secondary);
+    letter-spacing: 0.02em;
+}
+
+.filter-select {
+    padding: 8px 32px 8px 12px;
+    border: 1.5px solid var(--control-border);
+    border-radius: var(--radius);
+    background: var(--white);
+    font-size: 14px;
+    color: var(--text-primary);
+    min-width: 160px;
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%235E6F87' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 12px;
+    transition: border-color var(--t-slow), box-shadow var(--t-slow);
+}
+
+.filter-select:focus {
+    border-color: var(--navy-mid);
+    outline: none;
+    box-shadow: var(--shadow-focus);
+}
+
+/* -- The show select (x-tssg.show-select): a page's own choice of
+      what it shows, a year, drawn as a filter is and sized to what
+      it holds, on a phone too. Never wider than its row: a long
+      option, a mailbox's address, is cut short in the closed select
+      rather than pushing the page past the screen. */
+
+.tssg-show-select {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+}
+
+.tssg-show-select .filter-dropdown {
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.tssg-show-select .filter-select {
+    width: auto;
+    min-width: 120px;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ────────────────────────────────────────────────────────────────────────────
+   FILTER PANEL IN A SHEET
+   x-tssg.filter-panel with sheet (COMPONENTS.md, Filter panel): a list's
+   dropdowns in a sheet of their own, the send picker's Filters, with
+   Clear all at the top and a field a row. A sheet opens on any page,
+   list or not, so the filter's label and select are drawn here as
+   list.css draws them on a list.
+   ──────────────────────────────────────────────────────────────────────────── */
+
+.tssg-filter-panel-sheet__head {
+    display:         flex;
+    justify-content: flex-end;
+    margin:          -4px 0 10px;
+}
+
+.tssg-filter-panel-sheet__head .tssg-link {
+    min-height: 32px;
+    font-size:  14px;
+}
+
+.tssg-filter-panel-sheet__grid {
+    display:               grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap:                   14px;
+}
+
+.tssg-filter-panel-sheet .filter-dropdown {
+    display:        flex;
+    flex-direction: column;
+    gap:            6px;
+    min-width:      0;
+}
+
+.tssg-filter-panel-sheet .filter-label {
+    font-size:      12px;
+    font-weight:    500;
+    letter-spacing: 0.02em;
+    color:          var(--text-secondary);
+}
+
+.tssg-filter-panel-sheet .filter-select,
+.tssg-filter-panel-sheet input[type="date"] {
+    width:       100%;
+    max-width:   none;
+    min-width:   0;
+    min-height:  44px;
+    margin:      0;
+    padding:     8px 32px 8px 12px;
+    background-color: var(--white);
+    font-size:   16px;
+    line-height: 1.4;
+    cursor:      pointer;
+}
+
+.tssg-filter-panel-sheet input[type="date"] {
+    padding-right: 12px;
+}
+
+@media (min-width: 783px) {
+    .tssg-filter-panel-sheet .filter-select,
+    .tssg-filter-panel-sheet input[type="date"] {
+        font-size: 14px;
+    }
 }
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -1081,6 +1500,7 @@ textarea.widefat {
 .tssg-badge-action-payment_received,
 .tssg-badge-action-payment_manual,
 .tssg-badge-action-sms_optin_granted,
+.tssg-badge-action-marketing_optin_granted,
 .tssg-badge-action-welcome_sent,
 .tssg-badge-action-receipt_generated,
 .tssg-badge-action-recurring_generated,
@@ -1115,6 +1535,7 @@ textarea.widefat {
 .tssg-badge-action-settings_changed,
 .tssg-badge-action-photo_attached,
 .tssg-badge-action-inbound_sms,
+.tssg-badge-action-email_tried_again,
 .tssg-badge-action-carry_forward,
 .tssg-badge-action-carry_forward_paid,
 .tssg-badge-action-payments_transferred,
@@ -1151,6 +1572,8 @@ textarea.widefat {
 .tssg-badge-action-cancelled,
 .tssg-badge-action-refund_denied,
 .tssg-badge-action-sms_optin_revoked,
+.tssg-badge-action-marketing_optin_revoked,
+.tssg-badge-action-email_bounced,
 .tssg-badge-action-recurring_disabled,
 .tssg-badge-action-superseded,
 .tssg-badge-action-credit_voided,
@@ -1325,26 +1748,37 @@ a.tssg-send-option--locked {
     color: var(--text-muted);
 }
 
-/* Shared by every message the send dropdown can show. Block, so
-   two causes stack as separate lines rather than running into one
-   another, and named once so a new message inherits it instead of
-   rendering as raw body text. */
-.tssg-send-note {
-    display:       none;
-    padding:       8px 12px;
-    font-size:     11px;
-    color:         var(--text-muted);
-    font-style:    italic;
-    line-height:   1.5;
+/* Write a new email heads the client's Send Email menu (MAIL.md,
+   decision 209): no notifier, so it is set apart from the list under
+   it by its weight and a rule. */
+.tssg-send-write {
+    font-weight: 500;
 }
 
-.tssg-send-note + .tssg-send-note {
-    padding-top: 0;
+.tssg-send-write:not(:last-child) {
+    border-bottom: 1px solid var(--smoke);
 }
 
-.tssg-send-empty,
-.tssg-send-gated-msg,
-.tssg-send-mms-hint {
+.tssg-send-write .dashicons {
+    color: var(--teal);
+}
+
+/* A send button and the lines under it that say why it is closed or
+   what to know before sending, one block in the actions grid so a
+   line stays with its own button. Each line is a block of its own,
+   so two never run together, and [hidden] wins over the display. */
+.tssg-send-why {
+    margin:      6px 2px 0;
+    font-size:   12px;
+    line-height: 1.45;
+    color:       var(--text-muted);
+}
+
+.tssg-send-why[hidden] {
+    display: none;
+}
+
+.tssg-send-empty {
     display:     none;
     padding:     10px 12px;
     font-size:   11px;
@@ -1987,6 +2421,20 @@ a.tssg-send-option--locked {
     }
 }
 
+/* The wide row: a card's one main action, the press the card is for
+   (Mail setup's Send test email, Make the mailbox and Connect), as
+   wide as the card, so it reads as the way on. The one exception to a
+   button of its label's width (COMPONENTS.md, A row of buttons, The
+   wide row): one primary button a row, never a pair. */
+.tssg-btn-row.tssg-btn-row--wide {
+    width: 100%;
+}
+
+.tssg-btn-row--wide > .tssg-btn {
+    min-height: 46px;
+    font-size:  15px;
+}
+
 .tssg-btn-primary {
     --tssg-fg:    var(--white);
     background:   var(--navy);
@@ -2076,12 +2524,112 @@ a.tssg-send-option--locked {
     color: var(--periwinkle);
 }
 
+/* The small button (COMPONENTS.md, The small button): a press that
+   stands under a line of a card and is not the card's main action,
+   the Team card's Change password. Navy on
+   white with a navy rim, filled on hover; every small button is the
+   same height, and in a set (.tssg-btn-set) the same width, the
+   widest label's, never under 140px. A set stands at the start of
+   its line, where a .tssg-btn-row would center (MAIL.md, decision
+   198). */
+.tssg-btn.tssg-btn-small {
+    --tssg-fg:    var(--navy);
+    box-sizing:   border-box;
+    min-width:    140px;
+    min-height:   32px;
+    padding:      5px 12px;
+    border-color: var(--navy);
+    background:   var(--white);
+    color:        var(--tssg-fg);
+    font-size:    12px;
+    font-weight:  600;
+    white-space:  normal;
+    text-align:   center;
+}
+
+.tssg-btn.tssg-btn-small:hover,
+.tssg-btn.tssg-btn-small:focus-visible {
+    --tssg-fg:  var(--white);
+    background: var(--navy);
+}
+
+.tssg-btn.tssg-btn-small:focus-visible {
+    outline:    none;
+    box-shadow: var(--shadow-focus);
+}
+
+.tssg-btn-set {
+    display:           inline-grid;
+    grid-auto-flow:    column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap:               8px;
+    max-width:         100%;
+}
+
+.tssg-btn-set > [hidden] {
+    display: none;
+}
+
+/* Two small buttons side by side need about 300px; a narrower card
+   stacks them, each the set's full width. */
+@media (max-width: 360px) {
+    .tssg-btn-set {
+        grid-auto-flow: row;
+        width:          100%;
+    }
+}
+
+/* The add press (COMPONENTS.md, The add press): a press that adds what
+   is not there yet, drawn as the line items' Add line item is, a gold
+   dashed edge with its words in the middle, across what it adds to
+   and as tall as the fields beside it. The Team card's Add a work
+   email, Set up work email, Connect and Add their email (MAIL.md,
+   decision 206). Its words take --gold-text, which reads on white. */
+.tssg-btn-add {
+    display:         flex;
+    align-items:     center;
+    justify-content: center;
+    box-sizing:      border-box;
+    width:           100%;
+    min-height:      42px;
+    padding:         8px 16px;
+    border:          1.5px dashed var(--gold);
+    border-radius:   var(--radius);
+    background:      none;
+    color:           var(--gold-text);
+    font:            inherit;
+    font-size:       13px;
+    font-weight:     600;
+    line-height:     1.3;
+    text-align:      center;
+    cursor:          pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition:      background var(--t-base), border-color var(--t-base);
+}
+
+.tssg-btn-add:hover {
+    background:   var(--tint-gold);
+    border-color: var(--gold-light);
+}
+
+.tssg-btn-add:focus-visible {
+    outline:    none;
+    box-shadow: var(--shadow-focus);
+}
+
+.tssg-btn-add:disabled {
+    opacity: 0.5;
+    cursor:  not-allowed;
+}
+
 /* -- The AI mark
    The assistant's own glyph at a button's scale. A control whose
-   press sends something to an AI provider carries it before its
-   label, so a press that spends a request is never mistaken for one
-   that does not. The face and the two colours are the assistant
-   pill's (ai-widget.css). */
+   press sends something to an AI provider wears it, so a press that
+   spends a request is never mistaken for one that does not. A set of
+   such presses on one thing wears it once, as the pill whose sheet
+   offers it (COMPONENTS.md, AI mark). The face and the two colours
+   are the assistant pill's (ai-widget.css). Mail labels its own with
+   a flat tag instead (mail-assist.css). */
 .tssg-ai-mark {
     display: inline-flex;
     align-items: center;
@@ -2109,6 +2657,17 @@ a.tssg-send-option--locked {
     font-weight: 600;
     line-height: 1.5;
     color: var(--text-primary);
+}
+
+/* What a set of such presses uses, said once at its foot
+   (AIService::usesNote(), "Uses this site's AI account"): the chips
+   the assistant's sheet offers on a record or the email modal. */
+.tssg-ai-uses {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+    text-align: center;
 }
 
 /* -- Action divider (labeled sub-group separator within a panel) -- */
@@ -3458,16 +4017,18 @@ body {
 
 /* A message that has to be read in full (TSSGToast.show's wrap):
    the capsule grows to its lines, keeping the left padding that
-   clears the AI pill. Past 40% of the screen the message scrolls
+   clears the AI pill. Its 48px counts the padding (border-box), so a
+   message of one line stands exactly as tall as the pill, a capsule
+   like any other toast. Past 40% of the screen the message scrolls
    inside it, so a long one never runs off the top edge. The scroll
    sits on the message, not the capsule, which centers its items:
    a centered overflow would cut off the top lines for good. */
 .tssg-toast--wrap {
+    box-sizing: border-box;
     height: auto;
     min-height: 48px;
     padding-top: 10px;
     padding-bottom: 10px;
-    border-radius: 16px;
 }
 
 .tssg-toast--wrap .tssg-toast__message {
@@ -4222,4 +4783,65 @@ textarea.tssg-field-actions__input {
     .tssg-field-actions__input {
         font-size: 14px;
     }
+}
+
+/* ============================================================================
+   SEALED FRAME
+   x-tssg.sealed-frame: a sandboxed frame for markup the page does
+   not trust. A frame the page cannot see into keeps a fixed height;
+   sealed-frame.js fits the others to what they hold, so the height
+   here is only where such a frame stands until it is measured.
+   ============================================================================ */
+
+.tssg-sealed-frame {
+    display: block;
+    width: 100%;
+    height: 320px;
+    background: var(--white);
+    border: 1.5px solid var(--smoke);
+    border-radius: var(--radius);
+}
+
+/* A fitted frame is what it holds, part of the page around it: no
+   frame of its own, and no scrollbar down its side. */
+.tssg-sealed-frame--fit {
+    height: 160px;
+    border: 0;
+    border-radius: 0;
+}
+
+@media (min-width: 783px) {
+    .tssg-sealed-frame:not(.tssg-sealed-frame--fit) {
+        height: 420px;
+    }
+}
+
+/* ============================================================================
+   PASSWORD AGAIN
+   x-tssg.password-again: the prompt for the WordPress password asked
+   again. A form modal (header.css) with one field.
+   ============================================================================ */
+
+/* Asked from inside other modals, and it sits before the page's
+   content in the layout, so DOM order alone would put a page's own
+   overlay above it: it stands over them all, the confirm modal
+   included. */
+.tssg-password-again {
+    z-index: 10000002;
+}
+
+.tssg-password-again__field {
+    margin-top: 16px;
+}
+
+.tssg-password-again__field label {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.tssg-password-again__field input[type="password"] {
+    min-height: 40px;
 }

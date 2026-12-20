@@ -20,12 +20,14 @@
       $settingsUrl (string) Settings > Mail
 --}}
 
-<h2 class="tssg-wizard-step-title">{{ $isDone ? 'Mail is set up.' : 'Finish' }}</h2>
+{{-- Setup is finished only with a mailbox (MailSetup::isDone()), so
+     the sentence that names it always has one to name. --}}
+<h2 class="tssg-wizard-step-title">{{ $isDone ? 'Automatic email is set up.' : 'Finish' }}</h2>
 <p class="tssg-wizard-step-lead">
     @if($isDone)
-        Your automatic emails leave through your mailbox from here on.
+        Your emails leave through {{ $mailbox['address'] }} from here on.
     @else
-        What Mail starts with. Change anything here, then finish.
+        What automatic email starts with. Change anything here, then finish.
     @endif
 </p>
 
@@ -47,9 +49,9 @@
 @if($mailbox === null)
 
     <div class="tssg-wizard-card">
-        <p class="tssg-mail-line">Mail needs a connected mailbox before it can finish. Until then your emails go by this website's own mailer, as they always have.</p>
+        <p class="tssg-mail-line">Automatic email needs a mailbox before it can finish. Until then your emails go by this website's own mailer, as they always have.</p>
         <div class="tssg-btn-row">
-            <button type="button" class="tssg-btn tssg-btn-secondary" data-mail-go="addresses">Open the Addresses step</button>
+            <button type="button" class="tssg-btn tssg-btn-secondary" data-mail-go="addresses">Open the Mailbox step</button>
         </div>
     </div>
 

@@ -255,6 +255,12 @@ body.tssg-public input[type="checkbox"]:disabled:checked {
     }
 }
 
+/* The wide row: a card's one main action, as wide as the card
+   (COMPONENTS.md, A row of buttons, The wide row). */
+.tssg-btn-row.tssg-btn-row--wide {
+    width: 100%;
+}
+
 /* Off-screen textarea used by the execCommand clipboard fallback.
    Shared utility: any public page with a copy button uses it. */
 .tssg-copy-fallback {

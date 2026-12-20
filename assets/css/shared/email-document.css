@@ -3,13 +3,13 @@
 
    Base styles for the email documents the admin previews inside a
    sandboxed frame: the stored notifier and campaign bodies
-   (HtmlPreview) and the draft body on the editor's Preview tab
-   (email-preview.js). A frame document is its own page and carries
-   its own stylesheet, so this file is registered as the
-   tssg-email-document handle and linked into the frame by URL; it
-   is never enqueued on the admin page. The body rules mirror what
-   EmailService writes into outgoing mail, so the preview shows what
-   the recipient sees. */
+   (HtmlPreview), and the email editor's Preview and the markup it
+   does not draw (email-editor.js). A frame document is its own
+   page and carries its own stylesheet, so this file is registered
+   as the tssg-email-document handle and linked into the frame by
+   URL; it is never enqueued on the admin page. The body rules
+   mirror what EmailService writes into outgoing mail, so the
+   preview shows what the recipient sees. */
 
 html,
 body {

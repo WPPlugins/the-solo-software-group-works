@@ -15,8 +15,10 @@ use TSSG\Works\Handlers\FileUploadHandler;
 use TSSG\Works\Handlers\MoveLayoutHandler;
 use TSSG\Works\Settings\Settings;
 use TSSG\Works\Settings\SettingKeys;
+use TSSG\Works\Utils\EmailBody;
 use TSSG\Works\Utils\FormatUtils;
 use TSSG\Works\Utils\ImageProcessor;
+use TSSG\Works\Utils\NotifierHtml;
 
 /**
  * Reusable asset loaders for shared components.
@@ -29,12 +31,13 @@ final class SharedAssets
 {
     /**
      * Stylesheet for the email documents the admin previews inside a
-     * sandboxed frame: the stored bodies HtmlPreview shows and the
-     * draft body on the editor's Preview tab. It mirrors the inline
-     * styles EmailService writes into outgoing mail. A frame document
-     * is its own page, so the handle is registered, never enqueued:
-     * HtmlPreview prints its <link> through wp_print_styles(), and
-     * email-preview.js receives the URL and links it the same way.
+     * sandboxed frame: the stored bodies HtmlPreview shows and a
+     * stretch of a body the email editor does not draw. It mirrors
+     * the inline styles EmailService writes into outgoing mail. A
+     * frame document is its own page, so the handle is registered,
+     * never enqueued: HtmlPreview prints its <link> through
+     * wp_print_styles(), and email-editor.js receives the URL and
+     * links it the same way.
      */
     public const EMAIL_DOCUMENT_STYLE = 'tssg-email-document';
 
@@ -246,6 +249,87 @@ final class SharedAssets
     }
 
     /**
+     * A field that holds several people as chips (x-tssg.recipients):
+     * its styles and TSSGRecipients, on the combobox it is built on.
+     * A page that draws the field calls it.
+     */
+    public static function recipients(): void
+    {
+        self::searchableSelect();
+
+        AssetConfig::style(
+            'tssg-recipients', 'recipients.css',
+            ['tssg-components']
+        );
+        AssetConfig::script(
+            'tssg-recipients', 'recipients.js',
+            ['jquery', 'tssg-searchable-select']
+        );
+    }
+
+    /**
+     * The email modal (x-tssg.mail-compose; MAIL.md, Part 10) and what
+     * its body starts once it is fetched: the recipients field, the
+     * email editor, the file upload and the autosave they save
+     * through. GlobalAssets calls it on every page for a person who
+     * may send, so each part is loaded here without the rest of its
+     * page's stack. The editor's palette and stylesheet are the ones
+     * the notifier's page has.
+     */
+    public static function mailCompose(): void
+    {
+        self::recipients();
+        self::inputFormat();
+        self::fileUpload();
+
+        AssetConfig::style('tssg-validation', 'validation.css', ['tssg-components']);
+        AssetConfig::script('tssg-validation', 'validation.js');
+        AssetConfig::script(
+            'tssg-save-core', 'save-core.js',
+            ['jquery', 'tssg-validation', 'tssg-input-format', 'tssg-dom-core']
+        );
+
+        AssetConfig::style('tssg-messaging', 'messaging.css', ['tssg-components']);
+        AssetConfig::style('tssg-email-editor', 'email-editor.css', ['tssg-messaging']);
+        AssetConfig::script(
+            'tssg-email-editor', 'email-editor.js',
+            ['jquery', 'tssg-ajax-core', 'tssg-save-core']
+        );
+        AssetConfig::localize('tssg-email-editor', 'tssgEmailEditor', [
+            'palette' => EmailBody::palette(),
+            'colors'  => NotifierHtml::variantColors(),
+            'cssUrl'  => self::registerEmailDocumentStyle(),
+        ]);
+
+        AssetConfig::style(
+            'tssg-mail-compose', 'mail-compose.css',
+            ['tssg-sheet', 'tssg-recipients', 'tssg-email-editor', 'tssg-file-upload']
+        );
+        AssetConfig::script(
+            'tssg-mail-compose', 'mail-compose.js',
+            [
+                'jquery', 'tssg-ajax-core', 'tssg-save-core', 'tssg-sheet',
+                'tssg-toast-core', 'tssg-recipients', 'tssg-email-editor', 'tssg-file-upload',
+            ]
+        );
+    }
+
+    /**
+     * What the page does around a sealed frame (x-tssg.sealed-frame):
+     * fitting it to what it holds and drawing it again under another
+     * policy. A page that draws markup from outside calls it. A frame
+     * of Works' own markup needs none of it: its look is in
+     * components.css and the page cannot reach into it.
+     */
+    public static function sealedFrame(): void
+    {
+        AssetConfig::script(
+            'tssg-sealed-frame', 'sealed-frame.js',
+            ['jquery']
+        );
+    }
+
+    /**
      * The list framework's sheet for a phone alone: the card recipe
      * (tssg-list-table--cards, LISTS.md, Cards on a phone) for a page
      * that is no list and draws a table of its own at a desk, a
@@ -410,7 +494,7 @@ final class SharedAssets
         );
         AssetConfig::localize('tssg-merge-tag-insert', 'tssgTagData', [
             'contextMap' => MergeTags::contextMap(),
-            'allTags'    => MergeTags::allTagNames(),
+            'allTags'    => MergeTags::knownTagNames(),
         ]);
 
         AssetConfig::script('tssg-char-counter', 'char-counter.js');
@@ -422,12 +506,22 @@ final class SharedAssets
             'tssg-reset-to-default', 'reset-to-default.js',
             ['jquery', 'tssg-ajax-core', 'tssg-dom-core']
         );
-        AssetConfig::script(
-            'tssg-email-preview', 'email-preview.js',
-            ['jquery']
+        // The email editor (x-tssg.email-editor), the same on a
+        // notifier's page and a campaign's. The palette is what its
+        // Write view may add, read from NotifierHtml on the server
+        // so the script writes no markup of its own.
+        AssetConfig::style(
+            'tssg-email-editor', 'email-editor.css',
+            ['tssg-messaging']
         );
-        AssetConfig::localize('tssg-email-preview', 'tssgEmailPreview', [
-            'cssUrl' => self::registerEmailDocumentStyle(),
+        AssetConfig::script(
+            'tssg-email-editor', 'email-editor.js',
+            ['jquery', 'tssg-ajax-core', 'tssg-save-core']
+        );
+        AssetConfig::localize('tssg-email-editor', 'tssgEmailEditor', [
+            'palette' => EmailBody::palette(),
+            'colors'  => NotifierHtml::variantColors(),
+            'cssUrl'  => self::registerEmailDocumentStyle(),
         ]);
 
         // Raised from the MMS body field, so it loads with the rest

@@ -9,6 +9,7 @@ defined('ABSPATH') || exit;
 use TSSG\Works\Bootstrap\RewriteManager;
 use TSSG\Works\Bootstrap\WizardSteps;
 use TSSG\Works\Components\SetupChecklist;
+use TSSG\Works\Service\NotificationService;
 use TSSG\Works\Service\SetupEnvironment;
 use TSSG\Works\Settings\Settings;
 use TSSG\Works\Settings\SettingKeys;
@@ -71,7 +72,7 @@ final class InstallWizardHandler extends AbstractAjaxHandler
             $step === 'profile'
             && $advance === 'next'
             && $audience === 'self'
-            && Settings::int(SettingKeys::OWNER_USER_ID, 0) === 0
+            && NotificationService::ownerId() === 0
         ) {
             Settings::set(SettingKeys::OWNER_USER_ID, get_current_user_id());
         }
@@ -171,7 +172,7 @@ final class InstallWizardHandler extends AbstractAjaxHandler
 
         $audience = Settings::json(SettingKeys::WIZARD_PROGRESS)['audience'] ?? 'self';
 
-        if ($audience !== 'other' && Settings::int(SettingKeys::OWNER_USER_ID, 0) === 0) {
+        if ($audience !== 'other' && NotificationService::ownerId() === 0) {
             Settings::set(SettingKeys::OWNER_USER_ID, get_current_user_id());
         }
     }

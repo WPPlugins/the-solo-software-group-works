@@ -79,18 +79,10 @@
 
         </div>
 
-        <div class="tssg-modal-footer">
-            <button type="button"
-                    class="tssg-modal-btn tssg-modal-btn-ghost"
-                    id="tssg-image-crop-cancel">
-                Cancel
-            </button>
-            <button type="button"
-                    class="tssg-modal-btn tssg-modal-btn-primary"
-                    id="tssg-image-crop-apply">
-                Apply
-            </button>
-        </div>
+        <x-tssg.modal-footer>
+            <x-tssg.modal-button id="tssg-image-crop-cancel">Cancel</x-tssg.modal-button>
+            <x-tssg.modal-button tone="primary" id="tssg-image-crop-apply">Apply</x-tssg.modal-button>
+        </x-tssg.modal-footer>
 
     </div>
 </div>

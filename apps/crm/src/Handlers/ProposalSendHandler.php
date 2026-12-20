@@ -75,7 +75,7 @@ final class ProposalSendHandler extends AbstractDocumentSendHandler
         self::recomputeTotals($proposal);
         $proposal = self::loadDocument();
 
-        $interrupt = self::beforeSend($proposal);
+        $interrupt = self::provisionQuestion($proposal);
         if ($interrupt !== null) {
             return $interrupt;
         }
@@ -131,7 +131,21 @@ final class ProposalSendHandler extends AbstractDocumentSendHandler
         return ProposalService::send($doc);
     }
 
+    /**
+     * Send's interrupt is the provisioning question. A proposal
+     * whose address is marked bounced passes unasked, since send()
+     * refuses it and the operator would answer a question that
+     * cannot apply. Mark as Sent emails nobody, so it goes straight
+     * to the question.
+     */
     protected static function beforeSend(object $doc): ?array
+    {
+        return ProposalService::bounceRefusal($doc) === null
+            ? self::provisionQuestion($doc)
+            : null;
+    }
+
+    private static function provisionQuestion(object $doc): ?array
     {
         // Only a plan's first send carries the provisioning
         // question; resends and other types pass straight through.

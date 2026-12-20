@@ -8,10 +8,17 @@ defined('ABSPATH') || exit;
 
 use TSSG\Works\Apps\Apps;
 use TSSG\Works\Bootstrap\Ajax;
+use TSSG\Works\Components\MailAssist;
+use TSSG\Works\Components\MailCompose;
+use TSSG\Works\Components\MailIndicator;
+use TSSG\Works\Controllers\Admin\MailController;
+use TSSG\Works\Data\MergeTags;
+use TSSG\Works\Sending\Sends;
 use TSSG\Works\Handlers\AIPromptHandler;
 use TSSG\Works\Handlers\BugReportHandler;
 use TSSG\Works\Handlers\ManagedAiConsentHandler;
 use TSSG\Works\Handlers\SmsAttestationHandler;
+use TSSG\Works\Mail\Alerts;
 
 /**
  * Global admin assets loaded on every Works page.
@@ -119,6 +126,74 @@ final class GlobalAssets
             );
         }
 
+        // The sheet (x-tssg.sheet). Global: what opens over a page as
+        // one can be asked for from any of them.
+        AssetConfig::style('tssg-sheet', 'sheet.css', ['tssg-components']);
+        AssetConfig::script('tssg-sheet', 'sheet.js', ['jquery', 'tssg-modal-swipe']);
+
+        // The password asked for again (x-tssg.password-again, drawn
+        // by the admin layout): a request any page makes can be the
+        // one a handler asks it for.
+        AssetConfig::script('tssg-reauth', 'reauth.js', ['jquery', 'tssg-ajax-core', 'tssg-form-modal']);
+
+        // The email modal (x-tssg.mail-compose, drawn by the admin
+        // layout for a person who may send): TSSGMail.compose() opens
+        // it from any page, so what it starts is on every one.
+        if (MailCompose::offered() || Sends::offered()) {
+            SharedAssets::mailCompose();
+        }
+
+        // The AI presses on mail (x-tssg.mail-assist): in the email
+        // modal and on a conversation, so on every page the modal is,
+        // and only where a provider can be asked. Paid, and absent
+        // from the free build with their handler.
+        if (class_exists(MailAssist::class) && MailAssist::offered()) {
+            AssetConfig::style('tssg-mail-assist', 'mail-assist.css', ['tssg-components']);
+            AssetConfig::script('tssg-mail-assist', 'mail-assist.js', ['jquery', 'tssg-ajax-core', 'tssg-toast-core']);
+        }
+
+        // One way to send (x-tssg.send-flow, drawn by the admin layout
+        // for a person who may send any kind): TSSGSend.start() opens
+        // from a record's sidebar, a campaign, a list's header or the
+        // email modal, its email step is the email modal and its text
+        // step the text modal, with Insert field and the counter.
+        if (Sends::offered()) {
+            AssetConfig::script('tssg-merge-tag-insert', 'merge-tag-insert.js');
+            AssetConfig::localize('tssg-merge-tag-insert', 'tssgTagData', [
+                'contextMap' => MergeTags::contextMap(),
+                'allTags'    => MergeTags::knownTagNames(),
+            ]);
+            AssetConfig::script('tssg-char-counter', 'char-counter.js');
+            AssetConfig::style('tssg-send', 'send.css', ['tssg-sheet', 'tssg-mail-compose']);
+            AssetConfig::script(
+                'tssg-send', 'send.js',
+                [
+                    'jquery', 'tssg-ajax-core', 'tssg-save-core', 'tssg-sheet', 'tssg-toast-core',
+                    'tssg-mail-compose', 'tssg-merge-tag-insert', 'tssg-char-counter',
+                ]
+            );
+        }
+
+        // The envelope in the header (x-tssg.mail-indicator): its
+        // figure kept current on the heartbeat every admin screen
+        // sends. The paid edition's, drawn only for a person it shows to.
+        if (class_exists(MailIndicator::class) && MailIndicator::shows(get_current_user_id())) {
+            AssetConfig::style('tssg-mail-indicator', 'mail-indicator.css', ['tssg-admin-header']);
+            // Not bound to the heartbeat script: a plugin that removes
+            // the heartbeat would take the envelope with it, and the
+            // envelope's own check is for that site.
+            AssetConfig::script('tssg-mail-indicator', 'mail-indicator.js', ['jquery', 'tssg-ajax-core']);
+
+            // The desktop alert (MAIL.md, Part 14): the browser's own
+            // notice when the figure rises, for a person who asked
+            if (class_exists(Alerts::class) && class_exists(MailController::class) && Alerts::desktop(get_current_user_id())) {
+                AssetConfig::script('tssg-mail-alerts', 'mail-alerts.js', ['jquery', 'tssg-mail-indicator']);
+                AssetConfig::localize('tssg-mail-alerts', 'tssgMailAlerts', [
+                    'mailUrl' => admin_url('admin.php?page=' . MailController::SLUG),
+                ]);
+            }
+        }
+
         // AI assistant pill and sheet
         if (class_exists(AIPromptHandler::class)) {
             AssetConfig::style('tssg-ai-widget', 'ai-widget.css', ['tssg-components']);
@@ -172,10 +247,102 @@ final class GlobalAssets
             'tssg_mailbox_test'        => wp_create_nonce('tssg_mailbox'),
             'tssg_mailbox_automatic'   => wp_create_nonce('tssg_mailbox'),
             'tssg_mailbox_disconnect'  => wp_create_nonce('tssg_mailbox'),
+            'tssg_mailbox_save'        => wp_create_nonce('tssg_mailbox'),
+            'tssg_mailbox_main'        => wp_create_nonce('tssg_mailbox'),
+            'tssg_mailbox_members'     => wp_create_nonce('tssg_mailbox'),
+            'tssg_mailbox_member'      => wp_create_nonce('tssg_mailbox'),
+            'tssg_mailbox_reassign'    => wp_create_nonce('tssg_mailbox'),
+            'tssg_mailbox_take_over'   => wp_create_nonce('tssg_mailbox'),
+            'tssg_mailbox_phone'       => wp_create_nonce('tssg_mailbox'),
+            'tssg_mailbox_password'    => wp_create_nonce('tssg_mailbox'),
+            'tssg_mailbox_typed'       => wp_create_nonce('tssg_mailbox'),
+            'tssg_mailbox_cut_off'     => wp_create_nonce('tssg_mailbox'),
+            'tssg_mailbox_work'        => wp_create_nonce('tssg_mailbox'),
+            'tssg_mailbox_confirm'     => wp_create_nonce('tssg_mailbox'),
+            'tssg_mailbox_add_email'   => wp_create_nonce('tssg_mailbox'),
+            'tssg_mailbox_teammates'   => wp_create_nonce('tssg_mailbox'),
+            'tssg_mailbox_read'        => wp_create_nonce('tssg_mailbox_read'),
             'tssg_mail_host_create'    => wp_create_nonce('tssg_mail_host'),
             'tssg_mail_host_password'  => wp_create_nonce('tssg_mail_host'),
             'tssg_mail_host_confirm'   => wp_create_nonce('tssg_mail_host'),
             'tssg_mail_checkup_run'    => wp_create_nonce('tssg_mail_checkup'),
+            'tssg_mail_fix_spf'        => wp_create_nonce('tssg_mail_fix'),
+            'tssg_mail_fix_dkim'       => wp_create_nonce('tssg_mail_fix'),
+            'tssg_mail_fix_cron'       => wp_create_nonce('tssg_mail_fix'),
+            'tssg_mail_round_trip'     => wp_create_nonce('tssg_mail_fix'),
+
+            // -- The email a person writes and sends (MailComposeHandler)
+            'tssg_mail_draft_new'        => wp_create_nonce('tssg_mail_compose'),
+            'tssg_mail_draft_reply'      => wp_create_nonce('tssg_mail_compose'),
+            'tssg_mail_draft_forward'    => wp_create_nonce('tssg_mail_compose'),
+            'tssg_mail_draft_from'       => wp_create_nonce('tssg_mail_compose'),
+            'tssg_mail_draft_quote'      => wp_create_nonce('tssg_mail_compose'),
+            'tssg_mail_draft_separately' => wp_create_nonce('tssg_mail_compose'),
+            'tssg_mail_clients'          => wp_create_nonce('tssg_mail_compose'),
+            'tssg_mail_business'         => wp_create_nonce('tssg_mail_compose'),
+            'tssg_mail_send'             => wp_create_nonce('tssg_mail_compose'),
+            'tssg_mail_undo'             => wp_create_nonce('tssg_mail_compose'),
+            'tssg_mail_send_due'         => wp_create_nonce('tssg_mail_compose'),
+            'tssg_mail_discard'          => wp_create_nonce('tssg_mail_compose'),
+            'tssg_mail_retry'            => wp_create_nonce('tssg_mail_compose'),
+            'tssg_mail_draft_form'       => wp_create_nonce('tssg_mail_compose'),
+            'tssg_mail_draft_lines'      => wp_create_nonce('tssg_mail_compose'),
+            'tssg_mail_people'           => wp_create_nonce('tssg_mail_compose'),
+            'tssg_mail_replies'          => wp_create_nonce('tssg_mail_compose'),
+            'tssg_mail_reply_insert'     => wp_create_nonce('tssg_mail_compose'),
+
+            // -- One way to send (SendHandler)
+            'tssg_send_start'   => wp_create_nonce('tssg_send'),
+            'tssg_send_people'  => wp_create_nonce('tssg_send'),
+            'tssg_send_keep'    => wp_create_nonce('tssg_send'),
+            'tssg_send_forget'  => wp_create_nonce('tssg_send'),
+            'tssg_send_confirm' => wp_create_nonce('tssg_send'),
+            'tssg_send_switch'  => wp_create_nonce('tssg_send'),
+            'tssg_send_go'      => wp_create_nonce('tssg_send'),
+            'tssg_send_preview' => wp_create_nonce('tssg_send'),
+            'tssg_send_blocks'  => wp_create_nonce('tssg_send'),
+
+            // -- A file an email carried (MailAttachmentHandler)
+            'tssg_mail_attachment' => wp_create_nonce('tssg_mail'),
+
+            // -- The Mail page (MailHandler, MailPrefsHandler)
+            'tssg_mail_list'       => wp_create_nonce('tssg_mail'),
+            'tssg_mail_open'       => wp_create_nonce('tssg_mail'),
+            'tssg_mail_email'      => wp_create_nonce('tssg_mail'),
+            'tssg_mail_pictures'   => wp_create_nonce('tssg_mail'),
+            'tssg_mail_state'      => wp_create_nonce('tssg_mail'),
+            'tssg_mail_state_undo' => wp_create_nonce('tssg_mail'),
+            'tssg_mail_assign'     => wp_create_nonce('tssg_mail'),
+            'tssg_mail_snooze'     => wp_create_nonce('tssg_mail'),
+            'tssg_mail_nudge'      => wp_create_nonce('tssg_mail'),
+            'tssg_mail_unread'     => wp_create_nonce('tssg_mail'),
+            'tssg_mail_prefs'      => wp_create_nonce('tssg_mail'),
+            'tssg_mail_notice'     => wp_create_nonce('tssg_mail'),
+            'tssg_mail_alerts'     => wp_create_nonce('tssg_mail'),
+            'tssg_mail_card'       => wp_create_nonce('tssg_mail'),
+            'tssg_mail_file_find'   => wp_create_nonce('tssg_mail'),
+            'tssg_mail_file_under'  => wp_create_nonce('tssg_mail'),
+            'tssg_mail_file_remove' => wp_create_nonce('tssg_mail'),
+
+            // -- The actions on a conversation (MailActionHandler)
+            'tssg_mail_actions'    => wp_create_nonce('tssg_mail_action'),
+            'tssg_mail_action_run' => wp_create_nonce('tssg_mail_action'),
+
+            // -- The AI presses on mail (MailAssistHandler)
+            'tssg_mail_assist_draft'   => wp_create_nonce('tssg_mail_assist'),
+            'tssg_mail_assist_reply'   => wp_create_nonce('tssg_mail_assist'),
+            'tssg_mail_assist_rewrite' => wp_create_nonce('tssg_mail_assist'),
+            'tssg_mail_assist_summary' => wp_create_nonce('tssg_mail_assist'),
+            'tssg_mail_assist_date'    => wp_create_nonce('tssg_mail_assist'),
+
+            // -- Export, a run of exports, the iPhone profile, the change-host test (MailExportHandler)
+            'tssg_mail_export_start'  => wp_create_nonce('tssg_mail_export'),
+            'tssg_mail_export_status' => wp_create_nonce('tssg_mail_export'),
+            'tssg_mail_export_all'    => wp_create_nonce('tssg_mail_export'),
+            'tssg_mail_export_run'    => wp_create_nonce('tssg_mail_export'),
+            'tssg_mail_export_file'   => wp_create_nonce('tssg_mail_export'),
+            'tssg_mail_phone_profile' => wp_create_nonce('tssg_mail_export'),
+            'tssg_mail_move_test'     => wp_create_nonce('tssg_mail_export'),
 
             // -- File handlers
             'tssg_upload_file'      => wp_create_nonce('tssg_file_upload'),
@@ -187,10 +354,12 @@ final class GlobalAssets
             'tssg_zip_lookup'           => wp_create_nonce('tssg_zip_lookup'),
             'tssg_dismiss'              => wp_create_nonce('tssg_dismiss'),
             'tssg_bug_report'           => wp_create_nonce('tssg_bug_report'),
+            'tssg_reauth'               => wp_create_nonce('tssg_reauth'),
             'tssg_set_team_role'        => wp_create_nonce('tssg_team_roles'),
             'tssg_set_field_grant'      => wp_create_nonce('tssg_team_roles'),
             'tssg_set_app_grant'        => wp_create_nonce('tssg_team_roles'),
             'tssg_disable_team_feed'    => wp_create_nonce('tssg_team_roles'),
+            'tssg_team_rows'            => wp_create_nonce('tssg_team_roles'),
             'tssg_staff_optin_toggle'   => wp_create_nonce('tssg_staff_optin'),
             'tssg_staff_optin_send_all' => wp_create_nonce('tssg_staff_optin'),
 
@@ -235,6 +404,9 @@ final class GlobalAssets
             // -- Messaging
             'tssg_send_notifier'          => wp_create_nonce('tssg_send_notifier'),
             'tssg_test_send_template'     => wp_create_nonce('tssg_test_send_template'),
+            // The email editor: a stored body as blocks, and its preview
+            'tssg_email_editor_blocks'    => wp_create_nonce('tssg_email_editor'),
+            'tssg_email_editor_preview'   => wp_create_nonce('tssg_email_editor'),
             // ResetToDefaultHandler dispatches single + bulk under one nonce.
             'tssg_reset_default'          => wp_create_nonce('tssg_reset_default'),
             'tssg_reset_template_default' => wp_create_nonce('tssg_reset_default'),
@@ -243,6 +415,7 @@ final class GlobalAssets
             'tssg_bulk_resend'            => wp_create_nonce('tssg_bulk_resend'),
             'tssg_bulk_cancel_queue'      => wp_create_nonce('tssg_bulk_cancel_queue'),
             'tssg_activity_refresh'       => wp_create_nonce('tssg_activity_refresh'),
+            'tssg_correspondence'         => wp_create_nonce('tssg_correspondence'),
 
             // -- Settings
             'tssg_verify_twilio'   => wp_create_nonce('tssg_verify_twilio'),

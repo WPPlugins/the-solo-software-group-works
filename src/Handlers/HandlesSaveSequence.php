@@ -11,6 +11,7 @@ defined('ABSPATH') || exit;
 // or logged; none is written into HTML.
 
 use TSSG\Works\Model\AbstractModel;
+use TSSG\Works\Utils\EmailBody;
 use TSSG\Works\Utils\Log;
 use TSSG\Works\Utils\ValidationError;
 
@@ -69,20 +70,28 @@ trait HandlesSaveSequence
 
     /**
      * The posted autosave value after a type-aware first pass:
-     * wp_kses_post for a field the model declares html,
-     * wp_strip_all_tags for one it declares plaintext or leaves
-     * undeclared (sanitizeField() strips tags and nothing else
-     * for both, and it keeps a bare "<" and percent signs that
-     * sanitize_textarea_field would not), sanitize_textarea_field
-     * for everything else. The model's sanitizeField() narrows
-     * further inside runSaveSequence() and is idempotent over
-     * this pass. Null when no value was posted. Read through the
-     * dispatch trait's helpers, like every other request value.
+     * wp_kses_post for a field the model declares html or an
+     * email's body, wp_strip_all_tags for one it declares
+     * plaintext or leaves undeclared (sanitizeField() strips tags
+     * and nothing else for both, and it keeps a bare "<" and
+     * percent signs that sanitize_textarea_field would not),
+     * sanitize_textarea_field for everything else. An email's body
+     * is then held against the stored one (EmailBody::clean()), so
+     * the value this answers is the one the record will hold, with
+     * the bytes of every block the person left alone. The model's
+     * sanitizeField() narrows further inside runSaveSequence() and
+     * is idempotent over this pass. Null when no value was posted.
+     * Read through the dispatch trait's helpers, like every other
+     * request value.
      */
     protected static function postedFieldValue(AbstractModel $model, string $field): mixed
     {
         if (!self::hasPosted('value')) {
             return null;
+        }
+
+        if ($model->isEmailBodyField($field)) {
+            return EmailBody::clean(self::optionalHtml('value'), $model->storedText($field));
         }
 
         if ($model->isHtmlField($field)) {

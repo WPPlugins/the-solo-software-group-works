@@ -176,6 +176,24 @@ final class AdminMenu
         // hands it (MOVE.md), hidden, reached from Settings > System
         // and from the pages that lead a person to bring records in.
         self::page(Admin\MoveController::class);
+
+        // The address book and a person's page (MAIL.md, Part 10):
+        // core's, placed in no bar and reached from the Mail page.
+        // The paid edition's, so the free build skips both.
+        self::page(Admin\AddressBookListController::class);
+        self::page(Admin\PersonEditController::class);
+
+        // The Mailboxes list and a mailbox's page (MAIL.md, Part 10,
+        // decision 55): a Works Admin's, reached from Settings > Mail's
+        // Mailboxes card. The paid edition's, so the free build skips both.
+        self::page(Admin\MailboxesListController::class);
+        self::page(Admin\MailboxEditController::class);
+
+        // The Mail page (MAIL.md, Part 10): core's, placed in no bar
+        // and reached from the envelope in the header, which every page
+        // draws for a person who holds a mailbox. The paid edition's,
+        // so the free build skips it.
+        self::page(Admin\MailController::class);
     }
 
     // -- Tools

@@ -46,6 +46,7 @@ return array(
     'TSSG\\Works\\Vendor\\Carbon\\Doctrine\\DateTimeDefaultPrecision' => $vendorDir . '/carbonphp/carbon-doctrine-types/src/Carbon/Doctrine/DateTimeDefaultPrecision.php',
     'TSSG\\Works\\Vendor\\Carbon\\Doctrine\\DateTimeImmutableType' => $vendorDir . '/carbonphp/carbon-doctrine-types/src/Carbon/Doctrine/DateTimeImmutableType.php',
     'TSSG\\Works\\Vendor\\Carbon\\Doctrine\\DateTimeType' => $vendorDir . '/carbonphp/carbon-doctrine-types/src/Carbon/Doctrine/DateTimeType.php',
+    'TSSG\\Works\\Vendor\\Carbon\\DurationConverter' => $vendorDir . '/nesbot/carbon/src/Carbon/DurationConverter.php',
     'TSSG\\Works\\Vendor\\Carbon\\Exceptions\\BadComparisonUnitException' => $vendorDir . '/nesbot/carbon/src/Carbon/Exceptions/BadComparisonUnitException.php',
     'TSSG\\Works\\Vendor\\Carbon\\Exceptions\\BadFluentConstructorException' => $vendorDir . '/nesbot/carbon/src/Carbon/Exceptions/BadFluentConstructorException.php',
     'TSSG\\Works\\Vendor\\Carbon\\Exceptions\\BadFluentSetterException' => $vendorDir . '/nesbot/carbon/src/Carbon/Exceptions/BadFluentSetterException.php',
@@ -94,6 +95,7 @@ return array(
     'TSSG\\Works\\Vendor\\Carbon\\Traits\\Date' => $vendorDir . '/nesbot/carbon/src/Carbon/Traits/Date.php',
     'TSSG\\Works\\Vendor\\Carbon\\Traits\\DeprecatedPeriodProperties' => $vendorDir . '/nesbot/carbon/src/Carbon/Traits/DeprecatedPeriodProperties.php',
     'TSSG\\Works\\Vendor\\Carbon\\Traits\\Difference' => $vendorDir . '/nesbot/carbon/src/Carbon/Traits/Difference.php',
+    'TSSG\\Works\\Vendor\\Carbon\\Traits\\Eras' => $vendorDir . '/nesbot/carbon/src/Carbon/Traits/Eras.php',
     'TSSG\\Works\\Vendor\\Carbon\\Traits\\IntervalRounding' => $vendorDir . '/nesbot/carbon/src/Carbon/Traits/IntervalRounding.php',
     'TSSG\\Works\\Vendor\\Carbon\\Traits\\IntervalStep' => $vendorDir . '/nesbot/carbon/src/Carbon/Traits/IntervalStep.php',
     'TSSG\\Works\\Vendor\\Carbon\\Traits\\LocalFactory' => $vendorDir . '/nesbot/carbon/src/Carbon/Traits/LocalFactory.php',
@@ -868,5 +870,7 @@ return array(
     'TSSG\\Works\\Vendor\\Symfony\\Polyfill\\Php84\\Php84' => $vendorDir . '/symfony/polyfill-php84/Php84.php',
     'TSSG\\Works\\Vendor\\Symfony\\Polyfill\\Php85\\Php85' => $vendorDir . '/symfony/polyfill-php85/Php85.php',
     'TSSG\\Works\\Vendor\\Symfony\\Polyfill\\Php86\\Php86' => $vendorDir . '/symfony/polyfill-php86/Php86.php',
+    'TSSG\\Works\\Vendor\\Time\\Duration' => $vendorDir . '/symfony/polyfill-time/Resources/stubs/Time/Duration.php',
+    'TSSG\\Works\\Vendor\\Time\\TimeException' => $vendorDir . '/symfony/polyfill-time/Resources/stubs/Time/TimeException.php',
     'TSSG\\Works\\Vendor\\voku\\helper\\ASCII' => $vendorDir . '/voku/portable-ascii/src/voku/helper/ASCII.php',
 );

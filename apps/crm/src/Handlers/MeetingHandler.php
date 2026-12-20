@@ -6,6 +6,10 @@ namespace TSSG\Works\Crm\Handlers;
 
 defined('ABSPATH') || exit;
 
+// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- exception
+// messages here are caught by the AJAX dispatch envelope and returned as JSON,
+// or logged; none is written into HTML.
+
 use TSSG\Works\Crm\Model\Meeting;
 use TSSG\Works\Crm\Service\MeetingService;
 use TSSG\Works\Crm\Model\AbstractClient;
@@ -22,7 +26,10 @@ use TSSG\Works\Handlers\AjaxException;
  *   send (default)  Create + dispatch a meeting request, or
  *                   counter an existing one when meeting_id is
  *                   present (new time, status back to pending,
- *                   re-dispatch on the same public token).
+ *                   re-dispatch on the same public token). With
+ *                   agreed set (The client already agreed) the
+ *                   meeting is saved as accepted and the client is
+ *                   sent the confirmation in place of a request.
  *   fetch           Field snapshot for the respond modal.
  *   accept          Adopt the client's proposed time, confirm,
  *                   and notify the client.
@@ -35,7 +42,7 @@ use TSSG\Works\Handlers\AjaxException;
  *                   second request, so the modal offers this one
  *                   instead of letting the older drop from sight.
  *
- * The send and cancel persist/notify/log path lives in
+ * The send, confirm and cancel persist/notify/log path lives in
  * MeetingService so the AI meeting tools share it. No draft
  * persistence -- meetings are either sent or discarded.
  */
@@ -69,9 +76,10 @@ final class MeetingHandler extends AbstractAjaxHandler
     /**
      * Create-and-send, or counter-propose when meeting_id is
      * present. Validation lives here; the persist, notify, and log
-     * are delegated to MeetingService::sendRequest. The sender is
-     * passed as the host, which a new meeting takes and a counter
-     * ignores.
+     * are delegated to MeetingService::sendRequest, or to
+     * sendConfirmation where the form says the client already
+     * agreed. The sender is passed as the host, which a new meeting
+     * takes and a counter ignores.
      */
     private static function send(): array
     {
@@ -110,7 +118,18 @@ final class MeetingHandler extends AbstractAjaxHandler
             }
         }
 
-        $result = MeetingService::sendRequest([
+        $agreed = self::optionalBool('agreed');
+
+        // A request is stamped sent as it is kept, so one to an
+        // address marked bounced is refused before anything is. A
+        // meeting the client already agreed to stands either way, as
+        // an accepted counter does: its notice is the one held back.
+        $held = $agreed ? null : MeetingService::bounceRefusal($client, $meeting);
+        if ($held !== null) {
+            throw new AjaxException($held);
+        }
+
+        $data = [
             'client'           => $client,
             'meeting'          => $meeting,
             'job_id'           => self::optionalInt('job_id') ?: null,
@@ -121,8 +140,23 @@ final class MeetingHandler extends AbstractAjaxHandler
             'duration_minutes' => self::optionalInt('duration_minutes') ?: null,
             'location'         => self::optionalString('location'),
             'host_user_id'     => get_current_user_id() ?: null,
-        ]);
+        ];
 
+        if ($agreed) {
+            $result  = MeetingService::sendConfirmation($data);
+            $meeting = $result['meeting'];
+
+            return [
+                'meeting_id' => $meeting->id,
+                'status'     => 'accepted',
+                'sent_at'    => $meeting->sent_at,
+                'public_url' => $result['url'],
+                'ics_url'    => $result['ics_url'],
+                'message'    => MeetingService::confirmedMessage($result['channels']),
+            ];
+        }
+
+        $result  = MeetingService::sendRequest($data);
         $meeting = $result['meeting'];
 
         return [
@@ -245,7 +279,7 @@ final class MeetingHandler extends AbstractAjaxHandler
             NotificationService::dispatch(
                 slug:      'meeting-confirmed',
                 recipient: $client,
-                objects:   ['client' => $client],
+                objects:   ['client' => $client, 'meeting' => $meeting],
                 extraCtx:  [
                     'meeting_title'    => $meeting->title ?: 'Meeting',
                     'meeting_date'     => $meeting->formattedDate(),

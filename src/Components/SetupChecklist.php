@@ -16,6 +16,7 @@ use TSSG\Works\Bootstrap\UpgradeRunner;
 use TSSG\Works\Mail\Mailboxes;
 use TSSG\Works\Mail\MailSetup;
 use TSSG\Works\Service\LicenseService;
+use TSSG\Works\Service\NotificationService;
 use TSSG\Works\Service\SetupEnvironment;
 use TSSG\Works\Service\SmsAttestation;
 use TSSG\Works\Settings\Settings;
@@ -147,18 +148,20 @@ class SetupChecklist extends Component
             [
                 'key'      => 'owner',
                 'label'    => __('Owner designated', 'the-solo-software-group-works'),
-                'complete' => Settings::int(SettingKeys::OWNER_USER_ID, 0) > 0,
+                'complete' => NotificationService::ownerId() > 0,
                 'url'      => self::ownerUrl(),
             ],
-            // Mail is set up once its setup is finished and a test
-            // email has gone out through the mailbox automatic mail
-            // leaves through (MAIL.md, Part 20). The row opens setup
-            // at its Test step once setup is finished.
+            // Automatic email is set up once its setup is finished and
+            // a test email has gone out through the mailbox it leaves
+            // through (MAIL.md, Part 20). The row opens setup at its
+            // Test step once setup is finished, and setup leads back
+            // to the dashboard (decision 64); the install wizard's last
+            // step draws this list too, and leads to the dashboard.
             [
                 'key'      => 'email',
-                'label'    => __('Mail set up and tested', 'the-solo-software-group-works'),
+                'label'    => __('Automatic email set up and tested', 'the-solo-software-group-works'),
                 'complete' => MailSetup::isDone() && MailSetup::tested(Mailboxes::automatic()) !== null,
-                'url'      => MailSetup::url(MailSetup::isDone() ? 'test' : ''),
+                'url'      => MailSetup::url(MailSetup::isDone() ? 'test' : '', MailSetup::FROM_DASHBOARD),
             ],
         ]);
 
