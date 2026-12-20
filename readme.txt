@@ -4,7 +4,7 @@ Tags: crm, invoicing, bookkeeping, accounting, contractors
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 8.3
-Stable tag: 3.1.1
+Stable tag: 3.1.2
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -360,6 +360,12 @@ site when the delete option is on.
     locking the month.
 
 == Changelog ==
+
+= 3.1.2 =
+* Works has addresses you can type or keep on your home screen:
+  yoursite.com/tssg/crm opens Works CRM and yoursite.com/tssg/books
+  opens Works Books. Each asks you to sign in first if you are not,
+  then takes you where you were going.
 
 = 3.1.1 =
 * The email window opens with Sending as, the name and the address

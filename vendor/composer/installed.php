@@ -1,8 +1,8 @@
 <?php return array(
     'root' => array(
         'name' => 'thesolosoftwaregroup/tssg-works-pro',
-        'pretty_version' => '3.1.1',
-        'version' => '3.1.1.0',
+        'pretty_version' => '3.1.2',
+        'version' => '3.1.2.0',
         'reference' => null,
         'type' => 'wordpress-plugin',
         'install_path' => __DIR__ . '/../../',
@@ -305,8 +305,8 @@
             ),
         ),
         'thesolosoftwaregroup/tssg-works-pro' => array(
-            'pretty_version' => '3.1.1',
-            'version' => '3.1.1.0',
+            'pretty_version' => '3.1.2',
+            'version' => '3.1.2.0',
             'reference' => null,
             'type' => 'wordpress-plugin',
             'install_path' => __DIR__ . '/../../',
